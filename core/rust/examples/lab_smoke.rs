@@ -1,5 +1,6 @@
 // Only invoked by the simulator test harness; no real credentials or console.
 use nexus_core::{session::Session, inventory::Section, store_discovery::DiscoveryQuery, transfer::OfferSelection};
+use nexus_core::companion::{MediaCommand, Playback};
 use sha2::{Digest,Sha256};
 use std::sync::atomic::{AtomicBool,Ordering};
 fn main() {
@@ -71,6 +72,24 @@ fn main() {
     } else {
         assert!(!status.store_discovery);
         assert!(session.store_discovery(&discovery).is_err());
+    }
+    if expected == "simulator" && denied.is_empty() {
+        assert!(status.companion_controls_simulated);
+        let initial = session.companion().expect("companion snapshot");
+        assert_eq!(initial.media.state, Playback::Stopped);
+        assert_eq!(session.companion_media(MediaCommand::Play).unwrap().media.state,Playback::Playing);
+        assert_eq!(session.companion_media(MediaCommand::Forward).unwrap().media.position_seconds,15);
+        assert_eq!(session.companion_media(MediaCommand::Pause).unwrap().media.state,Playback::Paused);
+        assert_eq!(session.companion_media(MediaCommand::Rewind).unwrap().media.position_seconds,0);
+        assert_eq!(session.companion_media(MediaCommand::Stop).unwrap().media.state,Playback::Stopped);
+        assert!(session.companion_text("a\n").is_err());
+        assert!(session.companion_text(&"é".repeat(129)).is_err());
+        session.companion_text("Olá").expect("UTF-8 acknowledgment");
+    } else {
+        assert!(!status.companion_controls_simulated);
+        assert!(session.companion().is_err());
+        assert!(session.companion_media(MediaCommand::Play).is_err());
+        assert!(session.companion_text("Olá").is_err());
     }
     session.logout().expect("logout");
     println!("Rust lab: wrong pin rejected; pinned pairing/status/inventory/logout passed");

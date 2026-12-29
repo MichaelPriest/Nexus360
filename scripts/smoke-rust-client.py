@@ -19,6 +19,11 @@ class TrackingHandler(Handler):
             self.server.paths.append(self.path)
         super().do_GET()
 
+    def do_POST(self):
+        with self.server.state.lock:
+            self.server.paths.append(self.path)
+        super().do_POST()
+
 def run(denied):
     original = READ["/v1/status"]["capabilities"]
     READ["/v1/status"]["capabilities"] = [c for c in original if c != denied]
@@ -31,7 +36,7 @@ def run(denied):
                 for i in range(51)
             ]+[{"item_id":"app","title":"Homebrew fixture","kind":"homebrew"}]}))
             registry = DiscoveryRegistry(manifests=[manifest]) if not denied else None
-            state = State(store_discovery=registry)
+            state = State(store_discovery=registry, companion_demo=not denied)
             with Server(("127.0.0.1", 0), state, context) as server:
                 server.paths = []
                 server.RequestHandlerClass = TrackingHandler
@@ -58,6 +63,14 @@ def run(denied):
                         assert len(store_requests) == 2
                         for offset, route in zip(("0","50"),store_requests):
                             assert parse_qs(route.query) == {"offset":[offset],"limit":["50"],"q":["A & B?"],"kind":["port"],"provider":["smoke"]}
+                    companion_routes = [p for p in server.paths if p.startswith("/v1/companion")]
+                    if denied:
+                        assert not companion_routes, "unannounced companion route requested"
+                    else:
+                        assert companion_routes.count("/v1/companion/media") == 5
+                        assert companion_routes.count("/v1/companion/text") == 1
+                        assert companion_routes.count("/v1/companion") == 7
+                        assert "Olá" not in str(state.companion.__dict__)
                     print("Verified server: one pair request, expected routes only, no remaining session.")
                 finally:
                     server.shutdown()

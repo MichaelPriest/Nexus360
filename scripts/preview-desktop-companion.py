@@ -1,0 +1,108 @@
+"""Exercise built React UI using a mocked Tauri bridge; no console or credentials."""
+from pathlib import Path
+import subprocess
+import time
+import urllib.request
+from playwright.sync_api import sync_playwright, expect
+
+ROOT = Path(__file__).resolve().parents[1]
+APP = ROOT / "apps" / "desktop"
+OUTPUT = ROOT / "build" / "desktop-previews"
+URL = "http://127.0.0.1:1421/"
+MOCK = """
+(capability) => {
+  const state = {mode:'simulator', keyboard_open:true,
+    media:{state:'stopped', position_seconds:0, duration_seconds:900}};
+  window.__TAURI_INTERNALS__ = {invoke: async (command, args={}) => {
+    switch(command){
+      case 'validate_endpoint': return '127.0.0.1:47360';
+      case 'pair_console': return {mode:'simulator',endpoint:'127.0.0.1:47360',
+        dashboard:'Simulador',title:null,cpu_c:null,gpu_c:null,storage_bytes:null,
+        capabilities:[],store_discovery:false,companion_controls_simulated:capability};
+      case 'read_companion': if(!capability) throw Error('unannounced'); return structuredClone(state);
+      case 'companion_media':
+        if(!capability) throw Error('unannounced');
+        if(args.command==='play')state.media.state='playing';
+        else if(args.command==='pause')state.media.state='paused';
+        else if(args.command==='stop'){state.media.state='stopped';state.media.position_seconds=0;}
+        else if(args.command==='forward')state.media.position_seconds+=15;
+        else if(args.command==='rewind')state.media.position_seconds=Math.max(0,state.media.position_seconds-15);
+        else throw Error('unexpected command');
+        return structuredClone(state);
+      case 'companion_text':
+        if(!capability || args.text!=='Olá')throw Error('unexpected text');
+        return null;
+      default: throw Error('unexpected command');
+    }
+  }};
+}
+"""
+
+def connect(page, capability):
+    page.add_init_script(f"({MOCK})({str(capability).lower()})")
+    page.goto(URL)
+    page.get_by_label("IP do dispositivo").fill("127.0.0.1")
+    page.get_by_role("button", name="Validar endereço").click()
+    page.get_by_label("Impressão digital SHA-256").fill("a" * 64)
+    page.get_by_label("Código local de pareamento").fill("b" * 32)
+    page.get_by_role("checkbox").check()
+    page.get_by_role("button", name="Parear e consultar status").click()
+    expect(page.get_by_text("Sessão de laboratório", exact=True)).to_be_visible()
+
+def main():
+    OUTPUT.mkdir(parents=True, exist_ok=True)
+    server = subprocess.Popen(["npm", "exec", "--", "vite", "preview", "--host",
+                               "127.0.0.1", "--port", "1421", "--strictPort"], cwd=APP)
+    try:
+        for _ in range(60):
+            try:
+                urllib.request.urlopen(URL,timeout=1).close()
+                break
+            except OSError:
+                if server.poll() is not None:
+                    raise RuntimeError("Vite stopped")
+                time.sleep(0.25)
+        else:
+            raise RuntimeError("Vite preview did not start")
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch()
+            page = browser.new_page(viewport={"width":1440,"height":900})
+            connect(page,False)
+            expect(page.get_by_role("button",name="Segunda tela")).to_be_disabled()
+            page.close()
+            page = browser.new_page(viewport={"width":1440,"height":900},device_scale_factor=1)
+            connect(page,True)
+            nav=page.get_by_role("button",name="Segunda tela")
+            expect(nav).to_be_enabled()
+            nav.click()
+            expect(page.get_by_role("heading",name="Teclado remoto")).to_be_visible()
+            expect(page.get_by_role("button",name="Enviar texto")).to_be_disabled()
+            page.get_by_role("button",name="Reproduzir",exact=True).click()
+            expect(page.get_by_text("Reproduzindo",exact=True)).to_be_visible()
+            page.get_by_role("button",name="Avançar 15 s").click()
+            expect(page.get_by_text("15 s / 900 s",exact=True)).to_be_visible()
+            page.get_by_role("button",name="Pausar",exact=True).click()
+            expect(page.get_by_text("Pausado",exact=True)).to_be_visible()
+            field=page.get_by_label("Texto de teste")
+            field.fill("é"*129)
+            expect(page.get_by_role("button",name="Enviar texto")).to_be_disabled()
+            field.fill("Olá")
+            page.get_by_role("button",name="Enviar texto").click()
+            expect(field).to_have_value("")
+            expect(page.get_by_text("Texto recebido pelo simulador.")).to_be_visible()
+            page.screenshot(path=OUTPUT/"windows-companion.png",animations="disabled")
+            page.set_viewport_size({"width":900,"height":1000})
+            expect(page.get_by_role("heading",name="Teclado remoto")).to_be_visible()
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            page.screenshot(path=OUTPUT/"windows-companion-compact.png",animations="disabled",full_page=True)
+            browser.close()
+    finally:
+        server.terminate()
+        try:
+            server.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            server.kill()
+            server.wait()
+
+if __name__ == "__main__":
+    main()

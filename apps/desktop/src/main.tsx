@@ -7,7 +7,7 @@ type Device = {
   host: string; port: number; name: string; mode: string; pairing_available: boolean;
 };
 type Section = 'library'|'files'|'dashboards'|'plugins'|'downloads';
-type Screen = 'connection' | 'about' | 'store' | Section;
+type Screen = 'connection' | 'about' | 'store' | 'companion' | Section;
 type StoreFilters = {query:string; kind:string; provider:string};
 type StoreItem = {provider_id:string;item_id:string;title:string;kind:string;state:string;installable:false};
 type StorePage = {items:StoreItem[];total:number;offset:number;next_offset:number|null};
@@ -27,7 +27,22 @@ const sections: {id:Section; label:string; icon:string; desc:string}[] = [
 ];
 const byteLabel = (bytes:number|null) => bytes===null?'—':bytes<1024?bytes+' B':bytes<1048576?(bytes/1024).toFixed(1)+' KiB':(bytes/1048576).toFixed(1)+' MiB';
 const sourceLabel = (source:string) => ({owner_manifest:'Manifesto do proprietário',local_share:'Pasta autorizada do PC',local_offers:'Ofertas do PC',simulator:'Dados fictícios do simulador'}[source]??'Origem indisponível');
-type Status = { mode:string; endpoint:string; dashboard:string|null; title:string|null; cpu_c:number|null; gpu_c:number|null; storage_bytes:number|null; capabilities:Section[];store_discovery:boolean };
+type Status = { mode:string; endpoint:string; dashboard:string|null; title:string|null; cpu_c:number|null; gpu_c:number|null; storage_bytes:number|null; capabilities:Section[];store_discovery:boolean; companion_controls_simulated:boolean };
+type MediaCommand = 'play'|'pause'|'stop'|'forward'|'rewind';
+type CompanionSnapshot = {mode:'simulator';keyboard_open:boolean;media:{
+  state:'playing'|'paused'|'stopped';position_seconds:number;duration_seconds:number;
+}};
+const mediaLabels={playing:'Reproduzindo',paused:'Pausado',stopped:'Parado'};
+const mediaActions:{command:MediaCommand;label:string;icon:string}[]=[
+  {command:'rewind',label:'Voltar 15 s',icon:'⏮'},
+  {command:'play',label:'Reproduzir',icon:'▶'},
+  {command:'pause',label:'Pausar',icon:'Ⅱ'},
+  {command:'stop',label:'Parar',icon:'■'},
+  {command:'forward',label:'Avançar 15 s',icon:'⏭'},
+];
+const byteCount=(text:string)=>new TextEncoder().encode(text).length;
+const validText=(text:string)=>byteCount(text)>0&&byteCount(text)<=256&&
+  !Array.from(text).some(c=>{const n=c.codePointAt(0)!;return n<32||(n>=127&&n<=159)||(n>=0xd800&&n<=0xdfff);});
 const value = (x: string|number|null) => x === null ? 'Não disponível' : String(x);
 const temperature = (x: number|null) => x === null ? 'Não disponível' : x + ' °C';
 function App() {
@@ -53,9 +68,32 @@ function App() {
   const [storePage,setStorePage]=useState<StorePage|null>(null);
   const [storeFilters,setStoreFilters]=useState<StoreFilters>(emptyFilters);
   const [appliedFilters,setAppliedFilters]=useState<StoreFilters>(emptyFilters);
+  const [companion,setCompanion]=useState<CompanionSnapshot|null>(null);
+  const [keyboardText,setKeyboardText]=useState('');
+  const [companionNotice,setCompanionNotice]=useState('');
+  const companionEnabled=status?.mode==='simulator'&&status.companion_controls_simulated;
+  function clearCompanion(){setCompanion(null);setKeyboardText('');setCompanionNotice('');}
+  async function runCompanion(command?:MediaCommand,sendText=false){
+    if(!companionEnabled||operation||inventoryBusy||transfer!==null)return;
+    if(sendText&&(!companion?.keyboard_open||!validText(keyboardText)))return;
+    setScreen('companion');setInventory(null);setStorePage(null);setOffer(null);
+    setInventoryError('');setCompanionNotice('');setInventoryBusy(true);
+    try{
+      if(sendText){
+        await invoke('companion_text',{text:keyboardText});
+        setKeyboardText('');setCompanionNotice('Texto recebido pelo simulador.');
+      }
+      const next=command?await invoke<CompanionSnapshot>('companion_media',{command}):
+        await invoke<CompanionSnapshot>('read_companion');
+      setCompanion(next);
+    }catch{
+      setCompanion(null);setKeyboardText('');
+      setInventoryError('Não foi possível confirmar a operação de laboratório. Atualize a segunda tela.');
+    }finally{setInventoryBusy(false);}
+  }
   async function loadStore(offset:number, filters:StoreFilters) {
     if(!status?.store_discovery || operation || inventoryBusy || transfer!==null)return;
-    setScreen('store');setOffer(null);setInventory(null);setInventoryError('');setStorePage(null);setInventoryBusy(true);
+    clearCompanion();setScreen('store');setOffer(null);setInventory(null);setInventoryError('');setStorePage(null);setInventoryBusy(true);
     setAppliedFilters(filters);
     try{
       const page=await invoke<StorePage>('read_store_discovery',{query:{
@@ -93,12 +131,12 @@ function App() {
   }
   async function openInventory(section:Section) {
     if (!status?.capabilities.includes(section) || operation || inventoryBusy || transfer!==null) return;
-    setScreen(section);setStorePage(null);setOffer(null); setInventory(null); setInventoryError(''); setQuery(''); setInventoryBusy(true);
+    clearCompanion();setScreen(section);setStorePage(null);setOffer(null); setInventory(null); setInventoryError(''); setQuery(''); setInventoryBusy(true);
     try { setInventory(await invoke<Inventory>('read_inventory', {section})); }
     catch(err) { setInventoryError(typeof err==='string'?err:'Falha na consulta do inventário.'); }
     finally { setInventoryBusy(false); }
   }
-  function goTo(screen:Screen) { setStorePage(null);setOffer(null);setScreen(screen); setInventory(null); setInventoryError(''); }
+  function goTo(screen:Screen) { clearCompanion();setStorePage(null);setOffer(null);setScreen(screen); setInventory(null); setInventoryError(''); }
   const selectedSection=sections.find(s=>s.id===screen);
   const filtered=inventory?.items.filter(x=>[x.name,x.id??'',x.kind??''].some(v=>v.toLocaleLowerCase('pt-BR').includes(query.toLocaleLowerCase('pt-BR').trim()))).sort((a,b)=>(sort==='asc'?1:-1)*a.name.localeCompare(b.name,'pt-BR'))??[];
   const locked = busy || validating || operation || status !== null;
@@ -115,14 +153,14 @@ function App() {
   async function refresh() {
     setOperation(true); setError('');
     try { setStatus(await invoke<Status>('refresh_status')); }
-    catch (err) { setStatus(null); setInventory(null); setStorePage(null); setError((typeof err === 'string' ? err : 'Falha de consulta.')+' Sessão local encerrada.'); }
+    catch (err) { setStatus(null); clearCompanion();setInventory(null); setStorePage(null); setError((typeof err === 'string' ? err : 'Falha de consulta.')+' Sessão local encerrada.'); }
     finally { setOperation(false); }
   }
   async function disconnect() {
     setOperation(true); setError('');
     try { await invoke('disconnect_console'); }
     catch (err) { setError(typeof err === 'string' ? err : 'Não foi possível confirmar a revogação remota.'); }
-    finally { setStatus(null); setInventory(null); setStorePage(null); resetIdentity(); setOperation(false); }
+    finally { setStatus(null); clearCompanion();setInventory(null); setStorePage(null); resetIdentity(); setOperation(false); }
   }
 
   async function discover() {
@@ -156,7 +194,9 @@ function App() {
           {sections.map(s=><button key={s.id} disabled={!status?.capabilities.includes(s.id)||operation||inventoryBusy||transfer!==null} className={screen===s.id?'active':''} onClick={()=>void openInventory(s.id)} aria-current={screen===s.id?'page':undefined}><span aria-hidden="true">{s.icon}</span> {s.label}</button>)}
           <button className={screen==='store'?'active':''} disabled={!status?.store_discovery||operation||inventoryBusy||transfer!==null}
             onClick={openStore} aria-current={screen==='store'?'page':undefined}><span aria-hidden="true">▧</span> Nexus Store</button>
-          <button className={screen === 'about' ? 'active' : ''} disabled={inventoryBusy||operation||transfer!==null} onClick={()=>goTo('about')} aria-current={screen==='about'?'page':undefined}><span aria-hidden="true">ⓘ</span> Sobre o projeto</button>
+          <button className={screen==='companion'?'active':''} disabled={!companionEnabled||operation||inventoryBusy||transfer!==null}
+            onClick={()=>void runCompanion()} aria-current={screen==='companion'?'page':undefined}><span aria-hidden="true">▣</span> Segunda tela</button>
+          <button className={screen === 'about'  ? 'active' : ''} disabled={inventoryBusy||operation||transfer!==null} onClick={()=>goTo('about')} aria-current={screen==='about'?'page':undefined}><span aria-hidden="true">ⓘ</span> Sobre o projeto</button>
         </nav>
         <div className="aside-bottom">Nexus360 · Rede local<br/>Desktop 0.1.3 experimental</div>
       </aside>
@@ -176,7 +216,7 @@ function App() {
               <div><small>Armazenamento</small><strong>{status.storage_bytes===null?'Não disponível':(status.storage_bytes/1073741824).toFixed(1)+' GiB'}</strong></div>
             </div>
           </section>}
-          {status && <section className="panel"><h2>Recursos anunciados</h2><p>{(status.capabilities.length||status.store_discovery) ? 'Consultas disponíveis nesta sessão: selecione no menu.' : 'O serviço não anunciou inventários adicionais.'}</p><div className="caps">{sections.map(s=><span key={s.id} className={status.capabilities.includes(s.id)?'enabled':''}>{s.label}</span>)}<span className={status.store_discovery?'enabled':''}>Nexus Store</span></div></section>}
+          {status && <section className="panel"><h2>Recursos anunciados</h2><p>{(status.capabilities.length||status.store_discovery||companionEnabled) ? 'Consultas disponíveis nesta sessão: selecione no menu.' : 'O serviço não anunciou inventários adicionais.'}</p><div className="caps">{sections.map(s=><span key={s.id} className={status.capabilities.includes(s.id)?'enabled':''}>{s.label}</span>)}<span className={status.store_discovery?'enabled':''}>Nexus Store</span><span className={companionEnabled?'enabled':''}>Segunda tela</span></div></section>}
           <section className="panel">
             <div className="panel-head"><h2>Dispositivos encontrados</h2><span className="count">{devices.length}</span></div>
             <div aria-live="polite">
@@ -231,6 +271,32 @@ function App() {
               <button disabled={inventoryBusy||storePage.next_offset===null} onClick={()=>void loadStore(storePage.next_offset!,appliedFilters)}>Próxima</button>
             </div>}
           </section>}
+        </div> : screen==='companion' ? <div className="content">
+          <div className="heading"><div><h1>Segunda tela</h1><p>Controle de mídia e teclado remoto</p></div>
+            <button disabled={!companionEnabled||inventoryBusy} onClick={()=>void runCompanion()}>Atualizar</button></div>
+          <div className="notice"><strong>Simulação opt-in</strong><p>Não controla um Xbox real, não reproduz mídia nem envia texto a jogos.</p></div>
+          {inventoryError&&<div className="error" role="alert">{inventoryError}</div>}
+          {inventoryBusy&&<p role="status">Consultando serviço autenticado…</p>}
+          {companionEnabled&&companion&&<div className="companion-grid">
+            <section className="panel">
+              <div className="panel-head"><h2>Mídia de demonstração</h2><span className="count">{mediaLabels[companion.media.state]}</span></div>
+              <div className="companion-media-art" aria-hidden="true">♫</div>
+              <progress aria-label="Posição simulada" max={companion.media.duration_seconds} value={companion.media.position_seconds}/>
+              <p className="companion-timing">{companion.media.position_seconds} s / {companion.media.duration_seconds} s</p>
+              <div className="actions companion-controls">{mediaActions.map(a=><button key={a.command} title={a.label} aria-label={a.label}
+                disabled={inventoryBusy} onClick={()=>void runCompanion(a.command)}>{a.icon}</button>)}</div>
+            </section>
+            <section className="panel">
+              <h2>Teclado remoto</h2><p>{companion.keyboard_open?'Campo de teste disponível':'Campo de teste fechado'}</p>
+              <form className="companion-keyboard" onSubmit={e=>{e.preventDefault();void runCompanion(undefined,true);}}>
+                <label>Texto de teste<input value={keyboardText} maxLength={256} autoComplete="off" spellCheck={false}
+                  disabled={inventoryBusy||!companion.keyboard_open} onChange={e=>setKeyboardText(e.target.value)}/></label>
+                <p className="companion-timing">{byteCount(keyboardText)} / 256 bytes · Não envie senhas.</p>
+                <button className="primary" disabled={inventoryBusy||!companion.keyboard_open||!validText(keyboardText)}>Enviar texto</button>
+              </form>
+              {companionNotice&&<p className="result" role="status">{companionNotice}</p>}
+            </section>
+          </div>}
         </div> : selectedSection ? <div className="content">
           <div className="heading"><div><h1>{selectedSection.label}</h1><p>{selectedSection.desc}</p></div><button className="primary" disabled={inventoryBusy||transfer!==null||!status?.capabilities.includes(selectedSection.id)} onClick={()=>void openInventory(selectedSection.id)}>{inventoryBusy?'Consultando…':'Atualizar'}</button></div>
           <div className="notice"><strong>Somente leitura · hardware não homologado</strong><p>{selectedSection.id==="downloads"?"Ofertas autorizadas do laboratório; download para pasta privada com verificação SHA-256. Não instala ou executa arquivos.":"Consultas autenticadas, sem execução de jogos, instalação, alteração ou abertura dos arquivos listados."}</p></div>
@@ -257,7 +323,7 @@ function App() {
           </section>}
         </div> : <div className="content">
           <h1>Sobre o Nexus360</h1><p>Companion independente para Xbox 360 modificado.</p>
-          <section className="panel about"><h2>Componentes</h2><dl><dt>Desktop</dt><dd>Rust · Tauri · React · descoberta LAN</dd><dt>Mobile</dt><dd>Flutter · Android e iOS como alvos</dd><dt>NexusConnect.xex</dt><dd>C/C++ · plugin residente ainda não validado</dd></dl><h2>Privacidade</h2><p>Sem conta, servidor remoto ou telemetria nesta prévia. Código temporário e sessão não são persistidos; o cliente não oferece controle remoto nesta etapa.</p></section>
+          <section className="panel about"><h2>Componentes</h2><dl><dt>Desktop</dt><dd>Rust · Tauri · React · descoberta LAN</dd><dt>Mobile</dt><dd>Flutter · Android e iOS como alvos</dd><dt>NexusConnect.xex</dt><dd>C/C++ · plugin residente ainda não validado</dd></dl><h2>Privacidade</h2><p>Sem conta, servidor remoto ou telemetria nesta prévia. Código temporário e sessão não são persistidos; o controle de mídia e teclado funciona somente no simulador opt-in.</p></section>
         </div>}
       </main>
     </div>

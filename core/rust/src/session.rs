@@ -1,4 +1,4 @@
-//! Explicitly pinned lab TLS. Read-only status; no general-purpose HTTP API.
+//! Explicitly pinned lab TLS. Fixed routes; no general-purpose HTTP API.
 use reqwest::{blocking::Client, redirect::Policy, Method};
 use rustls::{
     client::danger::{HandshakeSignatureValid, ServerCertVerified, ServerCertVerifier},
@@ -11,6 +11,7 @@ use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use std::{io::Read, net::IpAddr, sync::Arc, time::{Duration, Instant}};
 use zeroize::Zeroizing;
+use crate::companion::{self, MediaCommand, Snapshot};
 use crate::inventory::{self, Inventory, Section};
 use crate::store_discovery::{self, DiscoveryPage, DiscoveryQuery};
 use crate::transfer::{self, OfferSelection, Progress, Receipt};
@@ -108,6 +109,7 @@ pub struct StatusSummary {
     pub endpoint: String,
     pub capabilities: Vec<Section>,
     pub store_discovery: bool,
+    pub companion_controls_simulated: bool,
 }
 
 pub struct Session {
@@ -146,6 +148,7 @@ impl Session {
         }
         let result = request(&self.client, &self.base, Method::GET, "/v1/status", Some(self.token.as_str()), None)?;
         let reply: StatusReply = serde_json::from_value(result).map_err(|_| "Resposta de status inválida.".to_string())?;
+        let companion_controls_simulated = companion::available(&reply.mode, &reply.capabilities);
         Ok(StatusSummary {
             mode: safe_text(Some(reply.mode), 48).ok_or("Modo inválido.")?,
             dashboard: safe_text(reply.dashboard, 120),
@@ -154,6 +157,7 @@ impl Session {
             gpu_c: reply.gpu_c.filter(|v| (0.0..=150.0).contains(v)),
             storage_bytes: reply.storage_bytes,
             endpoint: self.endpoint.clone(),
+            companion_controls_simulated,
             store_discovery: reply.capabilities.iter().any(|c| c == "store_discovery"),
             capabilities: Section::ALL.into_iter().filter(|s| reply.capabilities.iter().any(|c| c == s.capability())).collect(),
         })
@@ -177,6 +181,27 @@ impl Session {
         let result = request_with_query(&self.client, &self.base, Method::GET,
             "/v1/store/discovery", Some(self.token.as_str()), None, &parameters)?;
         store_discovery::parse(result, query)
+    }
+    /// Recheck capability on each operation; this API is never native Xbox input.
+    pub fn companion(&self) -> Result<Snapshot, String> {
+        if !self.status()?.companion_controls_simulated {
+            return Err("O serviço não anunciou a segunda tela de simulação.".into());
+        }
+        companion::parse(request(&self.client,&self.base,Method::GET,
+            "/v1/companion",Some(self.token.as_str()),None)?)
+    }
+    pub fn companion_media(&self, command: MediaCommand) -> Result<Snapshot, String> {
+        self.companion()?;
+        companion::parse(request(&self.client,&self.base,Method::POST,
+            "/v1/companion/media",Some(self.token.as_str()),Some(json!({"command":command})))?)
+    }
+    pub fn companion_text(&self, text: &str) -> Result<(), String> {
+        companion::validate_text(text)?;
+        if !self.companion()?.keyboard_open {
+            return Err("Campo de teclado indisponível.".into());
+        }
+        companion::parse_ack(request(&self.client,&self.base,Method::POST,
+            "/v1/companion/text",Some(self.token.as_str()),Some(json!({"text":text})))?,text.len())
     }
     /// Download only an exact, freshly advertised local offer after explicit selection.
     pub fn download_offer(&self, offer: &OfferSelection, folder: &Path, cancel: &AtomicBool,

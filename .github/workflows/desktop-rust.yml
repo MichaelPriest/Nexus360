@@ -7,6 +7,7 @@ on:
       - 'apps/desktop/**'
       - 'core/rust/**'
       - 'scripts/smoke-rust-client.py'
+      - 'scripts/preview-desktop-companion.py'
       - 'scripts/smoke-rust-native.sh'
       - 'core/native_host/**'
       - 'xbox360/plugin/**'
@@ -17,6 +18,7 @@ on:
       - 'apps/desktop/**'
       - 'core/rust/**'
       - 'scripts/smoke-rust-client.py'
+      - 'scripts/preview-desktop-companion.py'
       - 'scripts/smoke-rust-native.sh'
       - 'core/native_host/**'
       - 'xbox360/plugin/**'
@@ -77,4 +79,26 @@ jobs:
         with:
           name: Nexus360-Rust-Windows-x64-experimental
           path: build/desktop-rust/
+          if-no-files-found: error
+  visual-preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: apps/desktop/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - working-directory: apps/desktop
+        run: npm ci --no-audit --no-fund && npm run build
+      - run: python -m pip install playwright==1.51.0 && python -m playwright install --with-deps chromium
+      - run: python scripts/preview-desktop-companion.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Nexus360-Desktop-UI-Previews
+          path: build/desktop-previews/
           if-no-files-found: error

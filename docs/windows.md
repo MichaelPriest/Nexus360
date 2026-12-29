@@ -49,3 +49,10 @@ Rotas fixas e tipadas para biblioteca, arquivos, dashboards, plugins e índice d
 
 ## 0.1.3 — downloads
 Na tela de ofertas do PC, confirme a seleção. O backend reconsulta a capacidade e o manifesto: ID, nome, tamanho e digest devem coincidir. Um download por vez; progresso e cancelamento cooperativo (a chamada em andamento pode levar até o timeout). O destino é app_local_data_dir/verified-downloads, nome SHA-256.bin, nunca o nome remoto; 32 MiB por arquivo, 512 MiB acumulados, 128 entradas. Temporário único, checksum de rede e releitura do disco, publicação sem substituir. Se o processo for encerrado abruptamente, pode sobrar arquivo temporário; sem retomada automática. Sem abrir, instalar, executar ou transferir para o Xbox. Recibos ficam na sessão da UI, não constituem histórico persistente. Testes locais com serviço C++ (640000 bytes, cancelamento, oferta alterada, tentativa de sobrescrita) e Python aprovados; Windows/Tauri IPC aguarda novo CI/execução real.
+
+
+## Segunda tela — revisão incremental de 0.1.3
+
+A seção Segunda tela usa o contrato do simulador Python `--companion-demo` via Rust e IPC fixo. O núcleo verifica o modo simulator e a capacidade companion_controls_simulated antes de acessar cada rota; enum estrito para mídia, validação de posição/duração, teclado aberto e UTF-8 de 1–256 bytes sem caracteres de controle. A confirmação de texto verifica o tamanho anunciado e não ecoa o conteúdo. Não há registro ou persistência de texto; a interface limpa o campo após sucesso ou saída. Nenhuma reprodução real, injeção no Xbox, envio a jogos ou comando arbitrário.
+
+O workflow Desktop inclui testes unitários do contrato, smoke TLS real com simulador (incluindo ausência de capacidade) e testes de interface em Chromium com IPC explicitamente simulado. Os dois PNGs esperados são windows-companion.png e windows-companion-compact.png, publicados no artefato Nexus360-Desktop-UI-Previews após aprovação. A captura não é uma execução em WebView2/Windows físico. Build e capturas pendentes nesta revisão.
