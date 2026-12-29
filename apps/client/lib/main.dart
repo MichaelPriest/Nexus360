@@ -29,6 +29,9 @@ class _NexusHomeState extends State<NexusHome> {
   NexusClient? client;
   Map<String,dynamic>? data;
   List<DetectedConsole> devices=[];
+  static const sectionCaps = ['status','input','library','files','dashboards','plugins','downloads'];
+  Set<String> capabilities = {};
+  String mode = '';
   int index=0;
   bool busy=false;
   String message='Nenhum console pareado';
@@ -44,13 +47,16 @@ class _NexusHomeState extends State<NexusHome> {
       await candidate.pair(code.text);
       final status=await candidate.request('GET',paths[0]);
       client?.close(); client=candidate; data=status; index=0;
+      capabilities=capabilitiesOf(status); mode=status['mode']?.toString()??'desconhecido';
       message='Sessão local • ${status['mode']}'; code.clear();
     } catch (_) {candidate.close(); rethrow;}
   });
   Future<void> navigate(int i) => run(() async {
+    if(client!=null && !capabilities.contains(sectionCaps[i])) {message='Recurso não disponível nesta conexão';return;}
     index=i; data=null;
     if(client!=null && paths[i].isNotEmpty) data=await client!.request('GET',paths[i]);
-    message=client==null?'Pareie um dispositivo primeiro':'Sessão local';
+    if(i==0 && data!=null) {capabilities=capabilitiesOf(data!);mode=data!['mode']?.toString()??mode;}
+    message=client==null?'Pareie um dispositivo primeiro':'Sessão local • $mode';
   });
   @override void dispose() {
     client?.close(); host.dispose();port.dispose();pin.dispose();code.dispose();super.dispose();
@@ -67,7 +73,7 @@ class _NexusHomeState extends State<NexusHome> {
     for(final d in devices) ListTile(
       leading: Icon(d.pairingAvailable?Icons.link:Icons.science_outlined),
       title:Text(d.name),
-      subtitle:Text(d.pairingAvailable?'${d.host}:${d.port} • ${d.mode}':'${d.host} • Diagnóstico, sem pareamento'),
+      subtitle:Text(d.pairingAvailable?'${d.host}:${d.port} • ${d.mode}':d.mode=='native-probe'?'${d.host} • Diagnóstico, sem pareamento':'${d.host} • Janela de pareamento fechada'),
       onTap:busy||!d.pairingAvailable?null:(){host.text=d.host;port.text=d.port.toString();}),
     const SizedBox(height:12),field(host,'IP local'),field(port,'Porta'),field(pin,'Impressão digital SHA-256'),field(code,'Código de pareamento',secret:true),
     FilledButton(onPressed:busy?null:connect,child:const Text('Parear com segurança')),
@@ -78,7 +84,7 @@ class _NexusHomeState extends State<NexusHome> {
     const SizedBox(height:24),
     Wrap(spacing:12,runSpacing:12,alignment:WrapAlignment.center,children:[
       for(final b in ['up','left','down','right','a','b','x','y','lb','rb','lt','rt','start','back','guide'])
-        SizedBox(width:92,height:58,child:OutlinedButton(onPressed:busy||client==null?null:()=>run(() async {
+        SizedBox(width:92,height:58,child:OutlinedButton(onPressed:busy||client==null||!capabilities.contains('input')?null:()=>run(() async {
           final r=await client!.request('POST','/v1/input',{'button':b});
           message='${r['mode']}: ${r['accepted']}';
         }),child:Text(b.toUpperCase())))
@@ -97,7 +103,11 @@ class _NexusHomeState extends State<NexusHome> {
     return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
       const Text('Visão geral',style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),
       const SizedBox(height:12),
-      for(final entry in value.entries) Card(child:ListTile(title:Text(entry.key),trailing:Text(entry.value?.toString()??'Não disponível')))
+      if(mode=='cpp-host') const Card(child:ListTile(
+        leading:Icon(Icons.science_outlined),title:Text('Laboratório C++'),
+        subtitle:Text('Conexão TLS de consulta. Nenhum hardware Xbox verificado.'))),
+      for(final entry in value.entries.where((e)=>e.key!='capabilities')) Card(child:ListTile(
+        title:Text(entry.key),subtitle:Text(entry.value?.toString()??'Não disponível')))
     ]);
   }
   @override Widget build(BuildContext context) => LayoutBuilder(builder:(context,c){
@@ -108,7 +118,7 @@ class _NexusHomeState extends State<NexusHome> {
       destinations:[for(int i=0;i<names.length;i++) NavigationRailDestination(icon:Icon(icons[i]),label:Text(names[i]))]);
     return Scaffold(appBar:AppBar(title:const Text('NEXUS / 360',style:TextStyle(fontWeight:FontWeight.w900,letterSpacing:2)),
       actions:[if(client!=null) IconButton(tooltip:'Atualizar',onPressed:busy?null:()=>navigate(index),icon:const Icon(Icons.refresh)),
-        if(client!=null) IconButton(tooltip:'Desconectar',onPressed:busy?null:()=>run(() async {final old=client!; client=null;data=null;index=0;await old.logout();message='Desconectado';}),icon:const Icon(Icons.logout))]),
+        if(client!=null) IconButton(tooltip:'Desconectar',onPressed:busy?null:()=>run(() async {final old=client!; client=null;data=null;index=0;capabilities={};mode='';await old.logout();message='Desconectado';}),icon:const Icon(Icons.logout))]),
       body:SafeArea(child:Row(children:[if(wide) nav,if(wide) const VerticalDivider(width:1),
         Expanded(child:Column(children:[
           Material(color:Theme.of(context).colorScheme.surfaceContainerHighest,child:ListTile(
@@ -116,7 +126,7 @@ class _NexusHomeState extends State<NexusHome> {
           Expanded(child:SingleChildScrollView(padding:const EdgeInsets.all(20),child:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:780),child:content))))
         ]))])),
       bottomNavigationBar:wide?null:SafeArea(child:SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:[
-        for(int i=0;i<names.length;i++) Padding(padding:const EdgeInsets.symmetric(horizontal:5),child:TextButton.icon(onPressed:busy?null:()=>navigate(i),icon:Icon(icons[i]),label:Text(names[i]),style:index==i?TextButton.styleFrom(backgroundColor:Theme.of(context).colorScheme.secondaryContainer):null))
+        for(int i=0;i<names.length;i++) Padding(padding:const EdgeInsets.symmetric(horizontal:5),child:TextButton.icon(onPressed:busy||(client!=null&&!capabilities.contains(sectionCaps[i]))?null:()=>navigate(i),icon:Icon(icons[i]),label:Text(names[i]),style:index==i?TextButton.styleFrom(backgroundColor:Theme.of(context).colorScheme.secondaryContainer):null))
       ]))));
   });
 }

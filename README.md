@@ -2,12 +2,13 @@
 
 Companion independente para consoles Xbox 360 modificados, inspirado na ideia de segunda tela. Não é afiliado à Microsoft, nem depende do Infinity360 ou da Xbox Live.
 
-**0.1.1 — prévia de desenvolvimento, não instalável no console.**
+**0.1.2 — prévia de desenvolvimento, não instalável no console.**
 
 ## O que existe
 - Referência LAN em Python: descoberta UDP, HTTPS com certificado efêmero e pin SHA-256, pareamento de uso único, sessão temporária, consultas de módulos simulados e pulso de botão simulado.
 - Interface Flutter adaptável: IP/discovery, pareamento, monitor, controle, jogos, arquivos, dashboards, plugins, downloads. Dados de hardware reais não estão disponíveis.
 - Núcleo C++03 de pareamento/sessões, permissões e roteamento (testado em host).
+- Laboratório C++ com OpenSSL TLS 1.2+, RNG criptográfico, descoberta UDP opcional, consultas de estado e logout; sem hardware real.
 - Sonda UDP em C++ testada no Linux, detectável no app sem permitir pareamento.
 - Código inicial XDK de diagnóstico com entradas explícitas Start/Stop; não compilado, não instalável no DashLaunch.
 - Planejador offline de launch.ini: preserva arquivo original, calcula slot e gera prévia separada.
@@ -29,6 +30,15 @@ flutter pub get
 flutter run
 ```
 Emulador Android: use 10.0.2.2 para acessar o simulador local; descoberta broadcast pode não funcionar. Em iOS físico, broadcast pode exigir entitlement da Apple; use IP manual. Android é o primeiro alvo de CI. Desktop e iOS têm scaffold gerado, mas não foram compilados; web fica para um gateway seguro separado.
+
+Laboratório TLS C++ para testar o cliente no PC Linux (OpenSSL e headers instalados):
+```sh
+g++ -std=c++03 -Wall -Wextra -Werror core/native_host/server.cpp -o /tmp/nexus-tls $(pkg-config --cflags --libs openssl)
+mkdir -m 700 "$HOME/nexus-lab"
+openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj '/CN=Nexus360 Lab' -keyout "$HOME/nexus-lab/key.pem" -out "$HOME/nexus-lab/cert.pem"
+/tmp/nexus-tls 127.0.0.1 47360 "$HOME/nexus-lab/cert.pem" "$HOME/nexus-lab/key.pem" 47361
+```
+Use o IP LAN do PC somente em rede confiável, sem exposição à internet. Copie a impressão SHA-256 e o código exibidos no terminal diretamente para o cliente; não compartilhe o código. Reinicie o laboratório para reabrir o pareamento. A descoberta indica janela fechada após uso único. O serviço C++ oferece somente status e logout; não controla hardware. Pare o simulador Python antes de usar as mesmas portas.
 
 Diagnóstico C++ independente (não executar em um Xbox):
 

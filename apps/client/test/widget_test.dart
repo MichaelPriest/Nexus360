@@ -4,6 +4,11 @@ import 'package:nexus360/main.dart';
 import 'package:nexus360/client.dart';
 
 void main() {
+  test('capabilities do not invent hardware control', () {
+    expect(capabilitiesOf({'mode':'cpp-host','capabilities':['status','logout']}), {'status','logout'});
+    expect(capabilitiesOf({'mode':'unknown'}).contains('input'), false);
+    expect(capabilitiesOf({'mode':'simulator'}).contains('input'), true);
+  });
   test('diagnostic probe cannot be paired', () {
     final d = DetectedConsole.fromPacket('127.0.0.1', utf8.encode(
       '{"protocol":1,"name":"Probe","mode":"native-probe","port":0,"pairing":false}'));

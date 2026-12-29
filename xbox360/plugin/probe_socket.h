@@ -49,7 +49,7 @@ public:
         hasReplied_=false;lastReply_=0;return true;
     }
     // Bounded wait; caller owns the loop and network startup/cleanup.
-    bool tick(unsigned long nowMs){
+    bool tick(unsigned long nowMs,const char* trustedReply=0){
         if(fd_==invalidSocket())return false;
         fd_set read;FD_ZERO(&read);FD_SET(fd_,&read);
         struct timeval tv;tv.tv_sec=0;tv.tv_usec=100000;
@@ -72,6 +72,8 @@ public:
         // Ignore non-exact requests and limit replies to 5/s globally.
         const char* response=probeReply(packet,static_cast<unsigned int>(got));
         if(!response||(hasReplied_&&nowMs-lastReply_<200))return true;
+        // Only an explicitly configured, locally ready service may override the diagnostic reply.
+        if(trustedReply)response=trustedReply;
         const int sent=sendto(fd_,response,std::strlen(response),0,reinterpret_cast<struct sockaddr*>(&source),len);
         if(sent>0){hasReplied_=true;lastReply_=nowMs;}
         return true;

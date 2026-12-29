@@ -26,8 +26,8 @@ class DetectedConsole {
         return DetectedConsole(host, data['name'], mode, port,
             pairingAvailable: false);
       }
-      if (port < 1 || port > 65535 || data['pairing'] == false) return null;
-      return DetectedConsole(host, data['name'], mode, port);
+      if (port < 1 || port > 65535) return null;
+      return DetectedConsole(host, data['name'], mode, port, pairingAvailable: data['pairing'] != false);
     } catch (_) {
       return null;
     }
@@ -89,14 +89,20 @@ class NexusClient {
     req.followRedirects = false;
     req.headers.contentType = ContentType.json;
     if (_token != null) req.headers.set('Authorization', 'Bearer $_token');
-    if (data != null) req.write(jsonEncode(data));
+    final bytes = data == null ? <int>[] : utf8.encode(jsonEncode(data));
+    req.contentLength = bytes.length;
+    if (bytes.isNotEmpty) req.add(bytes);
     final response = await req.close().timeout(const Duration(seconds: 8));
-    final result = await response.transform(utf8.decoder).join()
-        .timeout(const Duration(seconds: 8));
+    final result = await response.fold<List<int>>(<int>[], (acc, chunk) {
+      if (acc.length + chunk.length > 262144) {
+        throw const FormatException('Resposta excede o limite de 256 KiB');
+      }
+      return acc..addAll(chunk);
+    }).timeout(const Duration(seconds: 8));
     if (response.statusCode != 200) {
       throw HttpException('HTTP ${response.statusCode}');
     }
-    return Map<String, dynamic>.from(jsonDecode(result) as Map);
+    return Map<String, dynamic>.from(jsonDecode(utf8.decode(result)) as Map);
   }
   Future<void> pair(String code) async {
     final result = await request('POST', '/v1/pair', {'code': code.trim()});
@@ -107,4 +113,15 @@ class NexusClient {
     finally { close(); }
   }
   void close() { _token = null; _http.close(force: true); }
+}
+
+/// Unknown servers are read-only until explicitly advertising capabilities.
+/// The reference simulator implements all legacy read endpoints and simulated input.
+Set<String> capabilitiesOf(Map<String, dynamic> status) {
+  final caps = status['capabilities'];
+  if (caps is List) return caps.whereType<String>().toSet();
+  if (status['mode'] == 'simulator') {
+    return {'status','input','library','files','dashboards','plugins','downloads','logout'};
+  }
+  return {'status','logout'};
 }

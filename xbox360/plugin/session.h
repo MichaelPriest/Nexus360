@@ -48,6 +48,7 @@ public:
         std::memset(entries_,0,sizeof(entries_));std::memset(code_,0,sizeof(code_));
     }
     ~Sessions(){revokeAll();}
+    bool canPair(Seconds now) const {return window_&&validAge(now,opened_,PairSeconds)&&attempts_<MaxAttempts;}
     // Called only from a trusted LOCAL UI; never an RPC or UDP message.
     bool openLocal(Seconds now,unsigned int scopes,char (&display)[CodeLength+1]) {
         closeWindow();wipe(display,sizeof(display));

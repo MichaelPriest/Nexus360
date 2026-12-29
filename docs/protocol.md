@@ -1,6 +1,6 @@
 # Protocolo Nexus LAN v1 (experimental)
 
-Flutter -> referência HTTPS -> adaptador de plataforma. O núcleo C++ de sessão, autorização e descoberta UDP diagnóstica existe e foi testado em host. TLS nativo e adaptadores reais ainda não estão implementados.
+Flutter -> referência HTTPS -> adaptador de plataforma. O núcleo C++ de sessão, autorização e descoberta UDP diagnóstica existe e foi testado em host. O laboratório C++ Linux integra OpenSSL TLS e o mesmo núcleo de sessões. TLS para XDK e adaptadores reais ainda não estão implementados.
 Cada console terá sua própria identidade. Plugin futuro deve usar biblioteca TLS mantida e revisada, sem criptografia caseira.
 
 ## Descoberta
@@ -27,3 +27,7 @@ Datagrama ASCII NEXUS360_DISCOVER_V1 em UDP 47361. Resposta JSON protocol=1, nam
 | POST | /v1/logout | revogação da sessão |
 Somente pair é anônimo; endpoints GET não suportados retornam 404 depois da autorização.
 O cliente desabilita redirecionamentos. A descoberta não libera comandos.
+
+## Laboratório C++ (0.1.2)
+Modo cpp-host, apenas status e logout; hardware_verified=false. A descoberta UDP opcional anuncia a porta HTTPS apenas depois de bind/listen e certificado carregado. pairing=false quando a janela local estiver fechada. Flutter usa capacidades explícitas e não envia comandos de recursos indisponíveis.
+Uma conexão por vez, deadline total de 5 s, cabeçalhos até 8 KiB, corpo até 4 KiB, HTTP/1.1 de uma requisição com Content-Length explícito; rejeita cabeçalhos duplicados, chunked, caminhos ambíguos e JSON fora da gramática estreita. Sem suporte a upload ou conexão persistente. OpenSSL RAND_bytes gera códigos/tokens; pin verificado pelo cliente antes do envio de segredo. A implementação é laboratório Linux, não substitui auditoria nem um port TLS/XDK.

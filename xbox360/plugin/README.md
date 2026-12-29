@@ -3,7 +3,7 @@
 ## Implementação de 0.1.1
 - core.h: política de comandos, adaptador desabilitado por padrão.
 - session.h: janela de pareamento local, código 128 bits, token 256 bits, 4 sessões, duração e revogação; exige Entropy criptográfica fornecida pelo platform adapter. Testes usam RNG fictício somente em test_service.cpp. Serializar acesso ao estado antes de integrar TLS.
-- service.h: roteamento exato, escopos, rejeição de comandos não suportados. Não há HTTP/TLS nativo ainda.
+- service.h: roteamento exato, escopos, rejeição de comandos não suportados. Não há HTTP/TLS XDK ainda. O laboratório Linux em core/native_host usa OpenSSL e o mesmo núcleo, sem dependência da dashboard.
 - probe_socket.h: UDP de diagnóstico, porta 47361, retorna pairing=false, port=0, sem controle. O mesmo código de socket/protocolo foi testado no Linux.
 - xdk_entry.cpp: candidato a módulo XDK, Winsock/XNet e worker Start/Stop explícitos. NÃO foi compilado contra o SDK; DllMain não inicia thread nem faz rede. DashLaunch não vai chamar os exports automaticamente. Nunca carregar o diagnóstico como plugin residente. O loader de laboratório deve chamar Start e Stop serialmente e só descarregar depois de Stop retornar TRUE.
 
