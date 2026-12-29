@@ -66,3 +66,6 @@ Agenda de consoles local, entrada animada e ícone Android próprio. Novos teste
 
 ### 0.2.6
 Gerenciador visual de metadados/histórico e detalhes de jogos; nenhuma ampliação do protocolo ou suporte de hardware. CI pendente.
+
+### 0.2.7
+Capas locais selecionadas pelo usuário e cores de destaque personalizáveis. Testes de persistência, normalização de imagem e aparência adicionados; CI pendente.

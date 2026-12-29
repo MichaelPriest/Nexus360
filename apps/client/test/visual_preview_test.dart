@@ -129,5 +129,10 @@ void main(){
       await tester.pumpAndSettle();
       expect(find.text('Execução pelo aplicativo ainda não disponível.'),findsOneWidget);
     }));
+  testWidgets('alternate blue accent desktop',(tester)=>render(tester,const Size(1440,960),'desktop-blue',
+    screen:NexusApp(preview:demoOverview,previewFontFamily:font,initialAccent:'Azul')));
+  testWidgets('appearance controls fit on mobile',(tester)=>render(tester,const Size(390,844),'phone-appearance',
+    screen:MaterialApp(debugShowCheckedModeBanner:false,theme:nexusTheme(fontFamily:font),
+      home:NexusProfilesPage(store:DemoProfileStore(),allowSelect:true,onAccent:(value)async{}))));
   testWidgets('mobile download queue fits 390x844',(tester)=>render(tester,const Size(390,844),'phone-downloads',preview:demoDownloads));
 }

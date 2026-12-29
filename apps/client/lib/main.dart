@@ -9,8 +9,15 @@ import 'inventory_ui.dart';
 import 'profiles_ui.dart';
 import 'profile_store.dart';
 import 'file_browser_ui.dart';
+import 'appearance_store.dart';
 
-void main() => runApp(const NexusApp(animateStartup:true));
+Future<void> main() async{
+  WidgetsFlutterBinding.ensureInitialized();
+  AppearanceStore? store;
+  var accent='Lima';
+  try{store=AppearanceStore(await getApplicationDocumentsDirectory());accent=await store.read();}catch(_){/* default */}
+  runApp(NexusApp(animateStartup:true,initialAccent:accent,appearanceStore:store));
+}
 // Explicit fixture used by UI screenshot tests only; never used by main().
 class NexusPreview {
   final int section;
@@ -19,18 +26,34 @@ class NexusPreview {
   final List<TransferRecord> localTransfers;
   const NexusPreview(this.section,this.data,this.capabilities,{this.localTransfers=const []});
 }
-class NexusApp extends StatelessWidget {
+class NexusApp extends StatefulWidget {
   final NexusPreview? preview;
   final String? previewFontFamily;
   final bool animateStartup;
-  const NexusApp({super.key,this.preview,this.previewFontFamily,this.animateStartup=false});
+  final String initialAccent;
+  final AppearanceStore? appearanceStore;
+  const NexusApp({super.key,this.preview,this.previewFontFamily,this.animateStartup=false,
+    this.initialAccent='Lima',this.appearanceStore});
+  @override State<NexusApp> createState()=>_NexusAppState();
+}
+class _NexusAppState extends State<NexusApp>{
+  late String accent;
+  @override void initState(){super.initState();accent=widget.initialAccent;}
+  Future<void> changeAccent(String value) async{
+    if(widget.appearanceStore==null)throw StateError('Preferência indisponível');
+    await widget.appearanceStore!.write(value);
+    if(mounted)setState(()=>accent=value);
+  }
   @override Widget build(BuildContext context)=>MaterialApp(
-    debugShowCheckedModeBanner:false,title:'Nexus360',theme:nexusTheme(fontFamily:previewFontFamily),
-    home:NexusStartup(enabled:animateStartup&&preview==null,child:NexusHome(preview:preview)));
+    debugShowCheckedModeBanner:false,title:'Nexus360',theme:nexusTheme(fontFamily:widget.previewFontFamily,accent:accentColor(accent)),
+    home:NexusStartup(enabled:widget.animateStartup&&widget.preview==null,
+      child:NexusHome(preview:widget.preview,accent:accent,onAccent:widget.appearanceStore==null?null:changeAccent)));
 }
 class NexusHome extends StatefulWidget {
   final NexusPreview? preview;
-  const NexusHome({super.key,this.preview});
+  final String accent;
+  final Future<void> Function(String)? onAccent;
+  const NexusHome({super.key,this.preview,this.accent='Lima',this.onAccent});
   @override State<NexusHome> createState()=>_NexusHomeState();
 }
 class _NexusHomeState extends State<NexusHome> {
@@ -91,7 +114,7 @@ class _NexusHomeState extends State<NexusHome> {
       if(!mounted)return;
       final selected=await Navigator.of(context).push<ConsoleProfile>(MaterialPageRoute(
         builder:(ctx)=>NexusProfilesPage(store:store,allowSelect:client==null,
-          suggestedHost:host.text,suggestedPort:port.text)));
+          suggestedHost:host.text,suggestedPort:port.text,accent:widget.accent,onAccent:widget.onAccent)));
       if(!mounted||selected==null||client!=null)return;
       setState((){
         host.text=selected.host;port.text=selected.port.toString();
@@ -206,8 +229,8 @@ class _NexusHomeState extends State<NexusHome> {
       if(c.maxWidth>=760)...[
         const NexusPill('NÃO CONECTADO'),
         const SizedBox(height:14),
-        Container(width:64,height:64,decoration:BoxDecoration(color:nexusLime.withAlpha(25),borderRadius:BorderRadius.circular(20)),
-          child:const Icon(Icons.router_outlined,color:nexusLime,size:36)),
+        Container(width:64,height:64,decoration:BoxDecoration(color:nexusAccent(context).withAlpha(25),borderRadius:BorderRadius.circular(20)),
+          child:Icon(Icons.router_outlined,color:nexusAccent(context),size:36)),
         const SizedBox(height:16),
       ],
       Text(c.maxWidth>=760?'Seu console.\nSua rede.':'Seu console, sua rede.',style:TextStyle(fontSize:c.maxWidth>=760?33:25,height:1.08,fontWeight:FontWeight.w900,letterSpacing:-.8)),
@@ -219,7 +242,7 @@ class _NexusHomeState extends State<NexusHome> {
         devices=await discover();message='${devices.length} dispositivo(s) encontrado(s)';
       }),icon:const Icon(Icons.wifi_find),label:const Text('Buscar na rede')),
       for(final d in devices)ListTile(contentPadding:EdgeInsets.zero,
-        leading:Icon(d.pairingAvailable?Icons.link:Icons.science_outlined,color:nexusLime),
+        leading:Icon(d.pairingAvailable?Icons.link:Icons.science_outlined,color:nexusAccent(context)),
         title:Text(d.name),
         subtitle:Text(d.pairingAvailable?'${d.host}:${d.port} • ${d.mode}':'${d.host} • Diagnóstico ou pareamento fechado'),
         onTap:busy||!d.pairingAvailable?null:(){host.text=d.host;port.text=d.port.toString();}),
@@ -321,7 +344,7 @@ class _NexusHomeState extends State<NexusHome> {
       if(index==3 && localShare)NexusFileBrowser(items:filtered,total:items.length,truncated:value['truncated']==true,
         initialLocal:widget.preview?.localTransfers??const [],
         loadLocal:isPreview?null:() async=>TransferStore(await getApplicationDocumentsDirectory()).history())
-      else if(index==2 && manifest)NexusLibrary(items:filtered,grid:libraryGrid,
+      else if(index==2 && manifest)NexusLibrary(items:filtered,grid:libraryGrid,coversEnabled:!isPreview,
         onLayout:(value)=>setState(()=>libraryGrid=value))
       else ...[
       Text('${filtered.length} de ${items.length} itens'),
@@ -339,8 +362,8 @@ class _NexusHomeState extends State<NexusHome> {
       const SizedBox(height:18),
       NexusPanel(highlighted:true,child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
         Row(children:[
-          Container(width:56,height:56,decoration:BoxDecoration(color:nexusLime.withAlpha(25),borderRadius:BorderRadius.circular(16)),
-            child:const Icon(Icons.dns_outlined,color:nexusLime,size:30)),
+          Container(width:56,height:56,decoration:BoxDecoration(color:nexusAccent(context).withAlpha(25),borderRadius:BorderRadius.circular(16)),
+            child:Icon(Icons.dns_outlined,color:nexusAccent(context),size:30)),
           const SizedBox(width:14),
           Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
             Text(isPreview?'Console de demonstração':statusValue('mode',value['mode']),
@@ -367,11 +390,11 @@ class _NexusHomeState extends State<NexusHome> {
       const Text('Atividade do dispositivo',style:TextStyle(fontSize:18,fontWeight:FontWeight.w800)),
       const SizedBox(height:10),
       NexusPanel(padding:const EdgeInsets.all(8),child:Column(children:[
-        ListTile(leading:const Icon(Icons.layers_outlined,color:nexusLime),title:const Text('Dashboard'),subtitle:Text(statusValue('dashboard',value['dashboard']))),
+        ListTile(leading:Icon(Icons.layers_outlined,color:nexusAccent(context)),title:const Text('Dashboard'),subtitle:Text(statusValue('dashboard',value['dashboard']))),
         const Divider(height:1),
-        ListTile(leading:const Icon(Icons.sports_esports_outlined,color:nexusLime),title:const Text('Jogo atual'),subtitle:Text(statusValue('title',value['title']))),
+        ListTile(leading:Icon(Icons.sports_esports_outlined,color:nexusAccent(context)),title:const Text('Jogo atual'),subtitle:Text(statusValue('title',value['title']))),
         const Divider(height:1),
-        ListTile(leading:const Icon(Icons.language,color:nexusLime),title:const Text('Idioma'),subtitle:Text(statusValue('language_id',value['language_id']))),
+        ListTile(leading:Icon(Icons.language,color:nexusAccent(context)),title:const Text('Idioma'),subtitle:Text(statusValue('language_id',value['language_id']))),
       ])),
       if(capabilities.contains('uploads'))NexusPanel(child:ListTile(leading:const Icon(Icons.upload_file),
         title:const Text('Enviar arquivo ao PC'),subtitle:const Text('Caixa de entrada autorizada • até 1 MiB'),
@@ -402,7 +425,7 @@ class _NexusHomeState extends State<NexusHome> {
         Expanded(child:Column(children:[
           Container(padding:const EdgeInsets.symmetric(horizontal:18,vertical:10),color:nexusSurface,
             child:Row(children:[
-              Icon(connected?Icons.link:Icons.link_off,size:18,color:connected?nexusLime:nexusMuted),
+              Icon(connected?Icons.link:Icons.link_off,size:18,color:connected?nexusAccent(context):nexusMuted),
               const SizedBox(width:8),Expanded(child:Text(message,style:const TextStyle(color:nexusMuted,fontSize:12),maxLines:2,overflow:TextOverflow.ellipsis)),
               if(busy)const SizedBox(width:17,height:17,child:CircularProgressIndicator(strokeWidth:2)),
               if(!busy&&!isPreview)const NexusPill('DESENVOLVIMENTO'),

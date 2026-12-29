@@ -2,7 +2,7 @@
 
 Companion independente para consoles Xbox 360 modificados, inspirado na ideia de segunda tela. Não é afiliado à Microsoft, nem depende do Infinity360 ou da Xbox Live.
 
-**0.2.6 — prévia de desenvolvimento da interface; plugin residente ainda não validado.**
+**0.2.7 — prévia de desenvolvimento da interface; plugin residente ainda não validado.**
 
 ## Identidade visual
 
@@ -143,4 +143,7 @@ Perfis locais de nome, IP e porta (até 32), com inclusão, edição, remoção 
 Camada Material separada para feedback de toque na lista e proteção contra abertura repetida da tela de configurações. Host, análise Flutter e 22 testes aprovados, oito capturas geradas, smoke LAN e APK concluídos no [CI 52431558080](https://github.com/MichaelPriest/Nexus360/actions/runs/52431558080).
 
 ## 0.2.6 — Arquivos e detalhes de jogos
-Dois painéis responsivos: metadados da pasta autorizada do PC e histórico privado de transferências do aplicativo. Seleção mostra nome, tipo, tamanho ou SHA-256 registrado; sem navegação em subpastas, cópia direta, abertura, instalação ou exclusão. Biblioteca abre detalhes de manifesto (nome e ID), sem execução/capas externas. Análise Flutter e 25 testes aprovados; onze capturas geradas, três novas layouts/ações revisadas. APK em CI.
+Dois painéis responsivos: metadados da pasta autorizada do PC e histórico privado de transferências do aplicativo. Seleção mostra nome, tipo, tamanho ou SHA-256 registrado; sem navegação em subpastas, cópia direta, abertura, instalação ou exclusão. Biblioteca abre detalhes de manifesto (nome e ID), sem execução/capas externas. Análise Flutter e 25 testes aprovados; onze capturas geradas, três novas layouts/ações revisadas. APK aprovado no [CI 52506947820](https://github.com/MichaelPriest/Nexus360/actions/runs/52506947820).
+
+## 0.2.7 — Personalização local
+Três cores de destaque do tema escuro (Lima, Azul, Âmbar) gravadas localmente. Capas escolhidas pelo proprietário na ficha de jogos com ID hexadecimal válido, PNG/JPEG estático até 4 MiB, dimensões limitadas e conversão para miniatura PNG de até 320×440. Até 48 capas guardadas na área privada; sem busca remota, envio ao Xbox ou instalação. Testes e APK aguardam CI.

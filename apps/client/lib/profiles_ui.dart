@@ -1,13 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 import 'profile_store.dart';
 import 'nexus_ui.dart';
+import 'appearance_store.dart';
 
 class NexusProfilesPage extends StatefulWidget {
   final ProfileStore store;
   final bool allowSelect;
   final String suggestedHost,suggestedPort;
+  final String accent;
+  final Future<void> Function(String)? onAccent;
   const NexusProfilesPage({super.key,required this.store,required this.allowSelect,
-    this.suggestedHost='',this.suggestedPort='47360'});
+    this.suggestedHost='',this.suggestedPort='47360',this.accent='Lima',this.onAccent});
   @override State<NexusProfilesPage> createState()=>_NexusProfilesPageState();
 }
 
@@ -15,7 +18,16 @@ class _NexusProfilesPageState extends State<NexusProfilesPage> {
   List<ConsoleProfile> profiles=[];
   bool working=true,loaded=false;
   String? error;
-  @override void initState(){super.initState();load();}
+  late String accent;
+  bool changingAccent=false;
+  @override void initState(){super.initState();accent=widget.accent;load();}
+  Future<void> changeAccent(String value) async{
+    if(changingAccent||widget.onAccent==null)return;
+    setState(()=>changingAccent=true);
+    try{await widget.onAccent!(value);if(mounted)setState(()=>accent=value);}
+    catch(_){if(mounted)setState(()=>error='Não foi possível salvar a aparência.');}
+    finally{if(mounted)setState(()=>changingAccent=false);}
+  }
   Future<void> load() async{
     try{
       final values=await widget.store.read();
@@ -71,7 +83,7 @@ class _NexusProfilesPageState extends State<NexusProfilesPage> {
               ]),
               if(profiles.isEmpty)const Padding(padding:EdgeInsets.symmetric(vertical:16),child:Text('Nenhum console salvo.')),
               for(var i=0;i<profiles.length;i++)Material(type:MaterialType.transparency,child:ListTile(
-                contentPadding:EdgeInsets.zero,leading:const Icon(Icons.dns_outlined,color:nexusLime),
+                contentPadding:EdgeInsets.zero,leading:Icon(Icons.dns_outlined,color:nexusAccent(context)),
                 title:Text(profiles[i].name),subtitle:Text(profiles[i].endpoint),
                 onTap:working||!widget.allowSelect?null:()=>Navigator.pop(context,profiles[i]),
                 trailing:PopupMenuButton<String>(enabled:!working,onSelected:(action){
@@ -86,6 +98,18 @@ class _NexusProfilesPageState extends State<NexusProfilesPage> {
           ],
           if(!widget.allowSelect)const NexusPanel(child:Text('Desconecte a sessão atual antes de escolher outro console.')),
           const SizedBox(height:12),
+          if(widget.onAccent!=null)...[
+            NexusPanel(child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+              const Text('Aparência',style:TextStyle(fontSize:18,fontWeight:FontWeight.w700)),
+              const SizedBox(height:8),
+              const Text('Cor de destaque do tema escuro',style:TextStyle(color:nexusMuted)),
+              const SizedBox(height:10),
+              Wrap(spacing:8,runSpacing:8,children:[
+                for(final name in accentNames)ChoiceChip(avatar:CircleAvatar(backgroundColor:accentColor(name),radius:8),
+                  label:Text(name),selected:accent==name,onSelected:changingAccent?null:(selected){if(selected)changeAccent(name);}),
+              ]),
+            ])),const SizedBox(height:12),
+          ],
           const NexusPanel(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
             Text('Privacidade e segurança',style:TextStyle(fontWeight:FontWeight.w700,fontSize:18)),
             SizedBox(height:8),

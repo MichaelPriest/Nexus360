@@ -36,3 +36,6 @@ Validação 0.2.5: host, análise e 22 testes Flutter aprovados, oito capturas g
 Gerenciador de arquivos somente leitura em dois painéis, detalhes dos jogos, novos cenários desktop e mobile. Captura de perfis sem faixa debug do fixture. 0.2.5 APK e CI aprovados; 0.2.6 pendente.
 
 Validação 0.2.6: host, análise, 25 testes Flutter e onze capturas aprovados. Capturas de arquivos desktop/mobile e detalhe de jogo publicadas, além de atualização da agenda sem faixa debug.
+
+### 0.2.7
+Destaques Lima/Azul/Âmbar persistidos no dispositivo, mantendo a base escura e as cores semânticas do controle. Seleção manual de capas PNG/JPEG com ID hexadecimal do manifesto, validação de formato/dimensões, resize local e remoção explícita. Nada é enviado ao servidor. CI pendente.

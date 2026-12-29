@@ -8,9 +8,12 @@ const nexusLime=Color(0xffc0f66b);
 const nexusMuted=Color(0xffa2b8ac);
 const nexusWhite=Color(0xffeaf4ed);
 
-ThemeData nexusTheme({String? fontFamily}){
-  final scheme=ColorScheme.fromSeed(seedColor:nexusLime,brightness:Brightness.dark).copyWith(
-    primary:nexusLime,onPrimary:nexusBackground,surface:nexusSurface,
+Color nexusAccent(BuildContext context)=>Theme.of(context).colorScheme.primary;
+Color accentColor(String name)=>switch(name){'Azul'=>const Color(0xff76d1ff),'Âmbar'=>const Color(0xffffc66b),_=>nexusLime};
+
+ThemeData nexusTheme({String? fontFamily,Color accent=nexusLime}){
+  final scheme=ColorScheme.fromSeed(seedColor:accent,brightness:Brightness.dark).copyWith(
+    primary:accent,onPrimary:nexusBackground,surface:nexusSurface,
     onSurface:nexusWhite,outline:nexusLine,surfaceContainerHighest:nexusSurfaceHigh,
   );
   return ThemeData.dark(useMaterial3:true).copyWith(
@@ -36,12 +39,12 @@ class NexusBrand extends StatelessWidget{
   final bool compact;
   const NexusBrand({super.key,this.compact=false});
   @override Widget build(BuildContext context)=>FittedBox(fit:BoxFit.scaleDown,alignment:Alignment.centerLeft,child:Row(mainAxisSize:MainAxisSize.min,children:[
-    Container(width:38,height:38,decoration:BoxDecoration(color:nexusLime,borderRadius:BorderRadius.circular(12)),
+    Container(width:38,height:38,decoration:BoxDecoration(color:nexusAccent(context),borderRadius:BorderRadius.circular(12)),
       child:const Icon(Icons.hub_outlined,color:nexusBackground,size:24)),
     if(!compact)...[
       const SizedBox(width:11),
       const Text('NEXUS',style:TextStyle(fontWeight:FontWeight.w900,fontSize:19,letterSpacing:2)),
-      const Text('360',style:TextStyle(fontWeight:FontWeight.w800,fontSize:19,color:nexusLime)),
+      Text('360',style:TextStyle(fontWeight:FontWeight.w800,fontSize:19,color:nexusAccent(context))),
     ]
   ]));
 }
@@ -54,7 +57,7 @@ class NexusPanel extends StatelessWidget{
     padding:padding,decoration:BoxDecoration(
       color:highlighted?nexusSurfaceHigh:nexusSurface,
       borderRadius:BorderRadius.circular(19),
-      border:Border.all(color:highlighted?nexusLime.withAlpha(90):nexusLine),
+      border:Border.all(color:highlighted?nexusAccent(context).withAlpha(90):nexusLine),
     ),child:child);
 }
 class NexusHeading extends StatelessWidget{
@@ -72,16 +75,16 @@ class NexusPill extends StatelessWidget{
   const NexusPill(this.text,{super.key,this.positive=false});
   @override Widget build(BuildContext context)=>Container(
     padding:const EdgeInsets.symmetric(horizontal:10,vertical:6),
-    decoration:BoxDecoration(color:positive?nexusLime.withAlpha(22):nexusBackground,
-      border:Border.all(color:positive?nexusLime.withAlpha(75):nexusLine),borderRadius:BorderRadius.circular(30)),
-    child:Text(text,style:TextStyle(color:positive?nexusLime:nexusMuted,fontSize:11,fontWeight:FontWeight.w700)));
+    decoration:BoxDecoration(color:positive?nexusAccent(context).withAlpha(22):nexusBackground,
+      border:Border.all(color:positive?nexusAccent(context).withAlpha(75):nexusLine),borderRadius:BorderRadius.circular(30)),
+    child:Text(text,style:TextStyle(color:positive?nexusAccent(context):nexusMuted,fontSize:11,fontWeight:FontWeight.w700)));
 }
 class NexusMetric extends StatelessWidget{
   final IconData icon;
   final String label,value;
   const NexusMetric(this.icon,this.label,this.value,{super.key});
   @override Widget build(BuildContext context)=>NexusPanel(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-    Icon(icon,size:21,color:nexusLime),const SizedBox(height:14),
+    Icon(icon,size:21,color:nexusAccent(context)),const SizedBox(height:14),
     Text(label,style:const TextStyle(color:nexusMuted,fontSize:12)),
     const SizedBox(height:5),Text(value,style:const TextStyle(fontSize:19,fontWeight:FontWeight.w700),maxLines:2,overflow:TextOverflow.ellipsis),
   ]));
@@ -110,11 +113,11 @@ class NexusSidebar extends StatelessWidget{
     child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       Center(child:NexusBrand(compact:compact)),const SizedBox(height:32),
       if(!compact)const Padding(padding:EdgeInsets.only(left:10,bottom:12),child:Text('DISPOSITIVO',style:TextStyle(fontSize:11,color:nexusMuted,letterSpacing:1.3,fontWeight:FontWeight.w700))),
-      Expanded(child:ListView(children:[for(int i=0;i<labels.length;i++)_destination(i)])),
+      Expanded(child:ListView(children:[for(int i=0;i<labels.length;i++)_destination(context,i)])),
       if(!compact)const Text('Nexus360 • Rede local',style:TextStyle(color:nexusMuted,fontSize:11)),
     ]));
-  Widget _destination(int i){
-    final color=selected==i?nexusLime:enabled(i)?nexusWhite:nexusMuted.withAlpha(100);
+  Widget _destination(BuildContext context,int i){
+    final color=selected==i?nexusAccent(context):enabled(i)?nexusWhite:nexusMuted.withAlpha(100);
     return Padding(padding:const EdgeInsets.only(bottom:6),child:Tooltip(message:labels[i],
       child:Material(color:selected==i?nexusSurfaceHigh:Colors.transparent,borderRadius:BorderRadius.circular(12),
         child:InkWell(borderRadius:BorderRadius.circular(12),onTap:enabled(i)?()=>onSelect(i):null,
@@ -139,22 +142,22 @@ class NexusMobileNav extends StatelessWidget{
     const primary=[0,1,2,6];
     return SafeArea(top:false,child:Container(color:nexusSurface,padding:const EdgeInsets.fromLTRB(8,8,8,7),
       child:Row(children:[
-        for(final i in primary)Expanded(child:_navItem(labels[i],icons[i],selected==i,enabled(i)?()=>onSelect(i):null)),
-        Expanded(child:_navItem('Mais',Icons.apps,!primary.contains(selected),()=>showModalBottomSheet<void>(
+        for(final i in primary)Expanded(child:_navItem(context,labels[i],icons[i],selected==i,enabled(i)?()=>onSelect(i):null)),
+        Expanded(child:_navItem(context,'Mais',Icons.apps,!primary.contains(selected),()=>showModalBottomSheet<void>(
           context:context,showDragHandle:true,builder:(ctx)=>SafeArea(child:Column(mainAxisSize:MainAxisSize.min,children:[
             for(final i in [3,4,5])ListTile(leading:Icon(icons[i]),title:Text(labels[i]),enabled:enabled(i),
               onTap:enabled(i)?(){Navigator.of(ctx).pop();onSelect(i);}:null),
           ]))))),
       ])));
   }
-  Widget _navItem(String label,IconData icon,bool active,VoidCallback? action)=>InkWell(
+  Widget _navItem(BuildContext context,String label,IconData icon,bool active,VoidCallback? action)=>InkWell(
     onTap:action,borderRadius:BorderRadius.circular(14),child:Padding(padding:const EdgeInsets.symmetric(vertical:5),
       child:Column(mainAxisSize:MainAxisSize.min,children:[
         Container(padding:const EdgeInsets.symmetric(horizontal:13,vertical:6),
-          decoration:BoxDecoration(color:active?nexusLime.withAlpha(28):Colors.transparent,borderRadius:BorderRadius.circular(14)),
-          child:Icon(icon,color:active?nexusLime:action==null?nexusMuted.withAlpha(100):nexusMuted,size:22)),
+          decoration:BoxDecoration(color:active?nexusAccent(context).withAlpha(28):Colors.transparent,borderRadius:BorderRadius.circular(14)),
+          child:Icon(icon,color:active?nexusAccent(context):action==null?nexusMuted.withAlpha(100):nexusMuted,size:22)),
         const SizedBox(height:3),Text(label,maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(
-          color:active?nexusLime:action==null?nexusMuted.withAlpha(100):nexusMuted,fontSize:10,fontWeight:FontWeight.w600)),
+          color:active?nexusAccent(context):action==null?nexusMuted.withAlpha(100):nexusMuted,fontSize:10,fontWeight:FontWeight.w600)),
       ])));
 }
 

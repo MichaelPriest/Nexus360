@@ -39,8 +39,8 @@ class _NexusFileBrowserState extends State<NexusFileBrowser>{
     final visible=widget.items.whereType<Map>().toList();
     final current=visible.contains(selected)?selected:null;
     return NexusPanel(child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-      const Row(children:[Icon(Icons.dns_outlined,color:nexusLime),SizedBox(width:10),
-        Expanded(child:Text('Pasta autorizada do PC',style:TextStyle(fontSize:18,fontWeight:FontWeight.w800)))]),
+      Row(children:[Icon(Icons.dns_outlined,color:nexusAccent(context)),const SizedBox(width:10),
+        const Expanded(child:Text('Pasta autorizada do PC',style:TextStyle(fontSize:18,fontWeight:FontWeight.w800)))]),
       const SizedBox(height:8),
       Text('${visible.length} de ${widget.total} itens • somente primeiro nível',style:const TextStyle(color:nexusMuted)),
       if(widget.truncated)const Padding(padding:EdgeInsets.only(top:6),child:Text('Listagem limitada pelo serviço.')),
@@ -49,7 +49,7 @@ class _NexusFileBrowserState extends State<NexusFileBrowser>{
       for(final item in visible)Material(
         color:current==item?nexusSurfaceHigh:Colors.transparent,borderRadius:BorderRadius.circular(10),
         child:ListTile(contentPadding:const EdgeInsets.symmetric(horizontal:8),
-          leading:Icon(folder(item)?Icons.folder_outlined:Icons.insert_drive_file_outlined,color:nexusLime),
+          leading:Icon(folder(item)?Icons.folder_outlined:Icons.insert_drive_file_outlined,color:nexusAccent(context)),
           title:Text(name(item),maxLines:2,overflow:TextOverflow.ellipsis),
           subtitle:Text(folder(item)?'Pasta':fileSizeLabel(item['size_bytes'])),
           trailing:const Icon(Icons.chevron_right),
@@ -66,8 +66,8 @@ class _NexusFileBrowserState extends State<NexusFileBrowser>{
     ]));
   }
   Widget localPane()=>NexusPanel(child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-    const Row(children:[Icon(Icons.phone_android,color:nexusLime),SizedBox(width:10),
-      Expanded(child:Text('Arquivos recebidos',style:TextStyle(fontSize:18,fontWeight:FontWeight.w800)))]),
+    Row(children:[Icon(Icons.phone_android,color:nexusAccent(context)),const SizedBox(width:10),
+      const Expanded(child:Text('Arquivos recebidos',style:TextStyle(fontSize:18,fontWeight:FontWeight.w800)))]),
     const SizedBox(height:8),
     const Text('Histórico privado do aplicativo • sem caminhos locais expostos',style:TextStyle(color:nexusMuted)),
     const SizedBox(height:12),
@@ -80,7 +80,7 @@ class _NexusFileBrowserState extends State<NexusFileBrowser>{
     for(final record in records)Material(
       color:localSelected==record?nexusSurfaceHigh:Colors.transparent,borderRadius:BorderRadius.circular(10),
       child:ListTile(contentPadding:const EdgeInsets.symmetric(horizontal:8),
-        leading:Icon(record.complete?Icons.check_circle_outline:Icons.pause_circle_outline,color:nexusLime),
+        leading:Icon(record.complete?Icons.check_circle_outline:Icons.pause_circle_outline,color:nexusAccent(context)),
         title:Text(record.name,maxLines:2,overflow:TextOverflow.ellipsis),
         subtitle:Text(record.complete?'Concluído • ${fileSizeLabel(record.size)}':'Parcial • ${fileSizeLabel(record.received)} / ${fileSizeLabel(record.size)}'),
         trailing:const Icon(Icons.chevron_right),onTap:()=>setState(()=>localSelected=record))),
