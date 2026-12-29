@@ -6,6 +6,8 @@ from urllib.parse import urlsplit, parse_qs
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from core.store.providers import ProviderRegistry
+from core.store.jobs import JobQueue
+import re
 
 DISCOVERY = b"NEXUS360_DISCOVER_V1"
 MAX_BODY = 4096
@@ -19,8 +21,9 @@ READ = {
     "/v1/downloads": {"items":[]},
 }
 class State:
-    def __init__(self, store=None):
+    def __init__(self, store=None, jobs=None):
         self.store = store
+        self.jobs = jobs
         self.code = secrets.token_hex(16)
         self.deadline = time.monotonic()+300
         self.attempts = 0
@@ -61,6 +64,8 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/v1/status" and self.server.state.store is not None:
             status = dict(READ[self.path])
             status["capabilities"] = status["capabilities"] + ["store_catalog"]
+            if self.server.state.jobs is not None:
+                status["capabilities"].append("store_jobs_simulated")
             return self.reply(200, status)
         if self.path.split("?", 1)[0] == "/v1/store/catalog" and self.server.state.store is not None:
             try:
@@ -71,10 +76,21 @@ class Handler(BaseHTTPRequestHandler):
             except ValueError:
                 return self.reply(400, {"error":"invalid_page"})
             return self.reply(200, page)
+        if self.path.split("?", 1)[0] == "/v1/store/jobs" and self.server.state.jobs is not None:
+            try:
+                params = parse_qs(urlsplit(self.path).query, strict_parsing=True, max_num_fields=2)
+                if any(k not in ("offset", "limit") or len(v) != 1 for k,v in params.items()):
+                    raise ValueError()
+                items = self.server.state.jobs.page(int(params.get("limit", ["50"])[0]), int(params.get("offset", ["0"])[0]))
+            except ValueError:
+                return self.reply(400, {"error":"invalid_page"})
+            return self.reply(200, {"items":items,"mode":"simulator"})
         if self.path not in READ: return self.reply(404,{"error":"not_found"})
         return self.reply(200,READ[self.path])
     def do_POST(self):
-        if self.path not in ("/v1/pair","/v1/input","/v1/logout"): return self.reply(404,{"error":"not_found"})
+        job_action = re.fullmatch(r"/v1/store/jobs/([0-9a-f]{32})/(pause|resume|cancel)", self.path)
+        job_route = self.server.state.jobs is not None and (self.path == "/v1/store/jobs" or job_action is not None)
+        if not job_route and self.path not in ("/v1/pair","/v1/input","/v1/logout"): return self.reply(404,{"error":"not_found"})
         if self.path!="/v1/pair" and not self.authorized(): return self.reply(401,{"error":"unauthorized"})
         try:
             n=int(self.headers.get("Content-Length","0"))
@@ -82,6 +98,28 @@ class Handler(BaseHTTPRequestHandler):
             data=json.loads(self.rfile.read(n))
             if not isinstance(data,dict): raise ValueError()
         except (ValueError,UnicodeError): return self.reply(400,{"error":"invalid_body"})
+        if job_route:
+            try:
+                if job_action:
+                    job = self.server.state.jobs.transition(*job_action.groups())
+                else:
+                    provider, item = data.get("provider_id"), data.get("item_id")
+                    offset = 0
+                    found = False
+                    while offset is not None:
+                        page = self.server.state.store.page(offset, 100)
+                        if any(x["provider_id"] == provider and x["item_id"] == item for x in page["items"]):
+                            found = True
+                            break
+                        offset = page["next_offset"]
+                    if not found:
+                        return self.reply(404, {"error":"catalog_item_not_found"})
+                    job = self.server.state.jobs.enqueue(provider, item)
+                return self.reply(200, {"job":job,"mode":"simulator"})
+            except KeyError:
+                return self.reply(404, {"error":"job_not_found"})
+            except ValueError:
+                return self.reply(400, {"error":"invalid_job"})
         if self.path=="/v1/pair":
             token=self.server.state.pair(data.get("code"))
             return self.reply(200,{"token":token,"expires_in":3600}) if token else self.reply(403,{"error":"pairing_denied"})
@@ -140,10 +178,13 @@ def main():
     parser.add_argument("--bind",default="127.0.0.1")
     parser.add_argument("--port",type=int,default=47360)
     parser.add_argument("--store-manifest", action="append", default=[], help="Explicit local catalog manifest; read-only")
+    parser.add_argument("--store-jobs-db", help="Opt-in persistent simulated queue database")
     args=parser.parse_args()
+    if args.store_jobs_db and not args.store_manifest:
+        parser.error("--store-jobs-db requires --store-manifest")
     store = ProviderRegistry(args.store_manifest) if args.store_manifest else None
     with tempfile.TemporaryDirectory() as d:
-        ctx,fp=certificate(d); state=State(store)
+        ctx,fp=certificate(d); state=State(store, JobQueue(args.store_jobs_db) if args.store_jobs_db else None)
         with Server((args.bind,args.port),state,ctx) as srv:
             threading.Thread(target=discovery,args=(args.bind,47361,args.port),daemon=True).start()
             print(f"SIMULATOR ONLY | TLS SHA256: {fp}\nPairing code (5 min, 5 tries): {state.code}",flush=True)
