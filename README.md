@@ -244,3 +244,7 @@ Testado com arquivos reais no Linux, incluindo falhas por divergência e troca
 indevida do staging, symlinks e cancelamento. Não há rede ou XEX novo nesta
 etapa; as [capturas atuais](#interface-atual--nexus-store-e-downloads) permanecem
 as do CI Flutter já revisado, pois não houve alteração visual.
+
+### Experimental activity feed
+
+The reference simulator advertises `activity_simulated` and exposes authenticated `GET /v1/activity?after=0&limit=50`. The bounded journal retains 128 events in memory, reports cursor gaps, and never records keyboard text. Cursors reset when the simulator restarts. Mobile/desktop presentation and resident Xbox integration remain pending; this is not a native notification service.
