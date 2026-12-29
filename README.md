@@ -66,3 +66,6 @@ MIT. Não inclui XDK, firmware, jogos, chaves ou conteúdo proprietário.
 
 ## Inventário 0.1.4
 Jogos, dashboards e plugins podem ser consultados por manifesto local opcional, sem detectar nem alterar instalações. Consulte [formato e testes](docs/catalog.md). Host validado; NexusLab ainda depende de compilação e hardware.
+
+## 0.1.5 — Consulta de arquivos e verificação de pacotes
+[Compartilhamento local opcional](docs/files.md) testado no host Linux; sem operação de escrita ou transferência. [Revisão offline de candidato XEX](docs/packages.md), sem autorização de instalação. O adaptador Xbox permanece pendente.

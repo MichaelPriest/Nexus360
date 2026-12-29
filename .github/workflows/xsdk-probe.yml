@@ -34,7 +34,7 @@ jobs:
           git clone https://github.com/xenosworks/xsdk.git "$HOME/xsdk"
           git -C "$HOME/xsdk" checkout "$XSDK_COMMIT"
           test "$(git -C "$HOME/xsdk" rev-parse HEAD)" = "$XSDK_COMMIT"
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
         id: toolchain
         with:
           path: ~/xsdk-gcc
@@ -44,6 +44,13 @@ jobs:
         run: |
           cd "$HOME/xsdk"
           PREFIX="$HOME/xsdk-gcc" WORK="$RUNNER_TEMP/xsdk-gcc-work" JOBS=4 bash tools/toolchain/build.sh
+      # Persist the expensive successful compiler build before attempting the title.
+      - name: Save validated cross-toolchain immediately
+        if: steps.toolchain.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/xsdk-gcc
+          key: nexus-xsdk-gcc-74dfcca8-ubuntu2404-v1
       - name: Build XSDK runtime
         run: |
           cd "$HOME/xsdk"

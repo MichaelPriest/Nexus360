@@ -26,3 +26,11 @@ String statusValue(String key, dynamic value) {
     'xsdk-lab':'Laboratório XSDK (experimental)','simulator':'Simulador'}[value] ?? value.toString();
   return value.toString();
 }
+
+String fileSizeLabel(dynamic size) {
+  if (size is! num || !size.isFinite || size < 0) return 'Tamanho indisponível';
+  if (size < 1024) return '${size.toInt()} B';
+  if (size < 1048576) return '${(size / 1024).toStringAsFixed(1)} KiB';
+  if (size < 1073741824) return '${(size / 1048576).toStringAsFixed(1)} MiB';
+  return '${(size / 1073741824).toStringAsFixed(1)} GiB';
+}

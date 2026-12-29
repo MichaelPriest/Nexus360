@@ -5,6 +5,12 @@ import 'package:nexus360/main.dart';
 import 'package:nexus360/client.dart';
 
 void main() {
+  test('file sizes use binary units', () {
+    expect(fileSizeLabel(5),'5 B');
+    expect(fileSizeLabel(1024),'1.0 KiB');
+    expect(fileSizeLabel(1048576),'1.0 MiB');
+    expect(fileSizeLabel(null),'Tamanho indisponível');
+  });
   test('inventory search by name or ID', () {
     final item = {'name':'Jogo próprio','id':'ABC12345'};
     expect(inventoryMatches(item,'  jogo '),isTrue);

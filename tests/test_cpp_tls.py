@@ -2,6 +2,7 @@
 import hashlib
 import http.client
 import json
+import os
 import pathlib
 import shutil
 import socket
@@ -29,9 +30,10 @@ class CppTLS(unittest.TestCase):
         with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as s:s.bind(("127.0.0.1",0));self.udp_port=s.getsockname()[1]
         self.addCleanup(self.stop)
         self.start()
-    def start(self,catalog=None):
+    def start(self,catalog=None,share=None):
         cmd=[str(self.exe),"127.0.0.1",str(self.port),str(self.cert),str(self.key),str(self.udp_port)]
         if catalog is not None:cmd.append(str(catalog))
+        if share is not None:cmd.extend(["--share",str(share)])
         self.proc=subprocess.Popen(cmd,text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
         self.assertEqual(self.proc.stdout.readline().strip(),"TLS SHA256: "+self.fingerprint)
         self.code=self.proc.stdout.readline().strip().split(": ",1)[1]
@@ -124,3 +126,45 @@ class CppTLS(unittest.TestCase):
             self.assertEqual(self.request("GET","/v1/files",token=token)[0],501)
             self.request("POST","/v1/logout",{},token)
             self.assertEqual(self.request("GET","/v1/library",token=token)[0],401)
+
+    def test_share_real_metadata_and_root_confinement(self):
+        self.stop()
+        with socket.socket() as sock:sock.bind(("127.0.0.1",0));self.port=sock.getsockname()[1]
+        with tempfile.TemporaryDirectory() as td:
+            root=pathlib.Path(td)
+            share=root/"share";share.mkdir()
+            (share/"dados.txt").write_bytes(b"12345")
+            (share/"pasta").mkdir()
+            (share/"pasta"/"inner.txt").write_text("not exposed")
+            (share/".hidden").write_text("hidden")
+            secret=root/"secret";secret.write_text("private")
+            (share/"link").symlink_to(secret)
+            os.link(secret,share/"hardlink")
+            os.mkfifo(share/"fifo")
+            self.start(share=share)
+            self.assertEqual(self.request("GET","/v1/files")[0],401)
+            token=self.pair()
+            _,status=self.request("GET","/v1/status",token=token)
+            self.assertIn("files",status["capabilities"])
+            code,listing=self.request("GET","/v1/files",token=token)
+            self.assertEqual(code,200)
+            self.assertEqual(listing,{"source":"local_share","hardware_verified":False,"truncated":False,"items":[{"name":"pasta","kind":"directory","size_bytes":None},{"name":"dados.txt","kind":"file","size_bytes":5}]})
+            self.assertEqual(self.request("GET","/v1/files",token=token)[1],listing)
+            for path in ("/v1/files/../secret","/v1/files?path=secret","/v1/files/%2e%2e","/v1/files/secret"):
+                self.assertIn(self.request("GET",path,token=token)[0],(400,404))
+            self.assertEqual(self.request("POST","/v1/files",{},token)[0],404)
+            # Replacing the named directory cannot redirect the opened root.
+            share.rename(root/"original")
+            share.mkdir();(share/"replacement").write_text("no")
+            self.assertEqual(self.request("GET","/v1/files",token=token)[1],listing)
+            for i in range(150):(root/"original"/("item%03d"%i)).touch()
+            _,large=self.request("GET","/v1/files",token=token)
+            self.assertTrue(large["truncated"]);self.assertEqual(len(large["items"]),128)
+            self.request("POST","/v1/logout",{},token)
+            self.assertEqual(self.request("GET","/v1/files",token=token)[0],401)
+    def test_share_symlink_root_refused(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=pathlib.Path(td);(root/"target").mkdir();(root/"alias").symlink_to(root/"target")
+            result=subprocess.run([str(self.exe),"127.0.0.1","1",str(self.cert),str(self.key),"--share",str(root/"alias")],capture_output=True,text=True,timeout=5)
+            self.assertEqual(result.returncode,10)
+            self.assertIn("Invalid local share",result.stderr)

@@ -14,6 +14,9 @@ class NativeProbe(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             exe=pathlib.Path(d)/"probe"
             subprocess.run(["g++","-std=c++03","-Wall","-Wextra","-Werror",str(ROOT/"xbox360/plugin/probe_host.cpp"),"-o",str(exe)],check=True)
+            for bad in ("127.1","localhost","127.0.0.256","127.0.0.1.","255.255.255.255","127.0.0.-1","127.0.0.0000",""):
+                invalid=subprocess.run([str(exe),bad,"47361"],capture_output=True,timeout=2)
+                self.assertEqual(invalid.returncode,3,bad)
             with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as reserve:
                 reserve.bind(("127.0.0.1",0));port=reserve.getsockname()[1]
             proc=subprocess.Popen([str(exe),"127.0.0.1",str(port)],stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)

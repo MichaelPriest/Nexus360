@@ -1,5 +1,6 @@
 // Linux laboratory TLS integration for the C++ plugin core. NOT an Xbox binary.
 #include "rpc.h"
+#include "files_posix.h"
 #include "../../xbox360/plugin/service.h"
 #include "../../xbox360/plugin/probe_socket.h"
 #include <openssl/ssl.h>
@@ -56,7 +57,7 @@ static bool writeAll(SSL* ssl,int fd,unsigned long deadline,const std::string& d
     }
     return offset==data.size();
 }
-static void serve(SSL_CTX* context,int fd,nexus::Sessions& sessions,const nexus_catalog::Catalog& catalog){
+static void serve(SSL_CTX* context,int fd,nexus::Sessions& sessions,const nexus_catalog::Catalog& catalog,const nexus_files::Source& files){
     const int flags=fcntl(fd,F_GETFL,0);if(flags<0||fcntl(fd,F_SETFL,flags|O_NONBLOCK)<0)return;
     Channel channel(context);if(!channel.ssl||SSL_set_fd(channel.ssl,fd)!=1)return;
     const unsigned long deadline=nowMs()+5000;
@@ -74,7 +75,7 @@ static void serve(SSL_CTX* context,int fd,nexus::Sessions& sessions,const nexus_
         if(data.size()==expected){
             req.body=data.substr(split+4);
             const nexus_status::Snapshot snap;
-            reply=nexus_rpc::handle(sessions,true,nowMs()/1000,req,snap,&catalog);
+            reply=nexus_rpc::handle(sessions,true,nowMs()/1000,req,snap,&catalog,&files);
         }
     }
     std::string wire=nexus_rpc::wire(reply);writeAll(channel.ssl,fd,deadline,wire);
@@ -85,10 +86,15 @@ static void serve(SSL_CTX* context,int fd,nexus::Sessions& sessions,const nexus_
     if(!wire.empty())nexus::wipe(&wire[0],wire.size());
 }
 int main(int argc,char** argv){
-    if(argc!=5&&argc!=6&&argc!=7){std::fprintf(stderr,"Usage: nexus-tls IPv4 port cert.pem key.pem [discovery-udp-port [catalog.tsv]]\n");return 2;}
+    // Only local operator configuration can expose a directory.
+    const char* share=0;
+    if(argc>=7&&std::strcmp(argv[argc-2],"--share")==0){share=argv[argc-1];argc-=2;}
+    nexus_files::PosixShare files;
+    if(argc!=5&&argc!=6&&argc!=7){std::fprintf(stderr,"Usage: nexus-tls IPv4 port cert.pem key.pem [discovery-udp-port [catalog.tsv]] [--share DIRECTORY]\n");return 2;}
     char* end=0;const long port=std::strtol(argv[2],&end,10);if(!end||*end||port<1||port>65535)return 2;
     nexus_catalog::Catalog catalog;
     if(argc==7&&!catalog.load(argv[6])){std::fprintf(stderr,"Invalid catalog\n");return 9;}
+    if(share&&!files.openLocal(share)){std::fprintf(stderr,"Invalid local share\n");return 10;}
     Context context;
     if(!context.ctx||SSL_CTX_set_min_proto_version(context.ctx,TLS1_2_VERSION)!=1||
        SSL_CTX_use_certificate_chain_file(context.ctx,argv[3])!=1||SSL_CTX_use_PrivateKey_file(context.ctx,argv[4],SSL_FILETYPE_PEM)!=1||
@@ -117,7 +123,7 @@ int main(int argc,char** argv){
     while(!stopRequested){
         if(!discoveryJson.empty()&&!discovery.tick(nowMs(),sessions.canPair(nowMs()/1000)?discoveryJson.c_str():closedJson.c_str()))return 8;
         if(!waitFd(listener.fd,POLLIN,nowMs()+100))continue;
-        Socket peer(accept(listener.fd,0,0));if(peer.fd>=0)serve(context.ctx,peer.fd,sessions,catalog);
+        Socket peer(accept(listener.fd,0,0));if(peer.fd>=0)serve(context.ctx,peer.fd,sessions,catalog,files);
     }
     return 0;
 }

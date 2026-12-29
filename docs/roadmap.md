@@ -36,3 +36,9 @@ Testar boot/reboot, troca de dashboard, jogo, retorno à dash, coexistência de 
 
 ### 0.1.4
 Inventário de jogos, dashboards e plugins por manifesto do proprietário: integrado e testado no host; adaptação XSDK não compilada. Busca local no Flutter; CI pendente. Descoberta real do disco permanece pendente.
+
+### 0.1.5
+Listagem autenticada real via pasta local POSIX, testes TLS e limites; formato portátil para futuro adaptador Xbox, não habilitado no console. Verificador SHA-256 offline preliminar de candidato XEX, nunca instala nem comprova assinatura.
+
+### Investigação de build XSDK
+O CI anterior compilou GCC e libxsdk.a, mas o título falhou por inet_addr não declarado. Substituído por parser IPv4 estrito e htonl; cache do compilador será salvo antes do título. Novo cross-build pendente.

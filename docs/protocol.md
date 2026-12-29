@@ -37,3 +37,6 @@ Modo xsdk-lab com endpoint status/logout, hardware_verified=false. Adaptador con
 
 ### Inventário 0.1.4
 Quando um manifesto local válido é configurado, o status anuncia library, dashboards e plugins. GET autenticado retorna somente metadados com source=owner_manifest e hardware_verified=false. Sem manifesto, 501. Ver [catálogo](catalog.md).
+
+### Arquivos (0.1.5)
+GET /v1/files autenticado, somente se o host habilitar uma pasta local de metadados. Ver [restrições e formato](files.md). Não anuncia suporte no XSDK.

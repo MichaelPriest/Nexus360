@@ -39,6 +39,14 @@ Future<void> main() async {
         throw StateError('Invalid inventory: $section');
       }
     }
+    if (!caps.contains('files')) throw StateError('Share capability missing');
+    final share = await client.request('GET','/v1/files');
+    final files = share['items'];
+    if (share['source'] != 'local_share' || share['hardware_verified'] != false ||
+        files is! List || files.length != 1 || files.first['name'] != 'test.txt' ||
+        files.first['size_bytes'] != 3) {
+      throw StateError('Invalid local share');
+    }
     var disabled = false;
     try {
       await client.request('POST', '/v1/input', {'button':'a'});

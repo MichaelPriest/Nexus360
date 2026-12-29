@@ -98,6 +98,7 @@ class _NexusHomeState extends State<NexusHome> {
     final items=value['items'];
     if(items is List) {
       final manifest=value['source']=='owner_manifest';
+      final localShare=value['source']=='local_share';
       final filtered=items.where((item)=>inventoryMatches(item,itemFilter)).toList();
       return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
       Text(names[index],style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold)),
@@ -106,14 +107,19 @@ class _NexusHomeState extends State<NexusHome> {
         leading:Icon(Icons.info_outline),
         title:Text('Inventário informado pelo proprietário'),
         subtitle:Text('Somente consulta. Instalação e presença no Xbox ainda não verificadas.'))),
+      if(localShare) const Card(child:ListTile(
+        leading:Icon(Icons.lock_outline),
+        title:Text('Pasta local autorizada'),
+        subtitle:Text('Metadados no PC • Sem abrir, transferir ou excluir arquivos.'))),
+      if(value['truncated']==true) const Text('Listagem limitada. Nem todos os itens são exibidos.'),
       TextField(key:ValueKey(index), onChanged:(v)=>setState(()=>itemFilter=v),
         decoration:const InputDecoration(prefixIcon:Icon(Icons.search),hintText:'Buscar por nome ou ID',border:OutlineInputBorder())),
       const SizedBox(height:12),
       Text('${filtered.length} de ${items.length} itens'),
       if(filtered.isEmpty) const Text('Nenhum item encontrado.'),
-      for(final item in filtered) Card(child:ListTile(leading:Icon(icons[index]),
+      for(final item in filtered) Card(child:ListTile(leading:Icon(localShare && item is Map ? (item['kind']=='directory'?Icons.folder_outlined:Icons.insert_drive_file_outlined):icons[index]),
         title:Text(item is Map ? (item['name']??item.toString()).toString():item.toString()),
-        subtitle:item is Map && item['id']!=null?Text('ID: ${item['id']}'):null))
+        subtitle:localShare && item is Map?Text(item['kind']=='directory'?'Pasta':fileSizeLabel(item['size_bytes'])):item is Map && item['id']!=null?Text('ID: ${item['id']}'):null))
     ]);
     }
     return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[

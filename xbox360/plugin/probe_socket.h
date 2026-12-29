@@ -17,6 +17,25 @@
 #include <cerrno>
 #endif
 namespace nexus {
+// The XSDK libc does not declare inet_addr. Strict dotted-decimal parsing
+// is independent of libc resolver functions and never resolves a hostname.
+inline bool ipv4Host(const char* text,unsigned int& result){
+    if(!text)return false;
+    unsigned int address=0;
+    for(unsigned i=0;i<4;++i){
+        unsigned int value=0,digits=0;
+        while(*text>='0'&&*text<='9'){
+            if(++digits>3)return false;
+            value=value*10+static_cast<unsigned int>(*text++-'0');
+            if(value>255)return false;
+        }
+        if(!digits)return false;
+        address=(address<<8)|value;
+        if(i<3){if(*text!='.')return false;++text;}
+    }
+    if(*text||address==0xffffffffU)return false;
+    result=address;return true;
+}
 class ProbeSocket {
 #if defined(NEXUS_XDK)
     typedef SOCKET Socket;
@@ -45,8 +64,9 @@ public:
         if(!bindAddress||!port)return false;
         struct sockaddr_in addr;std::memset(&addr,0,sizeof(addr));
         addr.sin_family=AF_INET;addr.sin_port=htons(port);
-        addr.sin_addr.s_addr=inet_addr(bindAddress);
-        if(addr.sin_addr.s_addr==INADDR_NONE)return false;
+        unsigned int host=0;
+        if(!ipv4Host(bindAddress,host))return false;
+        addr.sin_addr.s_addr=htonl(host);
         fd_=socket(AF_INET,SOCK_DGRAM,IPPROTO_UDP);
         if(fd_==invalidSocket())return false;
         if(bind(fd_,reinterpret_cast<struct sockaddr*>(&addr),sizeof(addr))!=0){close();return false;}
