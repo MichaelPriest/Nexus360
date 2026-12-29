@@ -2,6 +2,10 @@
 import argparse, hashlib, hmac, json, secrets, socket, ssl, subprocess, tempfile, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import urlsplit, parse_qs
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from core.store.providers import ProviderRegistry
 
 DISCOVERY = b"NEXUS360_DISCOVER_V1"
 MAX_BODY = 4096
@@ -15,7 +19,8 @@ READ = {
     "/v1/downloads": {"items":[]},
 }
 class State:
-    def __init__(self):
+    def __init__(self, store=None):
+        self.store = store
         self.code = secrets.token_hex(16)
         self.deadline = time.monotonic()+300
         self.attempts = 0
@@ -53,6 +58,19 @@ class Handler(BaseHTTPRequestHandler):
         return h.startswith("Bearer ") and self.server.state.auth(h[7:])
     def do_GET(self):
         if not self.authorized(): return self.reply(401,{"error":"unauthorized"})
+        if self.path == "/v1/status" and self.server.state.store is not None:
+            status = dict(READ[self.path])
+            status["capabilities"] = status["capabilities"] + ["store_catalog"]
+            return self.reply(200, status)
+        if self.path.split("?", 1)[0] == "/v1/store/catalog" and self.server.state.store is not None:
+            try:
+                params = parse_qs(urlsplit(self.path).query, strict_parsing=True, max_num_fields=2)
+                if any(k not in ("offset", "limit") or len(v) != 1 for k,v in params.items()):
+                    raise ValueError()
+                page = self.server.state.store.page(int(params.get("offset", ["0"])[0]), int(params.get("limit", ["50"])[0]))
+            except ValueError:
+                return self.reply(400, {"error":"invalid_page"})
+            return self.reply(200, page)
         if self.path not in READ: return self.reply(404,{"error":"not_found"})
         return self.reply(200,READ[self.path])
     def do_POST(self):
@@ -121,9 +139,11 @@ def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--bind",default="127.0.0.1")
     parser.add_argument("--port",type=int,default=47360)
+    parser.add_argument("--store-manifest", action="append", default=[], help="Explicit local catalog manifest; read-only")
     args=parser.parse_args()
+    store = ProviderRegistry(args.store_manifest) if args.store_manifest else None
     with tempfile.TemporaryDirectory() as d:
-        ctx,fp=certificate(d); state=State()
+        ctx,fp=certificate(d); state=State(store)
         with Server((args.bind,args.port),state,ctx) as srv:
             threading.Thread(target=discovery,args=(args.bind,47361,args.port),daemon=True).start()
             print(f"SIMULATOR ONLY | TLS SHA256: {fp}\nPairing code (5 min, 5 tries): {state.code}",flush=True)
