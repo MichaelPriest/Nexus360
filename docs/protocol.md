@@ -65,3 +65,7 @@ Ativar com `python -m core.simulator.server --companion-demo`. Somente a referê
 | POST | /v1/companion/media | {"command":"play\|pause\|stop\|forward\|rewind"} — um único enum; retorna snapshot |
 | POST | /v1/companion/text | {"text":"Olá"} — 1 a 256 bytes UTF-8 sem controles; retorna mode e accepted_bytes |
 A mídia é um estado de teste de 900 s, sem relógio de reprodução, arquivo ou player. Avanço/retorno de 15 s, limitado ao intervalo. Teclado de teste aberto pelo operador ao habilitar a opção; se fechado, HTTP 409. Texto não é registrado, armazenado nem ecoado. Sem execução, pesquisa, URL ou integração nativa. Cliente revalida status antes de mutações.
+
+
+## Atividades simuladas
+GET /v1/activity?after=0&limit=50, autenticada e anunciada por activity_simulated exclusivamente no simulador. Retorna mode, items (sequence e kind), next_cursor e gap. Cursor inteiro não negativo, nunca maior que a sequência atual; limite 1–100; o Flutter solicita 50 por página. Tipos: input_received, media_changed, keyboard_submitted, download_changed (alteração de fila, não conclusão de transferência). Histórico volátil de 128 registros; gap sinaliza retenção perdida e reinício invalida cursores antigos. Não contém conteúdo de texto, credenciais nem dados pessoais. Sem push nativo.

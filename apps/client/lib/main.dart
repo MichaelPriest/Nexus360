@@ -12,6 +12,7 @@ import 'file_browser_ui.dart';
 import 'appearance_store.dart';
 import 'store_discovery_ui.dart';
 import 'companion_ui.dart';
+import 'activity_ui.dart';
 
 Future<void> main() async{
   WidgetsFlutterBinding.ensureInitialized();
@@ -59,10 +60,10 @@ class NexusHome extends StatefulWidget {
   @override State<NexusHome> createState()=>_NexusHomeState();
 }
 class _NexusHomeState extends State<NexusHome> {
-  static const names = ['Início','Controle','Jogos','Arquivos','Dashboards','Plugins','Downloads','Loja','Segunda tela'];
+  static const names = ['Início','Controle','Jogos','Arquivos','Dashboards','Plugins','Downloads','Loja','Segunda tela','Atividades'];
   static const icons = [Icons.space_dashboard_outlined,Icons.gamepad_outlined,
-    Icons.grid_view,Icons.folder_open,Icons.layers_outlined,Icons.extension_outlined,Icons.download,Icons.storefront_outlined,Icons.video_library_outlined];
-  static const paths = ['/v1/status','', '/v1/library','/v1/files','/v1/dashboards','/v1/plugins','/v1/downloads','',''];
+    Icons.grid_view,Icons.folder_open,Icons.layers_outlined,Icons.extension_outlined,Icons.download,Icons.storefront_outlined,Icons.video_library_outlined,Icons.notifications_outlined];
+  static const paths = ['/v1/status','', '/v1/library','/v1/files','/v1/dashboards','/v1/plugins','/v1/downloads','','',''];
   final host = TextEditingController(text:'127.0.0.1');
   final port = TextEditingController(text:'47360');
   final pin = TextEditingController();
@@ -70,7 +71,7 @@ class _NexusHomeState extends State<NexusHome> {
   NexusClient? client;
   Map<String,dynamic>? data;
   List<DetectedConsole> devices=[];
-  static const sectionCaps = ['status','input','library','files','dashboards','plugins','downloads','store_discovery',companionCapability];
+  static const sectionCaps = ['status','input','library','files','dashboards','plugins','downloads','store_discovery',companionCapability,activityCapability];
   Set<String> capabilities = {};
   String mode = '';
   int index=0;
@@ -91,7 +92,7 @@ class _NexusHomeState extends State<NexusHome> {
     final preview=widget.preview;
     if(preview!=null){index=preview.section;data=preview.data;capabilities=preview.capabilities;mode='preview';message='Prévia visual • dados fictícios';}
   }
-  bool canNavigate(int i)=>!busy&&!isPreview&&(connected?capabilities.contains(sectionCaps[i])&&(i!=8||mode=='simulator'):i==0);
+  bool canNavigate(int i)=>!busy&&!isPreview&&(connected?capabilities.contains(sectionCaps[i])&&(i<8||mode=='simulator'):i==0);
   Future<void> run(Future<void> Function() action) async {
     if (busy||isPreview) return;
     setState(() {busy=true; message='Aguarde…';});
@@ -415,7 +416,8 @@ class _NexusHomeState extends State<NexusHome> {
     final wide=c.maxWidth>=760;
     final content=!connected?pairing():index==1?controller():index==7?
        NexusDiscoveryView(client:client,previewData:isPreview?data:null):index==8?
-       NexusCompanionView(client:client,previewData:isPreview?data:null):details();
+       NexusCompanionView(client:client,previewData:isPreview?data:null):index==9?
+       NexusActivityView(client:client,previewData:isPreview?data:null):details();
     final compact=c.maxWidth<1060;
     return Scaffold(
       appBar:AppBar(
@@ -423,7 +425,7 @@ class _NexusHomeState extends State<NexusHome> {
         actions:[
           IconButton(tooltip:'Dispositivos e configurações',onPressed:busy||isPreview||openingProfiles?null:showProfiles,icon:const Icon(Icons.settings_outlined)),
           IconButton(tooltip:'Histórico de transferências',onPressed:busy||isPreview?null:showTransferHistory,icon:const Icon(Icons.history)),
-          if(client!=null&&index!=7&&index!=8)IconButton(tooltip:'Atualizar',onPressed:busy?null:()=>navigate(index),icon:const Icon(Icons.refresh)),
+          if(client!=null&&index!=7&&index!=8&&index!=9)IconButton(tooltip:'Atualizar',onPressed:busy?null:()=>navigate(index),icon:const Icon(Icons.refresh)),
           if(client!=null)IconButton(tooltip:'Desconectar',onPressed:busy?null:()=>run(() async {
             final old=client!;client=null;data=null;index=0;capabilities={};mode='';await old.logout();message='Desconectado';
           }),icon:const Icon(Icons.logout)),

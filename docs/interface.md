@@ -63,3 +63,7 @@ compilada, mas não tem screenshot revisada nesta revisão.
 
 ## Segunda tela (laboratório)
 A nova seção **Segunda tela**, no menu Mais do celular e na navegação lateral de telas largas, apresenta mídia sintética, comandos de reprodução/pausa/parada/avanço/retorno e campo de teclado remoto. Ações somente com a capacidade explícita `companion_controls_simulated` e modo `simulator`. Prévia visual sem comandos: `phone-companion.png` foi capturada pelo workflow Flutter [52588724200](https://github.com/MichaelPriest/Nexus360/actions/runs/52588724200), commit 466b0e2, 390×844. A imagem revisada está em [docs/images/flutter-companion/phone-companion.png](images/flutter-companion/phone-companion.png). O conteúdo digitado não é persistido nem retornado pelo servidor. Não é integração com jogos, Guide ou Xbox físico.
+
+
+## Central de atividades Flutter
+Menu Mais > Atividades ou navegação lateral; mostra eventos sintéticos, contador de não lidas, marcação local e aviso de lacunas. Atualização por consulta autenticada a cada oito segundos enquanto a tela está aberta e em primeiro plano; falhas suspendem atualização automática até nova ação. Histórico/leituras não persistidos e não são notificações nativas. Teste de captura phone-activity.png pendente no CI. As capturas Windows da segunda tela (IPC simulado) aprovadas no CI 52591502823 estão em [janela ampla](images/desktop-companion/windows-companion.png) e [janela compacta](images/desktop-companion/windows-companion-compact.png).

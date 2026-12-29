@@ -39,11 +39,17 @@ A captura em tela ampla é Flutter, não a interface Rust/Tauri. O [artefato com
 
 ## Paridade com Xbox 360 SmartGlass
 
-A paridade ainda não é completa. A referência histórica e o estado de cada recurso estão em [SmartGlass: matriz de paridade](docs/smartglass-parity.md). O simulador opt-in `--companion-demo` oferece teclado remoto de teste e comandos de mídia sintética (sem reprodução real). O Flutter e a nova implementação Rust/Tauri incluem a seção **Segunda tela**, habilitada somente quando o simulador anuncia a capacidade. A revisão Windows aguarda CI; capturas do Desktop serão geradas em Chromium com a ponte IPC simulada, sem representar o EXE em hardware. Captura real do cenário Flutter 390×844, gerada pelo [CI 52588724200](https://github.com/MichaelPriest/Nexus360/actions/runs/52588724200) no commit [466b0e2](https://github.com/MichaelPriest/Nexus360/commit/466b0e282a356a4938401f21292ff22cbcb6c6d0). Dados fictícios, controles desabilitados na prévia. As outras galerias são históricas.
+A paridade ainda não é completa. A referência histórica e o estado de cada recurso estão em [SmartGlass: matriz de paridade](docs/smartglass-parity.md). O simulador opt-in `--companion-demo` oferece teclado remoto de teste e comandos de mídia sintética (sem reprodução real). O Flutter e a nova implementação Rust/Tauri incluem a seção **Segunda tela**, habilitada somente quando o simulador anuncia a capacidade. A revisão Windows passou no [CI 52591502823](https://github.com/MichaelPriest/Nexus360/actions/runs/52591502823). As capturas Desktop foram geradas em Chromium com IPC simulado, sem representar a execução do EXE em hardware. Captura real do cenário Flutter 390×844, gerada pelo [CI 52588724200](https://github.com/MichaelPriest/Nexus360/actions/runs/52588724200) no commit [466b0e2](https://github.com/MichaelPriest/Nexus360/commit/466b0e282a356a4938401f21292ff22cbcb6c6d0). Dados fictícios, controles desabilitados na prévia. As outras galerias são históricas.
 
 <img src="docs/images/flutter-companion/phone-companion.png" alt="Segunda tela do Nexus360: mídia sintética e teclado remoto de teste" width="300">
 
 [Artefato com 15 capturas de widgets](https://github.com/MichaelPriest/Nexus360/actions/runs/52588724200/artifacts/18173985571).
+
+### Segunda tela — Desktop Windows
+
+![Captura do cenário React em janela ampla 1440×900](docs/images/desktop-companion/windows-companion.png)
+
+[Janela compacta 900×1000](docs/images/desktop-companion/windows-companion-compact.png) · [Artefato de capturas](https://github.com/MichaelPriest/Nexus360/actions/runs/52591502823/artifacts/18174309393) · [EXE experimental aprovado](https://github.com/MichaelPriest/Nexus360/actions/runs/52591502823/artifacts/18174382618). Capturas de testes com dados fictícios (commit 8ff8d60), não de hardware.
 
 ## Identidade visual
 
@@ -245,6 +251,6 @@ indevida do staging, symlinks e cancelamento. Não há rede ou XEX novo nesta
 etapa; as [capturas atuais](#interface-atual--nexus-store-e-downloads) permanecem
 as do CI Flutter já revisado, pois não houve alteração visual.
 
-### Experimental activity feed
+### Central de atividades experimental
 
-The reference simulator advertises `activity_simulated` and exposes authenticated `GET /v1/activity?after=0&limit=50`. The bounded journal retains 128 events in memory, reports cursor gaps, and never records keyboard text. Cursors reset when the simulator restarts. Mobile/desktop presentation and resident Xbox integration remain pending; this is not a native notification service.
+O simulador anuncia `activity_simulated` e expõe a rota autenticada `GET /v1/activity?after=0&limit=50`. O histórico mantém até 128 eventos em memória, sinaliza perdas por retenção e não guarda texto digitado. A seção Flutter **Atividades** revalida a capacidade e consulta novas páginas a cada oito segundos enquanto aberta e em primeiro plano; contador e leitura são locais à tela, sem persistência. A captura phone-activity.png aguarda CI; Windows e integração residente ainda estão pendentes. Não equivale a notificações do sistema Xbox.

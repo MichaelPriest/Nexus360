@@ -157,5 +157,13 @@ void main(){
         expect(find.text('Não controla um Xbox real. Nenhuma mídia é reproduzida.'),findsOneWidget);
         expect(tester.widget<IconButton>(find.byWidgetPredicate((w)=>w is IconButton&&w.tooltip=='Reproduzir')).onPressed,isNull);
     }));
+  testWidgets('activity preview fits and shows unread events',(tester)=>render(tester,const Size(390,844),'phone-activity',
+    preview:const NexusPreview(9,{'mode':'simulator','gap':false,'next_cursor':4,'items':[
+      {'sequence':1,'kind':'input_received'},{'sequence':2,'kind':'media_changed'},
+      {'sequence':3,'kind':'keyboard_submitted'},{'sequence':4,'kind':'download_changed'},
+    ]},{'status','activity_simulated'}),interaction:(tester)async{
+      expect(find.text('4 não lidas'),findsOneWidget);
+      expect(find.text('Fila simulada atualizada'),findsOneWidget);
+    }));
   testWidgets('mobile download queue fits 390x844',(tester)=>render(tester,const Size(390,844),'phone-downloads',preview:demoDownloads));
 }

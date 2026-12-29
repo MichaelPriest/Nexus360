@@ -34,6 +34,29 @@ class Integration(unittest.TestCase):
         self.assertEqual(self.request("POST","/v1/input",{"button":[]},token)[0],400)
         self.assertEqual(self.request("POST","/v1/logout",{},token)[0],200)
         self.assertEqual(self.request("GET","/v1/status",token=token)[0],401)
+    def test_activity_authenticated_cursor_and_privacy(self):
+        from core.simulator.companion import CompanionDemo
+        self.state.companion=CompanionDemo()
+        route="/v1/activity"
+        self.assertEqual(self.request("GET",route)[0],401)
+        token=self.pair()
+        self.assertIn("activity_simulated",self.request("GET","/v1/status",token=token)[1]["capabilities"])
+        self.assertEqual(self.request("GET",route,token=token)[1]["items"],[])
+        self.assertEqual(self.request("POST","/v1/input",{"button":"a"},token)[0],200)
+        self.assertEqual(self.request("POST","/v1/companion/media",{"command":"play"},token)[0],200)
+        self.assertEqual(self.request("POST","/v1/companion/text",{"text":"private fixture"},token)[0],200)
+        self.assertEqual(self.request("POST","/v1/companion/media",{"command":"invalid"},token)[0],400)
+        status,page=self.request("GET",route+"?after=0&limit=2",token=token)
+        self.assertEqual(status,200)
+        self.assertEqual([e["kind"] for e in page["items"]],["input_received","media_changed"])
+        self.assertEqual(page["next_cursor"],2)
+        page=self.request("GET",route+"?after=2",token=token)[1]
+        self.assertEqual(page["items"],[{"sequence":3,"kind":"keyboard_submitted"}])
+        self.assertNotIn("private fixture",str(page))
+        for suffix in ("?after=","?limit=","?after=-1","?after=999","?limit=0","?limit=101","?after=1&after=2","?bad=1"):
+            self.assertEqual(self.request("GET",route+suffix,token=token)[0],400)
+        self.request("POST","/v1/logout",{},token)
+        self.assertEqual(self.request("GET",route,token=token)[0],401)
     def test_store_discovery_is_read_only(self):
         from pathlib import Path
         from core.store.discovery_registry import DiscoveryRegistry

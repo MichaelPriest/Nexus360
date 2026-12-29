@@ -81,7 +81,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(200, status)
         if self.path.split("?", 1)[0] == "/v1/activity":
             try:
-                params = parse_qs(urlsplit(self.path).query, strict_parsing=True, max_num_fields=2)
+                params = parse_qs(urlsplit(self.path).query, strict_parsing=True, keep_blank_values=True, max_num_fields=2)
                 if any(k not in ("after", "limit") or len(v) != 1 for k,v in params.items()):
                     raise ValueError()
                 with self.server.state.lock:
