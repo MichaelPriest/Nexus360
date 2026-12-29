@@ -30,10 +30,11 @@ class CppTLS(unittest.TestCase):
         with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as s:s.bind(("127.0.0.1",0));self.udp_port=s.getsockname()[1]
         self.addCleanup(self.stop)
         self.start()
-    def start(self,catalog=None,share=None):
+    def start(self,catalog=None,share=None,offers=()):
         cmd=[str(self.exe),"127.0.0.1",str(self.port),str(self.cert),str(self.key),str(self.udp_port)]
         if catalog is not None:cmd.append(str(catalog))
         if share is not None:cmd.extend(["--share",str(share)])
+        for offer in offers:cmd.extend(["--offer",str(offer)])
         self.proc=subprocess.Popen(cmd,text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
         self.assertEqual(self.proc.stdout.readline().strip(),"TLS SHA256: "+self.fingerprint)
         self.code=self.proc.stdout.readline().strip().split(": ",1)[1]
@@ -85,6 +86,7 @@ class CppTLS(unittest.TestCase):
         self.assertEqual(data["capabilities"],["status","logout"])
         self.assertEqual(self.request("POST","/v1/input",{"button":"a"},token)[0],501)
         self.assertEqual(self.request("GET","/v1/files",token=token)[0],501)
+        self.assertEqual(self.request("GET","/v1/downloads",token=token)[0],501)
         self.assertEqual(self.request("POST","/v1/logout",{},token)[0],200)
         self.assertEqual(self.request("GET","/v1/status",token=token)[0],401)
         self.assertEqual(self.request("POST","/v1/pair",{"code":self.code})[0],403)
@@ -168,3 +170,46 @@ class CppTLS(unittest.TestCase):
             result=subprocess.run([str(self.exe),"127.0.0.1","1",str(self.cert),str(self.key),"--share",str(root/"alias")],capture_output=True,text=True,timeout=5)
             self.assertEqual(result.returncode,10)
             self.assertIn("Invalid local share",result.stderr)
+
+    def test_download_explicit_offers(self):
+        self.stop()
+        with socket.socket() as sock:sock.bind(("127.0.0.1",0));self.port=sock.getsockname()[1]
+        with tempfile.TemporaryDirectory() as td:
+            root=pathlib.Path(td);p=root/"package.txt";content=bytes(range(256))*300
+            p.write_bytes(content);empty=root/"empty";empty.touch()
+            (root/"private.txt").write_text("not offered")
+            self.start(offers=[p,empty])
+            self.assertEqual(self.request("GET","/v1/downloads")[0],401)
+            self.assertEqual(self.request("GET","/v1/downloads/2/0")[0],401)
+            token=self.pair()
+            _,status=self.request("GET","/v1/status",token=token)
+            self.assertIn("downloads",status["capabilities"])
+            code,index=self.request("GET","/v1/downloads",token=token)
+            self.assertEqual(code,200);self.assertEqual(index["source"],"local_offers")
+            item=next(i for i in index["items"] if i["name"]=="package.txt")
+            self.assertEqual(item["sha256"],hashlib.sha256(content).hexdigest())
+            self.assertEqual(item["size_bytes"],len(content));self.assertEqual(len(index["items"]),2)
+            id=item["id"];received=bytearray()
+            for offset in range(0,len(content),32768):
+                code,chunk=self.request("GET",f"/v1/downloads/{id}/{offset}",token=token)
+                self.assertEqual(code,200);self.assertEqual(chunk["offset"],offset)
+                block=bytes.fromhex(chunk["data_hex"]);self.assertLessEqual(len(block),32768);received.extend(block)
+            self.assertEqual(received,content)
+            self.assertEqual(self.request("GET",f"/v1/downloads/{id}/98304",token=token)[0],416)
+            for path in ("/v1/downloads/9/0","/v1/downloads/1/01","/v1/downloads/1/1","/v1/downloads/1/9999999999","/v1/downloads/private/0"):
+                self.assertEqual(self.request("GET",path,token=token)[0],404)
+            self.assertEqual(self.request("POST",f"/v1/downloads/{id}/0",{},token)[0],404)
+            p.write_bytes(b"modified")
+            self.assertEqual(self.request("GET",f"/v1/downloads/{id}/0",token=token)[0],409)
+            self.assertEqual(len(self.request("GET","/v1/downloads",token=token)[1]["items"]),1)
+            self.assertEqual(self.request("POST","/v1/logout",{},token)[0],200)
+            self.assertEqual(self.request("GET",f"/v1/downloads/{id}/0",token=token)[0],401)
+
+    def test_invalid_download_offer_refused(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=pathlib.Path(td);p=root/"file";p.write_bytes(b"test")
+            link=root/"alias";link.symlink_to(p)
+            pipe=root/"fifo";os.mkfifo(pipe)
+            for candidate in (link,pipe,root):
+                result=subprocess.run([str(self.exe),"127.0.0.1","1",str(self.cert),str(self.key),"--offer",str(candidate)],capture_output=True,text=True,timeout=5)
+                self.assertEqual(result.returncode,11)

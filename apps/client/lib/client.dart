@@ -132,3 +132,59 @@ bool inventoryMatches(dynamic item, String query) {
   final id = item is Map ? (item['id'] ?? '').toString() : '';
   return '$name $id'.toLowerCase().contains(query.toLowerCase().trim());
 }
+
+/// An explicit local offer; metadata from the authenticated host is not a signature.
+class DownloadOffer {
+  static const chunkBytes = 32768;
+  static const maxBytes = 32 * 1024 * 1024;
+  final int id, size;
+  final String name, digest;
+  DownloadOffer._(this.id,this.size,this.name,this.digest);
+  factory DownloadOffer.fromMap(Map item) {
+    final id=item['id'], size=item['size_bytes'], name=item['name'], hash=item['sha256'];
+    if(id is! int || id<1 || id>8 || size is! int || size<0 || size>maxBytes ||
+        name is! String || name.isEmpty || name.length>128 ||
+        hash is! String || !RegExp(r'^[0-9a-f]{64}$').hasMatch(hash)) {
+      throw const FormatException('Oferta de download inválida');
+    }
+    return DownloadOffer._(id,size,name,hash);
+  }
+}
+
+/// Save a verified payload in a unique subdirectory. Never trust a remote filename.
+Future<File> fetchOffer(NexusClient client, DownloadOffer offer, Directory destination,
+    {void Function(int,int)? progress, bool Function()? cancelled}) async {
+  final folder=await destination.createTemp('nexus-');
+  final part=File('${folder.path}${Platform.pathSeparator}payload.part');
+  final target=File('${folder.path}${Platform.pathSeparator}payload.bin');
+  RandomAccessFile? handle;
+  try {
+    handle=await part.open(mode:FileMode.write);
+    var offset=0;
+    while(offset<offer.size) {
+      if(cancelled?.call()==true) throw StateError('Download cancelado');
+      final reply=await client.request('GET','/v1/downloads/${offer.id}/$offset');
+      final raw=reply['data_hex'];
+      final remaining=offer.size-offset;
+      final count=remaining<DownloadOffer.chunkBytes?remaining:DownloadOffer.chunkBytes;
+      if(reply['id']!=offer.id || reply['offset']!=offset || raw is! String ||
+          raw.length!=count*2 || !RegExp(r'^[0-9a-f]+$').hasMatch(raw)) {
+        throw const FormatException('Bloco de download inválido');
+      }
+      final bytes=List<int>.generate(count,(i)=>int.parse(raw.substring(i*2,i*2+2),radix:16));
+      if(cancelled?.call()==true) throw StateError('Download cancelado');
+      await handle.writeFrom(bytes);
+      offset+=count;
+      progress?.call(offset,offer.size);
+    }
+    await handle.close(); handle=null;
+    if(cancelled?.call()==true) throw StateError('Download cancelado');
+    final digest=await sha256.bind(part.openRead()).first;
+    if(cancelled?.call()==true) throw StateError('Download cancelado');
+    if(digest.toString()!=offer.digest) throw const FormatException('SHA-256 divergente');
+    return await part.rename(target.path);
+  } catch (_) {
+    try { await handle?.close(); } finally { await folder.delete(recursive:true); }
+    rethrow;
+  }
+}

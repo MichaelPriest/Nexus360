@@ -69,3 +69,6 @@ Jogos, dashboards e plugins podem ser consultados por manifesto local opcional, 
 
 ## 0.1.5 — Consulta de arquivos e verificação de pacotes
 [Compartilhamento local opcional](docs/files.md) testado no host Linux; sem operação de escrita ou transferência. [Revisão offline de candidato XEX](docs/packages.md), sem autorização de instalação. O adaptador Xbox permanece pendente.
+
+## 0.1.6 — Downloads locais
+[Ofertas autenticadas do PC](docs/downloads.md) por arquivo escolhido, blocos limitados e hash integral. Cliente salva na área privada do aplicativo sem executar ou instalar. Testes host executados; Android e hardware pendentes.

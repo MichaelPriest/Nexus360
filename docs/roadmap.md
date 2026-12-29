@@ -42,3 +42,6 @@ Listagem autenticada real via pasta local POSIX, testes TLS e limites; formato p
 
 ### Investigação de build XSDK
 O CI anterior compilou GCC e libxsdk.a, mas o título falhou por inet_addr não declarado. Substituído por parser IPv4 estrito e htonl; cache do compilador será salvo antes do título. Novo cross-build pendente.
+
+### 0.1.6
+Transferência PC → aplicativo via TLS, catálogo local explícito, blocos e hash, cancelamento e armazenamento privado. Testes host aprovados; smoke Dart e APK em CI. Não é loja pública, upload, instalação ou transferência Xbox.

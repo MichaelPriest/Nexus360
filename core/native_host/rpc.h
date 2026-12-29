@@ -4,6 +4,7 @@
 #include "status.h"
 #include "catalog.h"
 #include "files.h"
+#include "downloads.h"
 #include "../../xbox360/plugin/service.h"
 namespace nexus_rpc {
 struct Reply {
@@ -12,14 +13,14 @@ struct Reply {
     Reply(int s,const std::string& b):status(s),body(b){}
 };
 inline std::string wire(const Reply& r){
-    const char* reason=r.status==200?"OK":r.status==400?"Bad Request":r.status==401?"Unauthorized":r.status==403?"Forbidden":r.status==404?"Not Found":r.status==503?"Service Unavailable":"Not Implemented";
+    const char* reason=r.status==200?"OK":r.status==400?"Bad Request":r.status==401?"Unauthorized":r.status==403?"Forbidden":r.status==404?"Not Found":r.status==409?"Conflict":r.status==416?"Range Not Satisfiable":r.status==503?"Service Unavailable":"Not Implemented";
     std::ostringstream s;s<<"HTTP/1.1 "<<r.status<<" "<<reason<<"\r\nContent-Type: application/json\r\nCache-Control: no-store\r\nConnection: close\r\nContent-Length: "<<r.body.size()<<"\r\n\r\n"<<r.body;
     return s.str();
 }
 // Only pass verifiedTls=true after successful TLS server handshake.
 // A transport must ensure buffer/time bounds before decoding.
 inline Reply handle(nexus::Sessions& sessions,bool verifiedTls,nexus::Seconds now,
-                   const nexus_http::Request& req,const nexus_status::Snapshot& snap,const nexus_catalog::Catalog* catalog=0,const nexus_files::Source* files=0){
+                   const nexus_http::Request& req,const nexus_status::Snapshot& snap,const nexus_catalog::Catalog* catalog=0,const nexus_files::Source* files=0,const nexus_downloads::Source* downloads=0){
     using namespace nexus;
     if(!verifiedTls)return Reply(401,"{\"error\":\"unauthorized\"}");
     const Route r=route(req.method.c_str(),req.path.c_str());
@@ -32,8 +33,17 @@ inline Reply handle(nexus::Sessions& sessions,bool verifiedTls,nexus::Seconds no
         return reply;
     }
     if(!sessions.authorize(true,now,req.token.c_str(),req.token.size(),ReadOnly))return Reply(401,"{\"error\":\"unauthorized\"}");
+    if(downloads&&downloads->available()&&req.method=="GET"){
+        if(r==DownloadsRoute)return Reply(200,downloads->index());
+        unsigned id=0,offset=0;
+        if(nexus_downloads::chunkPath(req.path,id,offset)){
+            std::string data;
+            const int status=downloads->chunk(id,offset,data);
+            return Reply(status,status==200?data:"{\"error\":\"download_unavailable\"}");
+        }
+    }
     if(r==UnknownRoute)return Reply(404,"{\"error\":\"not_found\"}");
-    if(r==StatusRoute)return Reply(200,nexus_status::render(snap,catalog&&catalog->available(),files&&files->available()));
+    if(r==StatusRoute)return Reply(200,nexus_status::render(snap,catalog&&catalog->available(),files&&files->available(),downloads&&downloads->available()));
     if(catalog&&catalog->available()){
         if(r==LibraryRoute)return Reply(200,catalog->render(nexus_catalog::Game));
         if(r==DashboardsRoute)return Reply(200,catalog->render(nexus_catalog::Dashboard));

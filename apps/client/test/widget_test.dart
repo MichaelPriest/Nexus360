@@ -5,6 +5,13 @@ import 'package:nexus360/main.dart';
 import 'package:nexus360/client.dart';
 
 void main() {
+  test('download offer bounds', () {
+    final valid={'id':1,'size_bytes':32768,'name':'arquivo.txt','sha256':List.filled(64,'0').join()};
+    expect(DownloadOffer.fromMap(valid).size,32768);
+    expect(()=>DownloadOffer.fromMap({...valid,'id':0}),throwsFormatException);
+    expect(()=>DownloadOffer.fromMap({...valid,'size_bytes':DownloadOffer.maxBytes+1}),throwsFormatException);
+    expect(()=>DownloadOffer.fromMap({...valid,'sha256':'bad'}),throwsFormatException);
+  });
   test('file sizes use binary units', () {
     expect(fileSizeLabel(5),'5 B');
     expect(fileSizeLabel(1024),'1.0 KiB');

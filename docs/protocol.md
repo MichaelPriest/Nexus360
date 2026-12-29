@@ -40,3 +40,6 @@ Quando um manifesto local válido é configurado, o status anuncia library, dash
 
 ### Arquivos (0.1.5)
 GET /v1/files autenticado, somente se o host habilitar uma pasta local de metadados. Ver [restrições e formato](files.md). Não anuncia suporte no XSDK.
+
+### Downloads (0.1.6)
+GET /v1/downloads e GET /v1/downloads/ID/OFFSET, somente se o operador tiver ofertas explícitas. Blocos de 32 KiB com SHA-256 final no cliente. Ver [protocolo de transferências](downloads.md). O adaptador XSDK não anuncia downloads.

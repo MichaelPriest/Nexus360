@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'client.dart';
+import 'package:path_provider/path_provider.dart';
 import 'status_view.dart';
 
 void main() => runApp(const NexusApp());
@@ -36,6 +37,8 @@ class _NexusHomeState extends State<NexusHome> {
   int index=0;
   String itemFilter='';
   bool busy=false;
+  bool downloading=false, cancelDownload=false;
+  double? downloadProgress;
   String message='Nenhum console pareado';
   Future<void> run(Future<void> Function() action) async {
     if (busy) return;
@@ -59,6 +62,22 @@ class _NexusHomeState extends State<NexusHome> {
     if(client!=null && paths[i].isNotEmpty) data=await client!.request('GET',paths[i]);
     if(i==0 && data!=null) {capabilities=capabilitiesOf(data!);mode=data!['mode']?.toString()??mode;}
     message=client==null?'Pareie um dispositivo primeiro':'Sessão local • $mode';
+  });
+  Future<void> saveOffer(Map item) => run(() async {
+    final offer=DownloadOffer.fromMap(item);
+    final current=client;
+    if(current==null) return;
+    if(mounted)setState((){downloading=true;cancelDownload=false;downloadProgress=0;});
+    try {
+      final destination=await getApplicationDocumentsDirectory();
+      final saved=await fetchOffer(current,offer,destination,
+        cancelled:()=>cancelDownload||!mounted,
+        progress:(done,total){if(mounted)setState((){
+          downloadProgress=total==0?1:done/total;
+          message='${offer.name} • ${fileSizeLabel(done)} / ${fileSizeLabel(total)}';
+        });});
+      message='Integridade conferida: ${offer.name} • ${saved.path}';
+    } finally {downloading=false;downloadProgress=null;}
   });
   @override void dispose() {
     client?.close(); host.dispose();port.dispose();pin.dispose();code.dispose();super.dispose();
@@ -99,6 +118,7 @@ class _NexusHomeState extends State<NexusHome> {
     if(items is List) {
       final manifest=value['source']=='owner_manifest';
       final localShare=value['source']=='local_share';
+      final offers=value['source']=='local_offers';
       final filtered=items.where((item)=>inventoryMatches(item,itemFilter)).toList();
       return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
       Text(names[index],style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold)),
@@ -111,6 +131,13 @@ class _NexusHomeState extends State<NexusHome> {
         leading:Icon(Icons.lock_outline),
         title:Text('Pasta local autorizada'),
         subtitle:Text('Metadados no PC • Sem abrir, transferir ou excluir arquivos.'))),
+      if(offers) const Card(child:ListTile(leading:Icon(Icons.download_outlined),
+        title:Text('Arquivos oferecidos pelo operador do PC'),
+        subtitle:Text('Salvos na pasta privada do aplicativo. SHA-256 conferido, sem instalação ou assinatura verificada.'))),
+      if(downloading) ...[
+        LinearProgressIndicator(value:downloadProgress),
+        TextButton(onPressed:()=>setState(()=>cancelDownload=true),child:const Text('Cancelar download')),
+      ],
       if(value['truncated']==true) const Text('Listagem limitada. Nem todos os itens são exibidos.'),
       TextField(key:ValueKey(index), onChanged:(v)=>setState(()=>itemFilter=v),
         decoration:const InputDecoration(prefixIcon:Icon(Icons.search),hintText:'Buscar por nome ou ID',border:OutlineInputBorder())),
@@ -119,7 +146,9 @@ class _NexusHomeState extends State<NexusHome> {
       if(filtered.isEmpty) const Text('Nenhum item encontrado.'),
       for(final item in filtered) Card(child:ListTile(leading:Icon(localShare && item is Map ? (item['kind']=='directory'?Icons.folder_outlined:Icons.insert_drive_file_outlined):icons[index]),
         title:Text(item is Map ? (item['name']??item.toString()).toString():item.toString()),
-        subtitle:localShare && item is Map?Text(item['kind']=='directory'?'Pasta':fileSizeLabel(item['size_bytes'])):item is Map && item['id']!=null?Text('ID: ${item['id']}'):null))
+        subtitle:offers && item is Map?Text(fileSizeLabel(item['size_bytes'])):
+          localShare && item is Map?Text(item['kind']=='directory'?'Pasta':fileSizeLabel(item['size_bytes'])):item is Map && item['id']!=null?Text('ID: ${item['id']}'):null,
+        trailing:offers && item is Map?IconButton(tooltip:'Salvar no aplicativo',onPressed:busy?null:()=>saveOffer(item),icon:const Icon(Icons.download)):null))
     ]);
     }
     return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[

@@ -47,6 +47,27 @@ Future<void> main() async {
         files.first['size_bytes'] != 3) {
       throw StateError('Invalid local share');
     }
+    if (!caps.contains('downloads')) throw StateError('Download capability missing');
+    final index = await client.request('GET','/v1/downloads');
+    final offers = index['items'];
+    if(index['source']!='local_offers'||offers is! List||offers.length!=1) {
+      throw StateError('Invalid offer index');
+    }
+    final offer=DownloadOffer.fromMap(offers.first as Map);
+    final dir=await Directory.systemTemp.createTemp('nexus-download-smoke-');
+    try {
+      final saved=await fetchOffer(client,offer,dir);
+      final raw=await saved.readAsBytes();
+      if(raw.length!=76800) throw StateError('Incorrect size');
+      for(var i=0;i<raw.length;i++){if(raw[i]!=i%256)throw StateError('Incorrect contents');}
+      final malicious=DownloadOffer.fromMap({...(offers.first as Map),'sha256':List.filled(64,'0').join()});
+      var rejected=false;
+      try {await fetchOffer(client,malicious,dir);} on FormatException {rejected=true;}
+      if(!rejected||await dir.list().length!=1)throw StateError('Invalid digest or cleanup');
+      var cancelled=false;
+      try {await fetchOffer(client,offer,dir,cancelled:()=>true);} on StateError {cancelled=true;}
+      if(!cancelled||await dir.list().length!=1)throw StateError('Cancellation cleanup failed');
+    } finally {await dir.delete(recursive:true);}
     var disabled = false;
     try {
       await client.request('POST', '/v1/input', {'button':'a'});

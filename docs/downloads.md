@@ -1,0 +1,11 @@
+# Central de downloads — 0.1.6 (laboratório)
+O servidor C++ Linux pode oferecer arquivos específicos escolhidos localmente, por exemplo:
+```sh
+nexus-tls 127.0.0.1 47360 cert.pem key.pem --offer /pasta/manual.txt --offer /pasta/pacote.zip
+```
+Para acesso de outro dispositivo LAN, use a interface/IP local apropriado e confira a impressão digital do certificado. Não exponha o servidor à internet. Compartilhe apenas arquivos próprios ou cuja distribuição esteja autorizada. Não selecione credenciais, chaves, dados pessoais ou arquivos de sistema. Todos os clientes pareados daquele host têm acesso às ofertas, que não são habilitadas por padrão. O adaptador Xbox ainda não existe.
+- Limite 8 ofertas, 32 MiB por arquivo, 32 KiB por bloco. Ofertas são arquivos regulares explicitamente selecionados; sem links simbólicos finais, hardlinks ou arquivos especiais. A pasta de listagem (`--share`) não autoriza download.
+- O host retém o descritor original e calcula SHA-256 antes de abrir o serviço. Mudança em tamanho, identidade ou timestamps invalida a oferta; a verificação integral no cliente protege contra conteúdo divergente. Não é garantia de autenticidade do editor ou assinatura digital.
+- GET /v1/downloads retorna `source: local_offers`, hardware_verified=false e itens com id, nome, size_bytes, sha256. GET /v1/downloads/ID/OFFSET exige token válido, ID numérico (1–8) e offset múltiplo de 32768; retorna id, offset e data_hex. Sem caminhos arbitrários nem leitura de outros arquivos. Oferta alterada: 409; fora do tamanho: 416; desconhecida: 404; ausência de sessão: 401.
+- Cliente Flutter valida limites e resposta de cada bloco, grava em subdiretório exclusivo de documentos privados do aplicativo, verifica hash integral, promove o arquivo temporário a payload.bin somente após sucesso. O nome remoto é apenas informativo. Falha ou cancelamento remove a pasta parcial. O nome e caminho final são informados na interface. Cancelamento entre blocos; uma requisição em andamento pode levar até seu timeout. Sem retomada persistente, exportação para pasta pública, loja externa, instalação, execução ou envio ao Xbox.
+- O teste de integração real host valida transferência de múltiplos blocos, revogação, recusa de arquivos especiais e alterações. Smoke Dart-to-C++ incluído no CI. Não comprova performance em console.
