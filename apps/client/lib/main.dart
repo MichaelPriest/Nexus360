@@ -4,22 +4,28 @@ import 'package:path_provider/path_provider.dart';
 import 'package:file_selector/file_selector.dart';
 import 'status_view.dart';
 import 'transfer_store.dart';
+import 'nexus_ui.dart';
 
 void main() => runApp(const NexusApp());
+// Explicit fixture used by UI screenshot tests only; never used by main().
+class NexusPreview {
+  final int section;
+  final Map<String,dynamic> data;
+  final Set<String> capabilities;
+  const NexusPreview(this.section,this.data,this.capabilities);
+}
 class NexusApp extends StatelessWidget {
-  const NexusApp({super.key});
-  @override
-  Widget build(BuildContext context) => MaterialApp(
-    debugShowCheckedModeBanner: false, title: 'Nexus360',
-    theme: ThemeData.dark(useMaterial3: true).copyWith(
-      scaffoldBackgroundColor: const Color(0xff101714),
-      colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xff87ea54),
-          brightness: Brightness.dark)),
-    home: const NexusHome());
+  final NexusPreview? preview;
+  final String? previewFontFamily;
+  const NexusApp({super.key,this.preview,this.previewFontFamily});
+  @override Widget build(BuildContext context)=>MaterialApp(
+    debugShowCheckedModeBanner:false,title:'Nexus360',theme:nexusTheme(fontFamily:previewFontFamily),
+    home:NexusHome(preview:preview));
 }
 class NexusHome extends StatefulWidget {
-  const NexusHome({super.key});
-  @override State<NexusHome> createState() => _NexusHomeState();
+  final NexusPreview? preview;
+  const NexusHome({super.key,this.preview});
+  @override State<NexusHome> createState()=>_NexusHomeState();
 }
 class _NexusHomeState extends State<NexusHome> {
   static const names = ['Início','Controle','Jogos','Arquivos','Dashboards','Plugins','Downloads'];
@@ -46,8 +52,16 @@ class _NexusHomeState extends State<NexusHome> {
   final Set<int> selectedOffers={};
   int queueDone=0,queueTotal=0;
   String message='Nenhum console pareado';
+  bool get isPreview=>widget.preview!=null;
+  bool get connected=>client!=null||isPreview;
+  @override void initState(){
+    super.initState();
+    final preview=widget.preview;
+    if(preview!=null){index=preview.section;data=preview.data;capabilities=preview.capabilities;mode='preview';message='Prévia visual • dados fictícios';}
+  }
+  bool canNavigate(int i)=>!busy&&!isPreview&&(connected?capabilities.contains(sectionCaps[i]):i==0);
   Future<void> run(Future<void> Function() action) async {
-    if (busy) return;
+    if (busy||isPreview) return;
     setState(() {busy=true; message='Aguarde…';});
     try {await action();} catch(e) {message='Falha: $e';}
     finally {if(mounted) setState(() {busy=false;});}
@@ -159,34 +173,78 @@ class _NexusHomeState extends State<NexusHome> {
   @override void dispose() {
     client?.close(); host.dispose();port.dispose();pin.dispose();code.dispose();super.dispose();
   }
-  Widget field(TextEditingController c,String label,{bool secret=false}) => Padding(
-    padding: const EdgeInsets.only(bottom:12),
-    child: TextField(controller:c, obscureText:secret, decoration:InputDecoration(labelText:label,border:const OutlineInputBorder())));
-  Widget pairing() => Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-    const Text('Conectar dispositivo',style:TextStyle(fontSize:23,fontWeight:FontWeight.bold)),
-    const SizedBox(height:12),
-    const Text('Confirme o SHA-256 exibido no console de teste. A descoberta não comprova a identidade.'),
-    const SizedBox(height:16),
-    OutlinedButton.icon(onPressed:busy?null:()=>run(() async {devices=await discover();message='${devices.length} dispositivo(s) encontrado(s)';}),icon:const Icon(Icons.wifi_find),label:const Text('Buscar na rede')),
-    for(final d in devices) ListTile(
-      leading: Icon(d.pairingAvailable?Icons.link:Icons.science_outlined),
-      title:Text(d.name),
-      subtitle:Text(d.pairingAvailable?'${d.host}:${d.port} • ${d.mode}':d.mode=='native-probe'?'${d.host} • Diagnóstico, sem pareamento':'${d.host} • Janela de pareamento fechada'),
-      onTap:busy||!d.pairingAvailable?null:(){host.text=d.host;port.text=d.port.toString();}),
-    const SizedBox(height:12),field(host,'IP local'),field(port,'Porta'),field(pin,'Impressão digital SHA-256'),field(code,'Código de pareamento',secret:true),
-    FilledButton(onPressed:busy?null:connect,child:const Text('Parear com segurança')),
-  ]);
-  Widget controller() => Column(children:[
-    const Text('Controle remoto',style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),
-    const Text('Somente pulsos no simulador. Sem injeção de entrada no Xbox.'),
-    const SizedBox(height:24),
-    Wrap(spacing:12,runSpacing:12,alignment:WrapAlignment.center,children:[
-      for(final b in ['up','left','down','right','a','b','x','y','lb','rb','lt','rt','start','back','guide'])
-        SizedBox(width:92,height:58,child:OutlinedButton(onPressed:busy||client==null||!capabilities.contains('input')?null:()=>run(() async {
-          final r=await client!.request('POST','/v1/input',{'button':b});
-          message='${r['mode']}: ${r['accepted']}';
-        }),child:Text(b.toUpperCase())))
-    ])
+  Widget field(TextEditingController c,String label,{bool secret=false})=>Padding(
+    padding:const EdgeInsets.only(bottom:12),child:TextField(controller:c,obscureText:secret,
+      decoration:InputDecoration(labelText:label),autocorrect:false));
+  Widget pairing()=>LayoutBuilder(builder:(ctx,c){
+    final intro=NexusPanel(highlighted:true,child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      const NexusPill('NÃO CONECTADO'),
+      const SizedBox(height:14),
+      if(c.maxWidth>=760)...[
+        Container(width:64,height:64,decoration:BoxDecoration(color:nexusLime.withAlpha(25),borderRadius:BorderRadius.circular(20)),
+          child:const Icon(Icons.router_outlined,color:nexusLime,size:36)),
+        const SizedBox(height:16),
+      ],
+      const Text('Seu console.\nSua rede.',style:TextStyle(fontSize:33,height:1.08,fontWeight:FontWeight.w900,letterSpacing:-1.2)),
+      const SizedBox(height:12),
+      const Text('Descubra um dispositivo NexusConnect na rede local ou informe o endereço manualmente.',
+        style:TextStyle(color:nexusMuted,fontSize:14,height:1.5)),
+      const SizedBox(height:20),
+      OutlinedButton.icon(onPressed:busy?null:()=>run(() async{
+        devices=await discover();message='${devices.length} dispositivo(s) encontrado(s)';
+      }),icon:const Icon(Icons.wifi_find),label:const Text('Buscar na rede')),
+      for(final d in devices)ListTile(contentPadding:EdgeInsets.zero,
+        leading:Icon(d.pairingAvailable?Icons.link:Icons.science_outlined,color:nexusLime),
+        title:Text(d.name),
+        subtitle:Text(d.pairingAvailable?'${d.host}:${d.port} • ${d.mode}':'${d.host} • Diagnóstico ou pareamento fechado'),
+        onTap:busy||!d.pairingAvailable?null:(){host.text=d.host;port.text=d.port.toString();}),
+    ]));
+    final form=NexusPanel(child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+      const NexusHeading('Conectar dispositivo','Confira a impressão SHA-256 exibida no dispositivo antes de parear.'),
+      const SizedBox(height:20),
+      Row(children:[Expanded(flex:2,child:field(host,'IP local')),const SizedBox(width:10),Expanded(child:field(port,'Porta'))]),
+      field(pin,'Impressão digital SHA-256'),
+      field(code,'Código de pareamento',secret:true),
+      FilledButton.icon(onPressed:busy?null:connect,icon:const Icon(Icons.lock_outline),label:const Text('Parear com segurança')),
+      const SizedBox(height:12),
+      const Text('A descoberta não comprova a identidade do dispositivo.',style:TextStyle(color:nexusMuted,fontSize:12)),
+    ]));
+    return c.maxWidth>=760?Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Expanded(child:intro),const SizedBox(width:16),Expanded(child:form)
+    ]):Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[intro,const SizedBox(height:16),form]);
+  });
+  Widget pulseButton(String b,String label,{Color? accent})=>SizedBox(width:70,height:58,
+    child:OutlinedButton(style:OutlinedButton.styleFrom(foregroundColor:accent??nexusWhite),
+      onPressed:busy||client==null||!capabilities.contains('input')?null:()=>run(() async {
+        final r=await client!.request('POST','/v1/input',{'button':b});
+        message='${r['mode']}: ${r['accepted']}';
+      }),child:Text(label,style:const TextStyle(fontWeight:FontWeight.w800,fontSize:17))));
+  Widget controller()=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+    const NexusHeading('Controle remoto','Pulsos somente no simulador. Nenhuma injeção de entrada no Xbox foi validada.'),
+    const SizedBox(height:18),
+    NexusPanel(child:Column(children:[
+      Wrap(spacing:10,runSpacing:10,alignment:WrapAlignment.center,children:[
+        pulseButton('lb','LB'),pulseButton('lt','LT'),pulseButton('rt','RT'),pulseButton('rb','RB'),
+      ]),
+      const SizedBox(height:24),
+      Wrap(spacing:28,runSpacing:24,alignment:WrapAlignment.center,children:[
+        Column(mainAxisSize:MainAxisSize.min,children:[
+          pulseButton('up','↑'),Row(mainAxisSize:MainAxisSize.min,children:[
+            pulseButton('left','←'),const SizedBox(width:70,height:58),pulseButton('right','→')]),
+          pulseButton('down','↓'),
+        ]),
+        Column(mainAxisSize:MainAxisSize.min,children:[
+          pulseButton('y','Y',accent:const Color(0xffffdb65)),Row(mainAxisSize:MainAxisSize.min,children:[
+            pulseButton('x','X',accent:const Color(0xff7cc6ff)),const SizedBox(width:70,height:58),
+            pulseButton('b','B',accent:const Color(0xffff9990))]),
+          pulseButton('a','A',accent:nexusLime),
+        ]),
+      ]),
+      const SizedBox(height:24),
+      Wrap(spacing:10,runSpacing:10,alignment:WrapAlignment.center,children:[
+        pulseButton('back','◁'),pulseButton('guide','N'),pulseButton('start','▷'),
+      ]),
+    ])),
   ]);
   Widget details() {
     final value=data;
@@ -198,7 +256,7 @@ class _NexusHomeState extends State<NexusHome> {
       final offers=value['source']=='local_offers';
       final filtered=items.where((item)=>inventoryMatches(item,itemFilter)).toList();
       return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-      Text(names[index],style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold)),
+      NexusHeading(names[index],offers?'Fila e transferências autorizadas':localShare?'Metadados da pasta autorizada':'Inventário do dispositivo'),
       const SizedBox(height:12),
       if(manifest) const Card(child:ListTile(
         leading:Icon(Icons.info_outline),
@@ -212,8 +270,8 @@ class _NexusHomeState extends State<NexusHome> {
         title:Text('Arquivos oferecidos pelo operador do PC'),
         subtitle:Text('Selecione as ofertas. Retomada por identidade e SHA-256; sem instalação ou assinatura verificada.'))),
       if(offers)Row(children:[
-        Expanded(child:FilledButton(onPressed:busy||selectedOffers.isEmpty?null:()=>startSelected(items),child:Text('Baixar selecionados (${selectedOffers.length})'))),
-        IconButton(tooltip:'Histórico',onPressed:busy?null:showTransferHistory,icon:const Icon(Icons.history)),
+        Expanded(child:FilledButton(onPressed:busy||isPreview||selectedOffers.isEmpty?null:()=>startSelected(items),child:Text('Baixar selecionados (${selectedOffers.length})'))),
+        IconButton(tooltip:'Histórico',onPressed:busy||isPreview?null:showTransferHistory,icon:const Icon(Icons.history)),
       ]),
       if(downloading) ...[
         LinearProgressIndicator(value:downloadProgress),
@@ -226,45 +284,90 @@ class _NexusHomeState extends State<NexusHome> {
       const SizedBox(height:12),
       Text('${filtered.length} de ${items.length} itens'),
       if(filtered.isEmpty) const Text('Nenhum item encontrado.'),
-      for(final item in filtered) Card(child:ListTile(leading:Icon(localShare && item is Map ? (item['kind']=='directory'?Icons.folder_outlined:Icons.insert_drive_file_outlined):icons[index]),
+      for(final item in filtered) Padding(padding:const EdgeInsets.only(bottom:10),child:NexusPanel(padding:const EdgeInsets.all(4),child:ListTile(leading:Icon(localShare && item is Map ? (item['kind']=='directory'?Icons.folder_outlined:Icons.insert_drive_file_outlined):icons[index]),
         title:Text(item is Map ? (item['name']??item.toString()).toString():item.toString()),
         subtitle:offers && item is Map?Text(fileSizeLabel(item['size_bytes'])):
           localShare && item is Map?Text(item['kind']=='directory'?'Pasta':fileSizeLabel(item['size_bytes'])):item is Map && item['id']!=null?Text('ID: ${item['id']}'):null,
-        trailing:offers && item is Map && item['id'] is int?Checkbox(value:selectedOffers.contains(item['id']),onChanged:busy?null:(checked)=>setState((){if(checked==true){selectedOffers.add(item['id'] as int);}else{selectedOffers.remove(item['id']);}})):null))
+        trailing:offers && item is Map && item['id'] is int?Checkbox(value:selectedOffers.contains(item['id']),onChanged:busy||isPreview?null:(checked)=>setState((){if(checked==true){selectedOffers.add(item['id'] as int);}else{selectedOffers.remove(item['id']);}})):null)))
     ]);
     }
     return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-      const Text('Visão geral',style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),
-      const SizedBox(height:12),
-      if(capabilities.contains('uploads')) Card(child:ListTile(leading:const Icon(Icons.upload_file),title:const Text('Enviar arquivo ao PC'),subtitle:const Text('Caixa de entrada local autorizada • até 1 MiB'),trailing:IconButton(tooltip:'Selecionar arquivo',onPressed:busy?null:chooseUpload,icon:const Icon(Icons.upload)))),
-      if(uploading) ...[LinearProgressIndicator(value:uploadProgress),TextButton(onPressed:cancelUpload?null:()=>setState(()=>cancelUpload=true),child:const Text('Cancelar envio'))],
-      if(mode=='xsdk-lab') const Card(child:ListTile(
-        leading:Icon(Icons.science_outlined),title:Text('Laboratório XSDK experimental'),
-        subtitle:Text('Leitura autenticada. Não comprova hardware homologado ou plugin residente.'))),
-      if(mode=='cpp-host') const Card(child:ListTile(
-        leading:Icon(Icons.science_outlined),title:Text('Laboratório C++'),
-        subtitle:Text('Conexão TLS de consulta. Nenhum hardware Xbox verificado.'))),
-      for(final entry in value.entries.where((e)=>e.key!='capabilities')) Card(child:ListTile(
-        title:Text(statusLabel(entry.key)),subtitle:Text(statusValue(entry.key,entry.value))))
+      const NexusHeading('Visão geral','Conexão local, informações disponíveis e acesso aos recursos autorizados.'),
+      const SizedBox(height:18),
+      NexusPanel(highlighted:true,child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Row(children:[
+          Container(width:56,height:56,decoration:BoxDecoration(color:nexusLime.withAlpha(25),borderRadius:BorderRadius.circular(16)),
+            child:const Icon(Icons.dns_outlined,color:nexusLime,size:30)),
+          const SizedBox(width:14),
+          Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            Text(isPreview?'Console de demonstração':statusValue('mode',value['mode']),
+              style:const TextStyle(fontSize:20,fontWeight:FontWeight.w800)),
+            Text(isPreview?'Amostra visual, não conectado':'Rede local • TLS autenticado',style:const TextStyle(color:nexusMuted,fontSize:12)),
+          ])),
+        ]),
+        const SizedBox(height:16),
+        Wrap(spacing:8,runSpacing:8,children:[
+          NexusPill(isPreview?'PRÉVIA VISUAL':'SESSÃO LOCAL',positive:!isPreview),
+          NexusPill(value['hardware_verified']==true&&!isPreview?'Hardware verificado':'Hardware não validado'),
+        ]),
+      ])),
+      const SizedBox(height:16),
+      NexusMetricGrid([
+        NexusMetric(Icons.storage_outlined,'Armazenamento',statusValue('storage_bytes',value['storage_bytes'])),
+        NexusMetric(Icons.sd_storage_outlined,'Espaço livre',statusValue('storage_free_bytes',value['storage_free_bytes'])),
+        NexusMetric(Icons.wifi,'Rede',statusValue('network_link',value['network_link'])),
+        NexusMetric(Icons.gamepad_outlined,'Controles',statusValue('controller_count',value['controller_count'])),
+        NexusMetric(Icons.thermostat,'CPU',value['cpu_c'] is num?'${value['cpu_c']} °C':'Não disponível'),
+        NexusMetric(Icons.thermostat,'GPU',value['gpu_c'] is num?'${value['gpu_c']} °C':'Não disponível'),
+      ]),
+      const SizedBox(height:20),
+      const Text('Atividade do dispositivo',style:TextStyle(fontSize:18,fontWeight:FontWeight.w800)),
+      const SizedBox(height:10),
+      NexusPanel(padding:const EdgeInsets.all(8),child:Column(children:[
+        ListTile(leading:const Icon(Icons.layers_outlined,color:nexusLime),title:const Text('Dashboard'),subtitle:Text(statusValue('dashboard',value['dashboard']))),
+        const Divider(height:1),
+        ListTile(leading:const Icon(Icons.sports_esports_outlined,color:nexusLime),title:const Text('Jogo atual'),subtitle:Text(statusValue('title',value['title']))),
+        const Divider(height:1),
+        ListTile(leading:const Icon(Icons.language,color:nexusLime),title:const Text('Idioma'),subtitle:Text(statusValue('language_id',value['language_id']))),
+      ])),
+      if(capabilities.contains('uploads'))NexusPanel(child:ListTile(leading:const Icon(Icons.upload_file),
+        title:const Text('Enviar arquivo ao PC'),subtitle:const Text('Caixa de entrada autorizada • até 1 MiB'),
+        trailing:IconButton(tooltip:'Selecionar arquivo',onPressed:busy||isPreview?null:chooseUpload,icon:const Icon(Icons.upload)))),
+      if(uploading)...[LinearProgressIndicator(value:uploadProgress),
+        TextButton(onPressed:cancelUpload?null:()=>setState(()=>cancelUpload=true),child:const Text('Cancelar envio'))],
     ]);
   }
-  @override Widget build(BuildContext context) => LayoutBuilder(builder:(context,c){
-    final wide=c.maxWidth>=820;
-    final content=client==null?pairing():index==1?controller():details();
-    final nav=NavigationRail(selectedIndex:index,extended:c.maxWidth>=1100,
-      onDestinationSelected:busy?null:navigate,
-      destinations:[for(int i=0;i<names.length;i++) NavigationRailDestination(icon:Icon(icons[i]),label:Text(names[i]))]);
-    return Scaffold(appBar:AppBar(title:const Text('NEXUS / 360',style:TextStyle(fontWeight:FontWeight.w900,letterSpacing:2)),
-      actions:[IconButton(tooltip:'Histórico de transferências',onPressed:busy?null:showTransferHistory,icon:const Icon(Icons.history)),if(client!=null) IconButton(tooltip:'Atualizar',onPressed:busy?null:()=>navigate(index),icon:const Icon(Icons.refresh)),
-        if(client!=null) IconButton(tooltip:'Desconectar',onPressed:busy?null:()=>run(() async {final old=client!; client=null;data=null;index=0;capabilities={};mode='';await old.logout();message='Desconectado';}),icon:const Icon(Icons.logout))]),
-      body:SafeArea(child:Row(children:[if(wide) nav,if(wide) const VerticalDivider(width:1),
+  @override Widget build(BuildContext context)=>LayoutBuilder(builder:(context,c){
+    final wide=c.maxWidth>=760;
+    final content=!connected?pairing():index==1?controller():details();
+    final compact=c.maxWidth<1060;
+    return Scaffold(
+      appBar:AppBar(
+        title:wide?Text(names[index],style:const TextStyle(fontSize:19,fontWeight:FontWeight.w700)):const NexusBrand(),
+        actions:[
+          IconButton(tooltip:'Histórico de transferências',onPressed:busy||isPreview?null:showTransferHistory,icon:const Icon(Icons.history)),
+          if(client!=null)IconButton(tooltip:'Atualizar',onPressed:busy?null:()=>navigate(index),icon:const Icon(Icons.refresh)),
+          if(client!=null)IconButton(tooltip:'Desconectar',onPressed:busy?null:()=>run(() async {
+            final old=client!;client=null;data=null;index=0;capabilities={};mode='';await old.logout();message='Desconectado';
+          }),icon:const Icon(Icons.logout)),
+          const SizedBox(width:6),
+        ]),
+      body:SafeArea(child:Row(children:[
+        if(wide)NexusSidebar(labels:names,icons:icons,selected:index,compact:compact,enabled:canNavigate,onSelect:navigate),
+        if(wide)const VerticalDivider(width:1),
         Expanded(child:Column(children:[
-          Material(color:Theme.of(context).colorScheme.surfaceContainerHighest,child:ListTile(
-            leading:Icon(client==null?Icons.link_off:Icons.link),title:Text(message),subtitle:const Text('Prévia de desenvolvimento'),trailing:busy?const CircularProgressIndicator():null)),
-          Expanded(child:SingleChildScrollView(padding:const EdgeInsets.all(20),child:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:780),child:content))))
-        ]))])),
-      bottomNavigationBar:wide?null:SafeArea(child:SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:[
-        for(int i=0;i<names.length;i++) Padding(padding:const EdgeInsets.symmetric(horizontal:5),child:TextButton.icon(onPressed:busy||(client!=null&&!capabilities.contains(sectionCaps[i]))?null:()=>navigate(i),icon:Icon(icons[i]),label:Text(names[i]),style:index==i?TextButton.styleFrom(backgroundColor:Theme.of(context).colorScheme.secondaryContainer):null))
-      ]))));
+          Container(padding:const EdgeInsets.symmetric(horizontal:18,vertical:10),color:nexusSurface,
+            child:Row(children:[
+              Icon(connected?Icons.link:Icons.link_off,size:18,color:connected?nexusLime:nexusMuted),
+              const SizedBox(width:8),Expanded(child:Text(message,style:const TextStyle(color:nexusMuted,fontSize:12),maxLines:2,overflow:TextOverflow.ellipsis)),
+              if(busy)const SizedBox(width:17,height:17,child:CircularProgressIndicator(strokeWidth:2)),
+              if(!busy&&!isPreview)const NexusPill('DESENVOLVIMENTO'),
+            ])),
+          Expanded(child:SingleChildScrollView(padding:EdgeInsets.all(wide?28:16),
+            child:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:1100),child:content))))
+        ]))
+      ])),
+      bottomNavigationBar:wide?null:NexusMobileNav(labels:names,icons:icons,selected:index,enabled:canNavigate,onSelect:navigate),
+    );
   });
 }

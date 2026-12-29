@@ -8,7 +8,7 @@ flutter create --project-name nexus360 --org io.nexus360 --platforms=android,ios
 cp "$root/apps/client/pubspec.yaml" "$dest/pubspec.yaml"
 printf "analyzer:\n  errors:\n    unused_import: error\n" > "$dest/analysis_options.yaml"
 cp "$root/apps/client/lib/"*.dart "$dest/lib/"
-cp "$root/apps/client/test/widget_test.dart" "$dest/test/"
+cp "$root/apps/client/test/"*.dart "$dest/test/"
 mkdir -p "$dest/tool"
 cp "$root/apps/client/tool/"*.dart "$dest/tool/"
 python3 - "$dest/android/app/src/main/AndroidManifest.xml" "$dest/ios/Runner/Info.plist" <<'PY'

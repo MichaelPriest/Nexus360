@@ -37,7 +37,15 @@ jobs:
       - working-directory: build/flutter
         run: flutter analyze
       - working-directory: build/flutter
-        run: flutter test
+        run: |
+          export NEXUS_CAPTURE_PREVIEWS=1
+          export NEXUS_PREVIEW_FONT=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+          flutter test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Nexus360-Flutter-UI-Previews
+          path: build/flutter/build/readme-previews/*.png
+          if-no-files-found: error
       - run: pkg-config --exists openssl || (sudo apt-get update && sudo apt-get install -y libssl-dev pkg-config openssl)
       - run: bash scripts/smoke-native-client.sh
       - working-directory: build/flutter

@@ -1,0 +1,72 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:nexus360/main.dart';
+
+const demoCaps={'status','input','library','files','dashboards','plugins','downloads'};
+const demoOverview=NexusPreview(0,{
+  'mode':'preview','hardware_verified':false,
+  'storage_bytes':536870912000,'storage_free_bytes':214748364800,
+  'network_link':true,'controller_count':2,'cpu_c':null,'gpu_c':null,
+  'dashboard':'Painel fictício','title':null,'language_id':9,
+},demoCaps);
+const demoLibrary=NexusPreview(2,{
+  'source':'owner_manifest','items':[
+    {'name':'Projeto de corrida','id':'DEMO-001'},
+    {'name':'Aventura de exploração','id':'DEMO-002'},
+    {'name':'Laboratório de testes','id':'DEMO-003'},
+    {'name':'Exemplo de biblioteca','id':'DEMO-004'},
+  ],
+},demoCaps);
+const demoDownloads=NexusPreview(6,{
+  'source':'local_offers','items':[
+    {'id':1,'name':'manual.txt','size_bytes':20480},
+    {'id':2,'name':'tema-exemplo.zip','size_bytes':524288},
+    {'id':3,'name':'diagnostico.bin','size_bytes':32768},
+  ],
+},demoCaps);
+
+void main(){
+  final capture=Platform.environment['NEXUS_CAPTURE_PREVIEWS']=='1';
+  final fontPath=Platform.environment['NEXUS_PREVIEW_FONT'];
+  String? font;
+  setUpAll(()async{
+    if(capture&&fontPath!=null&&File(fontPath).existsSync()){
+      final bytes=await File(fontPath).readAsBytes();
+      final loader=FontLoader('NexusCapture')..addFont(Future.value(bytes.buffer.asByteData(bytes.offsetInBytes,bytes.lengthInBytes)));
+      await loader.load();font='NexusCapture';
+    }
+  });
+  Future<void> render(WidgetTester tester,Size size,String filename,{NexusPreview? preview}) async {
+    tester.view.devicePixelRatio=1.0;
+    tester.view.physicalSize=size;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final key=GlobalKey();
+    await tester.pumpWidget(RepaintBoundary(key:key,child:NexusApp(preview:preview,previewFontFamily:font)));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(),isNull);
+    if(capture){
+      await tester.runAsync(()async{
+        final boundary=key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+        final image=await boundary.toImage(pixelRatio:1);
+        try{
+          final bytes=await image.toByteData(format:ui.ImageByteFormat.png);
+          final dir=Directory('build/readme-previews')..createSync(recursive:true);
+          File('${dir.path}/$filename.png').writeAsBytesSync(bytes!.buffer.asUint8List());
+        }finally{image.dispose();}
+      });
+      expect(tester.takeException(),isNull);
+      expect(File('build/readme-previews/$filename.png').existsSync(),isTrue);
+    }
+  }
+  testWidgets('mobile pairing fits 390x844',(tester)=>render(tester,const Size(390,844),'phone-pairing'));
+  testWidgets('mobile controls fit 390x844',(tester)=>render(tester,const Size(390,844),'phone-control',
+    preview:const NexusPreview(1,{},demoCaps)));
+  testWidgets('tablet library fits 1024x768',(tester)=>render(tester,const Size(1024,768),'tablet-library',preview:demoLibrary));
+  testWidgets('desktop dashboard fits 1440x960',(tester)=>render(tester,const Size(1440,960),'desktop-overview',preview:demoOverview));
+  testWidgets('mobile download queue fits 390x844',(tester)=>render(tester,const Size(390,844),'phone-downloads',preview:demoDownloads));
+}

@@ -2,13 +2,24 @@
 
 Companion independente para consoles Xbox 360 modificados, inspirado na ideia de segunda tela. Não é afiliado à Microsoft, nem depende do Infinity360 ou da Xbox Live.
 
-**0.1.3 — prévia de desenvolvimento, não instalável no console como plugin.**
+**0.2.0 — prévia de desenvolvimento da interface; plugin residente ainda não validado.**
+
+## Identidade visual
+
+![Nexus360 — conceito para celular, tablet e desktop](docs/images/nexus360-hero.jpg)
+
+![Nexus360 — conceitos de conexão, controle e downloads](docs/images/nexus360-mobile.jpg)
+
+*Artes conceituais: não são capturas do Flutter nem de um Xbox. Indicadores, dispositivos e conteúdo ilustrados são fictícios; não representam funcionalidades homologadas. A interface implementada é inspirada nessas artes, não uma reprodução literal.*
+
+[Design e navegação adaptativa](docs/interface.md) · [CI e capturas Flutter](https://github.com/MichaelPriest/Nexus360/actions) — o workflow foi configurado para gerar cinco PNGs de testes de widgets com dados fictícios, no artefato `Nexus360-Flutter-UI-Previews`, condicionado à aprovação dos testes.
+
 
 ## O que existe
 - Referência LAN em Python: descoberta UDP, HTTPS com certificado efêmero e pin SHA-256, pareamento de uso único, sessão temporária, consultas de módulos simulados e pulso de botão simulado.
 - Interface Flutter adaptável: IP/discovery, pareamento, monitor, controle, jogos, arquivos, dashboards, plugins, downloads. Dados de hardware reais não estão disponíveis.
 - Núcleo C++03 de pareamento/sessões, permissões e roteamento (testado em host).
-- Laboratório C++ com OpenSSL TLS 1.2+, RNG criptográfico, descoberta UDP opcional, consultas de estado e logout; sem hardware real.
+- Laboratório C++ com OpenSSL TLS 1.2+, RNG criptográfico, descoberta UDP opcional, consultas de estado, catálogo, arquivos e transferências locais opcionais, além de logout; sem hardware real.
 - Sonda UDP em C++ testada no Linux, detectável no app sem permitir pareamento.
 - Código inicial XDK de diagnóstico com entradas explícitas Start/Stop; não compilado, não instalável no DashLaunch.
 - Planejador offline de launch.ini: preserva arquivo original, calcula slot e gera prévia separada.
@@ -38,7 +49,7 @@ mkdir -m 700 "$HOME/nexus-lab"
 openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj '/CN=Nexus360 Lab' -keyout "$HOME/nexus-lab/key.pem" -out "$HOME/nexus-lab/cert.pem"
 /tmp/nexus-tls 127.0.0.1 47360 "$HOME/nexus-lab/cert.pem" "$HOME/nexus-lab/key.pem" 47361
 ```
-Use o IP LAN do PC somente em rede confiável, sem exposição à internet. Copie a impressão SHA-256 e o código exibidos no terminal diretamente para o cliente; não compartilhe o código. Reinicie o laboratório para reabrir o pareamento. A descoberta indica janela fechada após uso único. O serviço C++ oferece somente status e logout; não controla hardware. Pare o simulador Python antes de usar as mesmas portas.
+Use o IP LAN do PC somente em rede confiável, sem exposição à internet. Copie a impressão SHA-256 e o código exibidos no terminal diretamente para o cliente; não compartilhe o código. Reinicie o laboratório para reabrir o pareamento. A descoberta indica janela fechada após uso único. O serviço C++ oferece status e logout por padrão, com módulos locais opcionais de catálogo, arquivos e transferências; não controla hardware. Pare o simulador Python antes de usar as mesmas portas.
 
 Diagnóstico C++ independente (não executar em um Xbox):
 
@@ -78,3 +89,6 @@ Seleção múltipla, fila sequencial, histórico privado e retomada de blocos po
 
 ## 0.1.8 — Envio opt-in
 [Caixa de entrada local](docs/uploads.md) no host Linux, transferência autenticada e publicação sem sobrescrita após verificação integral. Flutter com seletor e confirmação, CI pendente. Não habilitado no Xbox.
+
+## 0.2.0 — Interface Nexus360
+Tema próprio escuro com destaque lima, painel responsivo, navegação lateral e móvel, controle do simulador, biblioteca, arquivos e downloads. A interface respeita capacidades anunciadas pelo serviço; hardware não verificado continua identificado. Testes visuais Flutter e exportação de PNG configurados no CI, resultados pendentes.

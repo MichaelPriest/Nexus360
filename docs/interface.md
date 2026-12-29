@@ -1,0 +1,16 @@
+# Interface Nexus360
+
+Identidade própria: fundo #091510, superfícies #11231C, contornos #19332A, destaque #C0F66B, tipografia do sistema. Sem dependência de tema, assets ou serviços do Infinity360.
+
+- Celular: navegação inferior para os destinos principais e menu Mais.
+- Telas largas: navegação lateral e painel de conteúdo; cartões de indicadores reorganizados pelo espaço disponível.
+- Conexão: descoberta local, IP manual e pareamento autenticado; certifique-se da impressão digital.
+- Painel: valores ausentes são indisponíveis, não estimados. Ações dependem das capacidades anunciadas.
+- Controle: apenas simulador, sem alegação de injeção de input no Xbox.
+- Biblioteca, arquivos, dashboards, plugins e downloads: dados do serviço autorizado; sem instalação automática.
+
+## Verificação
+
+`apps/client/test/visual_preview_test.dart` exercita cinco layouts em 390×844, 1024×768 e 1440×960. As capturas são opcionais e executadas no GitHub Actions, com dados fictícios identificados. O modo de prévia não inicia conexões nem executa comandos. O artefato se chama Nexus360-Flutter-UI-Previews. São capturas de widgets, não fotos de dispositivo físico.
+
+As duas imagens JPEG do README são artes conceituais originais, não capturas nem demonstração de compatibilidade. Os alvos desktop e iOS não foram compilados nesta etapa. A compilação Android e os testes visuais aguardam CI; nenhuma compatibilidade de dashboard ou console é declarada.

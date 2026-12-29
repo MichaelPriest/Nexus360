@@ -51,3 +51,6 @@ Fila sequencial e histórico persistente, retomada local por certificado/digest/
 
 ### 0.1.8
 Envio autenticado a inbox privada opt-in no PC, limite de 1 MiB, hash e publicação atômica sem sobrescrita. Testes host e smoke Flutter adicionados. Adaptador console pendente.
+
+### 0.2.0 — Marco da interface
+Tema Nexus360, navegação responsiva, painéis e conceitos visuais no README. Testes de widgets e captura automatizada no CI pendentes; o marco de prova nativa continua independente do número de versão do app.
