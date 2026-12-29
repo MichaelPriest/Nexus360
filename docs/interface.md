@@ -42,3 +42,20 @@ Destaques Lima/Azul/Âmbar persistidos no dispositivo, mantendo a base escura e 
 
 ### 0.2.8
 Correção da análise e limites de importação de capas. Sucesso no host, análise Flutter, testes e smoke LAN; 13 capturas geradas. Duas capturas originais revisadas e publicadas no README. [CI](https://github.com/MichaelPriest/Nexus360/actions/runs/52509068725). Seletor físico e Xbox não testados.
+
+
+### Nexus Store — revisão visual do CI 52569027817
+Interface de consulta do catálogo com busca, categorias e paginação. Foram
+geradas 14 capturas Flutter; a loja, os downloads e a visão geral foram
+revisados e publicados sem editar as imagens em
+`docs/images/flutter-store-preview/`. O cenário da loja usa metadados
+fictícios e os controles desabilitados são intencionais no modo de captura.
+A captura de tela ampla é Flutter; a aplicação Windows Rust/Tauri foi
+compilada, mas não tem screenshot revisada nesta revisão.
+
+## Regra de manutenção
+- Toda mudança visual deve atualizar o README e este histórico no mesmo ciclo de desenvolvimento.
+- Adicionar ou atualizar o cenário de captura com dados de demonstração, executar o CI e revisar o PNG original.
+- Publicar as imagens no repositório com caminhos estáveis por revisão e citar o run/commit.
+- Distinguir capturas de widget, conceitos visuais, capturas de Windows e testes físicos do Xbox; não simular homologação.
+- Mudanças sem interface (por exemplo, núcleo residente) atualizam status e limites no README; não inventar capturas de hardware.

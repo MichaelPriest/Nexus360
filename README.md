@@ -8,9 +8,34 @@ Companion independente para consoles Xbox 360 modificados, inspirado na ideia de
 
 - **NexusConnect.xex:** plugin residente C/C++ para Xbox 360 modificado, agnóstico de dashboard como meta, ainda não validado.
 - **Nexus360 Mobile:** aplicativo Flutter para Android, iOS, celulares e tablets. APK Android de debug validado no CI.
-- **Nexus360 Desktop:** aplicativo Windows x64 em Rust + Tauri + React, com núcleo Rust e fluxo de build próprio. Referência Flutter e desktop Rust 0.1.1 compilados; 0.1.2 em validação Windows. Linux/macOS são alvos posteriores.
+- **Nexus360 Desktop:** aplicativo Windows x64 em Rust + Tauri + React, com núcleo Rust e fluxo de build próprio. Desktop Rust 0.1.3 com loja de descoberta compilado; execução em Windows físico pendente. Linux/macOS são alvos posteriores.
 
 Todos se comunicam diretamente por LAN, sem exigir Infinity360, Xbox Live, computador intermediário ou nuvem. Essa é a arquitetura alvo; a comunicação com o plugin residente não está comprovada. [Arquitetura](docs/architecture.md) · [Windows](docs/windows.md).
+
+## Builds e validação mais recentes
+
+Base de desenvolvimento: commit [`69b3312`](https://github.com/MichaelPriest/Nexus360/commit/69b3312b8c3d2ef7afa85bc7dcbe20aafe9d2408).
+
+| Entregável | CI / artefato |
+| --- | --- |
+| Android Flutter (APK debug) | [Build aprovado](https://github.com/MichaelPriest/Nexus360/actions/runs/52569027817) · [APK](https://github.com/MichaelPriest/Nexus360/actions/runs/52569027817/artifacts/18163768850) |
+| Windows Rust/Tauri (EXE experimental) | [Build aprovado](https://github.com/MichaelPriest/Nexus360/actions/runs/52569027840) · [EXE](https://github.com/MichaelPriest/Nexus360/actions/runs/52569027840/artifacts/18165587335) |
+| Sonda XSDK foreground | [Build aprovado](https://github.com/MichaelPriest/Nexus360/actions/runs/52569027847) · [XEX experimental](https://github.com/MichaelPriest/Nexus360/actions/runs/52569027847/artifacts/18163872994) |
+| Núcleo de fila e Guide | [Testes de host aprovados](https://github.com/MichaelPriest/Nexus360/actions/runs/52569027859) |
+
+O NexusConnect residente, a extensão nativa do Guide e transferências durante jogos ainda não foram homologados em hardware.
+
+## Interface atual — Nexus Store e downloads
+
+Capturas reais dos testes Flutter do [CI 52569027817](https://github.com/MichaelPriest/Nexus360/actions/runs/52569027817), com dados fictícios, sem conexão a um console. A loja é somente consulta e a central de downloads mostra ofertas autorizadas de laboratório.
+
+<img src="docs/images/flutter-store-preview/phone-store-discovery.png" alt="Nexus Store no celular — busca, categorias e metadados de ports/homebrew" width="300"> <img src="docs/images/flutter-store-preview/phone-downloads.png" alt="Central de downloads no celular — ofertas locais de teste" width="300">
+
+![Visão geral Flutter em tela ampla, incluindo o menu Loja](docs/images/flutter-store-preview/desktop-overview.png)
+
+A captura em tela ampla é Flutter, não a interface Rust/Tauri. O [artefato completo de 14 capturas](https://github.com/MichaelPriest/Nexus360/actions/runs/52569027817/artifacts/18163269627) contém os demais cenários. Capturas anteriores e conceitos abaixo são históricos.
+
+**Manutenção visual:** cada alteração de interface deve atualizar README e [documentação de interface](docs/interface.md), com capturas reais revisadas do CI quando disponíveis, origem/commit e indicação explícita de dados fictícios. Conceitos visuais não substituem screenshots ou validação física.
 
 ## Identidade visual
 
@@ -189,7 +214,7 @@ O simulador Python pode ler o `featured.json` real do Omni360 como metadados
 de descoberta, com filtros, paginação e indicação de dependência de arquivos
 originais. A rota autenticada é separada dos pacotes autorizados da fila de
 downloads. [Configuração e limites](docs/store-discovery.md). Tela de consulta
-Flutter com CI aprovado; tela Rust/Windows implementada, validação CI pendente.
+Flutter e Rust/Windows com CI aprovado na revisão da tabela acima.
 Testes no Xbox 360 permanecem pendentes.
 
 ## NexusConnect — coordenador de fila residente (prova de host)
