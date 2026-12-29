@@ -19,8 +19,12 @@ class JobQueue:
                 item_id TEXT NOT NULL, state TEXT NOT NULL,
                 created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             )""")
+            db.execute("BEGIN IMMEDIATE")
+            if "priority" not in [row["name"] for row in db.execute("PRAGMA table_info(jobs)")]:
+                db.execute("ALTER TABLE jobs ADD COLUMN priority INTEGER NOT NULL DEFAULT 0")
+            db.execute("DROP INDEX IF EXISTS active_item")
             db.execute("""CREATE UNIQUE INDEX IF NOT EXISTS active_item
-                ON jobs(provider_id,item_id) WHERE state IN ('queued','paused')""")
+                ON jobs(provider_id,item_id) WHERE state IN ('queued','paused','transferring','verifying','installing')""")
 
     def connect(self):
         db = sqlite3.connect(self.path, timeout=5)
@@ -33,7 +37,7 @@ class JobQueue:
                 raise ValueError("invalid catalog identity")
         with closing(self.connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
-            row = db.execute("SELECT * FROM jobs WHERE provider_id=? AND item_id=? AND state IN ('queued','paused')", (provider_id,item_id)).fetchone()
+            row = db.execute("SELECT * FROM jobs WHERE provider_id=? AND item_id=? AND state IN ('queued','paused','transferring','verifying','installing')", (provider_id,item_id)).fetchone()
             if row is None:
                 ident = uuid.uuid4().hex
                 db.execute("INSERT INTO jobs(id,provider_id,item_id,state) VALUES(?,?,?,'queued')", (ident,provider_id,item_id))
@@ -59,3 +63,24 @@ class JobQueue:
                 raise ValueError("invalid transition")
             db.execute("UPDATE jobs SET state=? WHERE id=?", (state,ident))
             return dict(db.execute("SELECT * FROM jobs WHERE id=?", (ident,)).fetchone())
+
+    def set_priority(self, ident, priority):
+        if type(priority) is not int or not 0 <= priority <= 2:
+            raise ValueError("invalid priority")
+        with closing(self.connect()) as db, db:
+            cursor = db.execute("UPDATE jobs SET priority=? WHERE id=? AND state IN ('queued','paused')", (priority,ident))
+            if cursor.rowcount != 1:
+                raise ValueError("job not editable")
+
+    def claim_next(self, gaming=False, allow_during_games=True):
+        if gaming and not allow_during_games:
+            return None
+        with closing(self.connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            if db.execute("SELECT 1 FROM jobs WHERE state IN ('transferring','verifying','installing') LIMIT 1").fetchone():
+                return None
+            row = db.execute("SELECT id FROM jobs WHERE state='queued' ORDER BY priority DESC,created_at,id LIMIT 1").fetchone()
+            if row is None:
+                return None
+            db.execute("UPDATE jobs SET state='transferring' WHERE id=?", (row["id"],))
+            return dict(db.execute("SELECT * FROM jobs WHERE id=?", (row["id"],)).fetchone())
