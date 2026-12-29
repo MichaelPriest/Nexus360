@@ -182,3 +182,11 @@ Cinco módulos somente leitura: biblioteca, arquivos, dashboards, plugins e ofer
 ## Desktop Rust 0.1.3 — transferência verificada
 
 Uma oferta local por vez, selecionada explicitamente; índice autenticado é conferido novamente antes da leitura em blocos de 32 KiB (até 32 MiB por oferta). Validação de ID, offset, tamanho, hex e SHA-256 integral (inclusive releitura local). Gravação temporária e publicação sem sobrescrever, nome final pelo digest + .bin na pasta privada de dados da aplicação, cota de 512 MiB e 128 entradas. Progresso, cancelamento cooperativo e recibos desta execução. 16 testes Rust, smoke TLS Python/C++ com 640000 bytes em blocos, oferta alterada, cancelamento e não sobrescrita, frontend compilado. CI Windows 0.1.3 pendente. Sem retomada, fila, histórico persistente, envio ou execução. Não testado no Xbox.
+
+## Nexus Store — descoberta de ports e homebrew
+
+O simulador Python pode ler o `featured.json` real do Omni360 como metadados
+de descoberta, com filtros, paginação e indicação de dependência de arquivos
+originais. A rota autenticada é separada dos pacotes autorizados da fila de
+downloads. [Configuração e limites](docs/store-discovery.md). Ainda não
+integrado à interface Flutter/Rust nem testado no Xbox 360.

@@ -7,6 +7,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from core.store.providers import ProviderRegistry
 from core.store.jobs import JobQueue
+from core.store.discovery_registry import DiscoveryRegistry
 import re
 
 DISCOVERY = b"NEXUS360_DISCOVER_V1"
@@ -21,8 +22,9 @@ READ = {
     "/v1/downloads": {"items":[]},
 }
 class State:
-    def __init__(self, store=None, jobs=None):
+    def __init__(self, store=None, jobs=None, store_discovery=None):
         self.store = store
+        self.store_discovery = store_discovery
         self.jobs = jobs
         self.code = secrets.token_hex(16)
         self.deadline = time.monotonic()+300
@@ -61,12 +63,28 @@ class Handler(BaseHTTPRequestHandler):
         return h.startswith("Bearer ") and self.server.state.auth(h[7:])
     def do_GET(self):
         if not self.authorized(): return self.reply(401,{"error":"unauthorized"})
-        if self.path == "/v1/status" and self.server.state.store is not None:
+        if self.path == "/v1/status":
             status = dict(READ[self.path])
-            status["capabilities"] = status["capabilities"] + ["store_catalog"]
+            status["capabilities"] = list(status["capabilities"])
+            if self.server.state.store is not None:
+                status["capabilities"].append("store_catalog")
+            if self.server.state.store_discovery is not None:
+                status["capabilities"].append("store_discovery")
             if self.server.state.jobs is not None:
                 status["capabilities"].append("store_jobs_simulated")
             return self.reply(200, status)
+        if self.path.split("?", 1)[0] == "/v1/store/discovery" and self.server.state.store_discovery is not None:
+            try:
+                params = parse_qs(urlsplit(self.path).query, strict_parsing=True, keep_blank_values=True, max_num_fields=5, errors="strict")
+                if any(k not in ("offset", "limit", "provider", "kind", "q") or len(v) != 1 for k,v in params.items()):
+                    raise ValueError()
+                page = self.server.state.store_discovery.page(
+                    int(params.get("offset", ["0"])[0]), int(params.get("limit", ["50"])[0]),
+                    params.get("provider", [None])[0], params.get("kind", [None])[0],
+                    params.get("q", [None])[0])
+            except (ValueError, UnicodeError):
+                return self.reply(400, {"error":"invalid_page"})
+            return self.reply(200, page)
         if self.path.split("?", 1)[0] == "/v1/store/catalog" and self.server.state.store is not None:
             try:
                 params = parse_qs(urlsplit(self.path).query, strict_parsing=True, max_num_fields=2)
@@ -178,13 +196,16 @@ def main():
     parser.add_argument("--bind",default="127.0.0.1")
     parser.add_argument("--port",type=int,default=47360)
     parser.add_argument("--store-manifest", action="append", default=[], help="Explicit local catalog manifest; read-only")
+    parser.add_argument("--store-discovery-manifest", action="append", default=[], help="Local metadata-only discovery manifest")
+    parser.add_argument("--store-omni-featured", action="append", default=[], help="Local Omni360 featured.json; metadata only")
     parser.add_argument("--store-jobs-db", help="Opt-in persistent simulated queue database")
     args=parser.parse_args()
     if args.store_jobs_db and not args.store_manifest:
         parser.error("--store-jobs-db requires --store-manifest")
     store = ProviderRegistry(args.store_manifest) if args.store_manifest else None
+    store_discovery = DiscoveryRegistry(args.store_discovery_manifest, args.store_omni_featured) if args.store_discovery_manifest or args.store_omni_featured else None
     with tempfile.TemporaryDirectory() as d:
-        ctx,fp=certificate(d); state=State(store, JobQueue(args.store_jobs_db) if args.store_jobs_db else None)
+        ctx,fp=certificate(d); state=State(store, JobQueue(args.store_jobs_db) if args.store_jobs_db else None, store_discovery)
         with Server((args.bind,args.port),state,ctx) as srv:
             threading.Thread(target=discovery,args=(args.bind,47361,args.port),daemon=True).start()
             print(f"SIMULATOR ONLY | TLS SHA256: {fp}\nPairing code (5 min, 5 tries): {state.code}",flush=True)

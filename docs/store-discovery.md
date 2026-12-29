@@ -1,0 +1,56 @@
+# Nexus Store: catálogos de descoberta
+
+O laboratório Python aceita catálogos locais de descoberta separados do catálogo
+de pacotes instaláveis. Não é um componente do XEX e não executa downloads.
+
+## Omni360
+
+Entrada: arquivo `featured.json` da branch `master` do projeto
+[JustGillin/omni360](https://github.com/JustGillin/omni360/blob/master/featured.json).
+O importador foi escrito independentemente para interpretar as listas públicas
+`homebrew` e `ports`. Os dados upstream não são redistribuídos neste repositório.
+Use um arquivo local obtido do projeto correspondente.
+
+```sh
+python -m core.simulator.server --store-omni-featured /caminho/featured.json
+```
+
+A versão consultada (blob `148e14606d25113de88a44c001c4737e2959742f`) continha
+36 ports e 4 homebrews; o teste local com esse arquivo importou 40 metadados,
+22 com dependências de arquivos do jogo e 18 não verificados. Esses números não
+são constantes nem indicam compatibilidade de execução.
+
+- Cada registro contém somente identidade, título, categoria, estado e `installable: false`.
+- Um campo `game` não vazio (objeto ou lista de objetos) sinaliza `requires_assets`.
+  Use somente arquivos originais fornecidos pelo usuário quando autorizados.
+- URLs, instruções de instalação, arquivos, checksums e descrições do catálogo
+  externo nunca são retornados ou usados para iniciar transferências.
+- A identidade por categoria e nome normalizado sobrevive à reordenação e a
+  mudanças de release; nomes duplicados são rejeitados, renomear cria novo ID.
+- Eventos e listas de rotação de jogos comerciais não são importados. Não há
+  integração nesta etapa com a branch de releases `store-data`.
+
+Outros provedores podem fornecer manifestos Nexus de descoberta v1 via
+`--store-discovery-manifest /caminho/manifesto.json`, com `provider_id` e
+`items` contendo `item_id`, `title`, `kind` e `state`. O processo não faz
+sincronização automática; reinicie o simulador para ler um arquivo atualizado.
+
+## API LAN de referência
+
+Após pareamento e pin SHA-256 do certificado conforme o README, consulte
+`GET /v1/status`. Quando o registro estiver configurado, a capacidade
+`store_discovery` estará presente.
+
+```text
+GET /v1/store/discovery?provider=omni360&kind=port&q=zelda&offset=0&limit=50
+```
+
+A rota exige token Bearer, responde com `items`, `total` e `next_offset`,
+ordena por provedor/título/ID e suporta filtros opcionais. Limites: 16 fontes,
+4.096 registros, 2 MiB por arquivo, até 100 itens por página. A fila existente
+continua aceitando exclusivamente registros do catálogo validado de pacotes
+(`/v1/store/catalog`), nunca itens de descoberta.
+
+A interface Flutter/Rust ainda não consome essa rota. O próximo passo é expor
+a descoberta e seus estados nos clientes; a execução no Xbox, o Guide e as
+transferências residentes dependem de validação separada em hardware.

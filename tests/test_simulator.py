@@ -34,6 +34,41 @@ class Integration(unittest.TestCase):
         self.assertEqual(self.request("POST","/v1/input",{"button":[]},token)[0],400)
         self.assertEqual(self.request("POST","/v1/logout",{},token)[0],200)
         self.assertEqual(self.request("GET","/v1/status",token=token)[0],401)
+    def test_store_discovery_is_read_only(self):
+        from pathlib import Path
+        from core.store.discovery_registry import DiscoveryRegistry
+        from core.store.providers import ProviderRegistry
+        from core.store.jobs import JobQueue
+        root = Path(self.tmp.name)
+        source = root/"featured.json"
+        source.write_text(json.dumps({"homebrew":[], "ports":[
+            {"name":"Example Port", "game":{"url":"https://example.invalid/file"}}
+        ]}))
+        # A separate empty manifest registry allows the simulated queue to exist,
+        # but the discovered title must never become a queueable catalog item.
+        self.state.store = ProviderRegistry()
+        self.state.jobs = JobQueue(root/"jobs.db")
+        self.state.store_discovery = DiscoveryRegistry(omni_featured=[source])
+        route = "/v1/store/discovery"
+        self.assertEqual(self.request("GET",route)[0],401)
+        token = self.pair()
+        status, data = self.request("GET","/v1/status",token=token)
+        self.assertEqual(status,200)
+        self.assertIn("store_discovery",data["capabilities"])
+        status, data = self.request("GET",route+"?kind=port&q=example&limit=1",token=token)
+        self.assertEqual(status,200)
+        self.assertEqual(data["total"],1)
+        item = data["items"][0]
+        self.assertFalse(item["installable"])
+        self.assertNotIn("url",item)
+        self.assertEqual(self.request("POST","/v1/store/jobs",{
+            "provider_id":item["provider_id"], "item_id":item["item_id"]
+        },token)[0],404)
+        self.assertEqual(self.state.jobs.page(),[])
+        for suffix in ("?limit=0","?kind=unknown","?q=x&q=y","?offset=","?bad=x"):
+            self.assertEqual(self.request("GET",route+suffix,token=token)[0],400)
+        self.state.store_discovery = None
+        self.assertEqual(self.request("GET",route,token=token)[0],404)
     def test_one_use(self):
         self.pair(); self.assertEqual(self.request("POST","/v1/pair",{"code":self.state.code})[0],403)
     def test_rate_limit(self):
