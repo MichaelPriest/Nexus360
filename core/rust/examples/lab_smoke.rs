@@ -107,6 +107,16 @@ fn main() {
         assert!(!status.activity_simulated);
         assert!(session.activity(0).is_err());
     }
+    if expected == "simulator" && denied.is_empty() {
+        assert!(status.player_simulated);
+        let player=session.player().expect("authenticated profile");
+        assert_eq!(player.player.gamerscore,150);
+        assert_eq!(player.recent_games.len(),2);
+        assert_eq!(player.recent_games[0].unlocked,2);
+    } else {
+        assert!(!status.player_simulated);
+        assert!(session.player().is_err());
+    }
     session.logout().expect("logout");
     println!("Rust lab: wrong pin rejected; pinned pairing/status/inventory/logout passed");
 }

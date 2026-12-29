@@ -18,3 +18,6 @@
 @media(max-width:1000px){.companion-grid{grid-template-columns:1fr}}
 
 .activity-list{display:grid;gap:8px;margin-top:18px}.activity-row{display:flex;align-items:center;gap:15px;padding:15px;background:#0d1e16;border:1px solid #294737;border-radius:9px}.activity-row p{font-size:12px;margin:3px 0 0}.activity-dot{width:10px;height:10px;flex:none;border-radius:50%;border:1px solid #8ca397}.activity-dot.unread{background:#b8f36c;border-color:#b8f36c}
+
+.player-summary{display:flex;align-items:center;gap:18px}.player-summary>div:last-child{min-width:0;overflow-wrap:anywhere}.player-score{display:block;color:var(--accent,#c0f66b);font-size:36px;line-height:1.2}.player-game{border:1px solid #29443a;border-radius:10px;padding:14px;min-width:0;overflow-wrap:anywhere}.player-game p{margin:6px 0 10px}.player-game progress{width:100%}
+aside nav{min-height:0;overflow-y:auto}

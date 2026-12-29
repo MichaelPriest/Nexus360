@@ -12,6 +12,7 @@ use sha2::{Digest, Sha256};
 use std::{io::Read, net::IpAddr, sync::Arc, time::{Duration, Instant}};
 use zeroize::Zeroizing;
 use crate::activity::{self, ActivityPage};
+use crate::player::{self, PlayerSnapshot};
 use crate::companion::{self, MediaCommand, Snapshot};
 use crate::inventory::{self, Inventory, Section};
 use crate::store_discovery::{self, DiscoveryPage, DiscoveryQuery};
@@ -112,6 +113,7 @@ pub struct StatusSummary {
     pub store_discovery: bool,
     pub companion_controls_simulated: bool,
     pub activity_simulated: bool,
+    pub player_simulated: bool,
 }
 
 pub struct Session {
@@ -152,6 +154,7 @@ impl Session {
         let reply: StatusReply = serde_json::from_value(result).map_err(|_| "Resposta de status inválida.".to_string())?;
         let companion_controls_simulated = companion::available(&reply.mode, &reply.capabilities);
         let activity_simulated = activity::available(&reply.mode, &reply.capabilities);
+        let player_simulated = player::available(&reply.mode, &reply.capabilities);
         Ok(StatusSummary {
             mode: safe_text(Some(reply.mode), 48).ok_or("Modo inválido.")?,
             dashboard: safe_text(reply.dashboard, 120),
@@ -162,6 +165,7 @@ impl Session {
             endpoint: self.endpoint.clone(),
             companion_controls_simulated,
             activity_simulated,
+            player_simulated,
             store_discovery: reply.capabilities.iter().any(|c| c == "store_discovery"),
             capabilities: Section::ALL.into_iter().filter(|s| reply.capabilities.iter().any(|c| c == s.capability())).collect(),
         })
@@ -185,6 +189,14 @@ impl Session {
         let result = request_with_query(&self.client, &self.base, Method::GET,
             "/v1/store/discovery", Some(self.token.as_str()), None, &parameters)?;
         store_discovery::parse(result, query)
+    }
+    /// Read the fixed player endpoint only with an authenticated simulation capability.
+    pub fn player(&self) -> Result<PlayerSnapshot, String> {
+        if !self.status()?.player_simulated {
+            return Err("Perfil simulado indisponível.".into());
+        }
+        player::parse(request(&self.client,&self.base,Method::GET,
+            "/v1/player",Some(self.token.as_str()),None)?)
     }
     /// Read only simulated events after the last confirmed cursor.
     pub fn activity(&self, after: u64) -> Result<ActivityPage, String> {

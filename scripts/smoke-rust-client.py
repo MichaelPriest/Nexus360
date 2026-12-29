@@ -36,7 +36,7 @@ def run(denied):
                 for i in range(51)
             ]+[{"item_id":"app","title":"Homebrew fixture","kind":"homebrew"}]}))
             registry = DiscoveryRegistry(manifests=[manifest]) if not denied else None
-            state = State(store_discovery=registry, companion_demo=not denied)
+            state = State(store_discovery=registry, companion_demo=not denied, player_demo=not denied)
             with Server(("127.0.0.1", 0), state, context) as server:
                 server.paths = []
                 server.RequestHandlerClass = TrackingHandler
@@ -71,6 +71,7 @@ def run(denied):
                         assert companion_routes.count("/v1/companion/text") == 1
                         assert companion_routes.count("/v1/companion") == 7
                         assert "Olá" not in str(state.companion.__dict__)
+                    assert server.paths.count("/v1/player") == (0 if denied else 1), "unexpected player route"
                     events = [urlsplit(p) for p in server.paths if urlsplit(p).path == "/v1/activity"]
                     assert len(events) == 2
                     assert parse_qs(events[0].query) == {"after":["0"],"limit":["50"]}

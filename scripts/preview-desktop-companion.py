@@ -18,7 +18,12 @@ MOCK = """
       case 'validate_endpoint': return '127.0.0.1:47360';
       case 'pair_console': return {mode:'simulator',endpoint:'127.0.0.1:47360',
         dashboard:'Simulador',title:null,cpu_c:null,gpu_c:null,storage_bytes:null,
-        capabilities:[],store_discovery:false,companion_controls_simulated:capability,activity_simulated:capability};
+        capabilities:[],store_discovery:false,companion_controls_simulated:capability,activity_simulated:capability,player_simulated:capability};
+      case 'read_player':
+        if(!capability)throw Error('unannounced');
+        return {mode:'simulator',player:{name:'Jogador de laboratório',gamerscore:150},recent_games:[
+          {id:'demo-explore',name:'Exploração experimental',earned_score:100,total_score:200,unlocked:2,total:4},
+          {id:'demo-race',name:'Corrida de laboratório',earned_score:50,total_score:100,unlocked:1,total:3}]};
       case 'read_activity': {
         if(!capability)throw Error('unannounced');
         const items=['input_received','media_changed','keyboard_submitted','download_changed']
@@ -76,6 +81,7 @@ def main():
             connect(page,False)
             expect(page.get_by_role("button",name="Segunda tela")).to_be_disabled()
             expect(page.get_by_role("button",name="Atividades")).to_be_disabled()
+            expect(page.get_by_role("button",name="Jogador")).to_be_disabled()
             page.close()
             page = browser.new_page(viewport={"width":1440,"height":900},device_scale_factor=1)
             connect(page,True)
@@ -112,6 +118,17 @@ def main():
             page.get_by_role("button",name="Atualizar",exact=True).click()
             expect(page.get_by_text("0 não lidas",exact=True)).to_be_visible()
             expect(page.get_by_text("Fila simulada atualizada",exact=True)).to_have_count(1)
+            page.get_by_role("button",name="Jogador").click()
+            expect(page.get_by_text("150 G",exact=True)).to_be_visible()
+            expect(page.get_by_text("2 de 4 conquistas · 100/200 G",exact=True)).to_be_visible()
+            expect(page.get_by_text("Não conectado ao Xbox Live. Nenhuma conquista é alterada.")).to_be_visible()
+            page.screenshot(path=OUTPUT/"windows-player.png",animations="disabled")
+            page.get_by_role("button",name="Atualizar",exact=True).click()
+            expect(page.get_by_text("150 G",exact=True)).to_be_visible()
+            expect(page.get_by_text("Exploração experimental",exact=True)).to_have_count(1)
+            page.set_viewport_size({"width":900,"height":1000})
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            page.screenshot(path=OUTPUT/"windows-player-compact.png",animations="disabled",full_page=True)
             browser.close()
     finally:
         server.terminate()

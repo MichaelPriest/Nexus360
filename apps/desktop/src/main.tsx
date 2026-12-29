@@ -7,7 +7,7 @@ type Device = {
   host: string; port: number; name: string; mode: string; pairing_available: boolean;
 };
 type Section = 'library'|'files'|'dashboards'|'plugins'|'downloads';
-type Screen = 'connection' | 'about' | 'store' | 'companion' | 'activity' | Section;
+type Screen = 'connection' | 'about' | 'store' | 'companion' | 'activity' | 'player' | Section;
 type StoreFilters = {query:string; kind:string; provider:string};
 type StoreItem = {provider_id:string;item_id:string;title:string;kind:string;state:string;installable:false};
 type StorePage = {items:StoreItem[];total:number;offset:number;next_offset:number|null};
@@ -27,13 +27,14 @@ const sections: {id:Section; label:string; icon:string; desc:string}[] = [
 ];
 const byteLabel = (bytes:number|null) => bytes===null?'—':bytes<1024?bytes+' B':bytes<1048576?(bytes/1024).toFixed(1)+' KiB':(bytes/1048576).toFixed(1)+' MiB';
 const sourceLabel = (source:string) => ({owner_manifest:'Manifesto do proprietário',local_share:'Pasta autorizada do PC',local_offers:'Ofertas do PC',simulator:'Dados fictícios do simulador'}[source]??'Origem indisponível');
-type Status = { mode:string; endpoint:string; dashboard:string|null; title:string|null; cpu_c:number|null; gpu_c:number|null; storage_bytes:number|null; capabilities:Section[];store_discovery:boolean; companion_controls_simulated:boolean; activity_simulated:boolean };
+type Status = { mode:string; endpoint:string; dashboard:string|null; title:string|null; cpu_c:number|null; gpu_c:number|null; storage_bytes:number|null; capabilities:Section[];store_discovery:boolean; companion_controls_simulated:boolean; activity_simulated:boolean; player_simulated:boolean };
 type MediaCommand = 'play'|'pause'|'stop'|'forward'|'rewind';
 type CompanionSnapshot = {mode:'simulator';keyboard_open:boolean;media:{
   state:'playing'|'paused'|'stopped';position_seconds:number;duration_seconds:number;
 }};
 const activityLabels={input_received:'Comando de controle recebido',media_changed:'Comando de mídia recebido',
   keyboard_submitted:'Texto de teste recebido',download_changed:'Fila simulada atualizada'};
+type PlayerSnapshot={mode:'simulator';player:{name:string;gamerscore:number};recent_games:{id:string;name:string;earned_score:number;total_score:number;unlocked:number;total:number}[]};
 type ActivityEvent={sequence:number;kind:keyof typeof activityLabels};
 type ActivityPage={mode:'simulator';items:ActivityEvent[];next_cursor:number;gap:boolean};
 const mediaLabels={playing:'Reproduzindo',paused:'Pausado',stopped:'Parado'};
@@ -115,6 +116,20 @@ function App() {
   const [cancelling,setCancelling]=useState(false);
   const [receipts,setReceipts]=useState<Receipt[]>([]);
   const [transferError,setTransferError]=useState('');
+  const [player,setPlayer]=useState<PlayerSnapshot|null>(null);
+  const [playerFailed,setPlayerFailed]=useState(false);
+  const playerEnabled=status?.mode==='simulator'&&status.player_simulated;
+  async function loadPlayer(){
+    if(!playerEnabled||operation||inventoryBusy||transfer!==null)return;
+    clearCompanion();setScreen('player');setInventory(null);setStorePage(null);setOffer(null);
+    setPlayer(null);setPlayerFailed(false);setInventoryBusy(true);
+    try{setPlayer(await invoke<PlayerSnapshot>('read_player'));}
+    catch{setPlayerFailed(true);}
+    finally{setInventoryBusy(false);}
+  }
+  useEffect(()=>{
+    if(screen!=='player'||!playerEnabled){setPlayer(null);setPlayerFailed(false);}
+  },[screen,playerEnabled]);
   const [activityEvents,setActivityEvents]=useState<ActivityEvent[]>([]);
   const [activityCursor,setActivityCursor]=useState(0);
   const [readThrough,setReadThrough]=useState(0);
@@ -232,6 +247,8 @@ function App() {
             onClick={()=>void runCompanion()} aria-current={screen==='companion'?'page':undefined}><span aria-hidden="true">▣</span> Segunda tela</button>
           <button className={screen==='activity'?'active':''} disabled={!activityEnabled||operation||inventoryBusy||transfer!==null}
             onClick={()=>void loadActivity(screen!=='activity')} aria-current={screen==='activity'?'page':undefined}><span aria-hidden="true">≡</span> Atividades</button>
+          <button className={screen==='player'?'active':''} disabled={!playerEnabled||operation||inventoryBusy||transfer!==null}
+            onClick={()=>void loadPlayer()} aria-current={screen==='player'?'page':undefined}><span aria-hidden="true">◉</span> Jogador</button>
           <button className={screen === 'about'  ? 'active' : ''} disabled={inventoryBusy||operation||transfer!==null} onClick={()=>goTo('about')} aria-current={screen==='about'?'page':undefined}><span aria-hidden="true">ⓘ</span> Sobre o projeto</button>
         </nav>
         <div className="aside-bottom">Nexus360 · Rede local<br/>Desktop 0.1.3 experimental</div>
@@ -252,7 +269,7 @@ function App() {
               <div><small>Armazenamento</small><strong>{status.storage_bytes===null?'Não disponível':(status.storage_bytes/1073741824).toFixed(1)+' GiB'}</strong></div>
             </div>
           </section>}
-          {status && <section className="panel"><h2>Recursos anunciados</h2><p>{(status.capabilities.length||status.store_discovery||companionEnabled||activityEnabled) ? 'Consultas disponíveis nesta sessão: selecione no menu.' : 'O serviço não anunciou inventários adicionais.'}</p><div className="caps">{sections.map(s=><span key={s.id} className={status.capabilities.includes(s.id)?'enabled':''}>{s.label}</span>)}<span className={status.store_discovery?'enabled':''}>Nexus Store</span><span className={companionEnabled?'enabled':''}>Segunda tela</span><span className={activityEnabled?'enabled':''}>Atividades</span></div></section>}
+          {status && <section className="panel"><h2>Recursos anunciados</h2><p>{(status.capabilities.length||status.store_discovery||companionEnabled||activityEnabled||playerEnabled) ? 'Consultas disponíveis nesta sessão: selecione no menu.' : 'O serviço não anunciou inventários adicionais.'}</p><div className="caps">{sections.map(s=><span key={s.id} className={status.capabilities.includes(s.id)?'enabled':''}>{s.label}</span>)}<span className={status.store_discovery?'enabled':''}>Nexus Store</span><span className={companionEnabled?'enabled':''}>Segunda tela</span><span className={activityEnabled?'enabled':''}>Atividades</span><span className={playerEnabled?'enabled':''}>Jogador</span></div></section>}
           <section className="panel">
             <div className="panel-head"><h2>Dispositivos encontrados</h2><span className="count">{devices.length}</span></div>
             <div aria-live="polite">
@@ -333,6 +350,25 @@ function App() {
               {companionNotice&&<p className="result" role="status">{companionNotice}</p>}
             </section>
           </div>}
+        </div> : screen==='player' ? <div className="content">
+          <div className="heading"><div><h1>Jogador</h1><p>Perfil e progresso de laboratório</p></div>
+            <button disabled={!playerEnabled||inventoryBusy||operation} onClick={()=>void loadPlayer()}>Atualizar</button></div>
+          <div className="notice"><strong>Dados fictícios, somente leitura</strong><p>Não conectado ao Xbox Live. Nenhuma conquista é alterada.</p></div>
+          {inventoryBusy&&<p role="status">Consultando serviço autenticado…</p>}
+          {playerFailed&&<div className="error" role="alert">Perfil indisponível nesta sessão.</div>}
+          {playerEnabled&&player&&<>
+            <section className="panel player-summary">
+              <div className="device-mark" aria-hidden="true">◉</div>
+              <div><h2>{player.player.name}</h2><strong className="player-score">{player.player.gamerscore} G</strong><p>Gamerscore simulado</p></div>
+            </section>
+            <section className="panel"><h2>Jogos recentes</h2>
+              {player.recent_games.length===0&&<p>Nenhum jogo recente.</p>}
+              <div className="activity-list">{player.recent_games.map(game=><div className="player-game" key={game.id}>
+                <strong>{game.name}</strong><p>{game.unlocked} de {game.total} conquistas · {game.earned_score}/{game.total_score} G</p>
+                <progress aria-label={'Conquistas de '+game.name} max={game.total||1} value={game.unlocked}/>
+              </div>)}</div>
+            </section>
+          </>}
         </div> : screen==='activity' ? <div className="content">
           <div className="heading"><div><h1>Atividades</h1><p>Histórico temporário do simulador</p></div>
             <button disabled={!activityEnabled||inventoryBusy} onClick={()=>void loadActivity()}>Atualizar</button></div>
