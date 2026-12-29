@@ -23,3 +23,6 @@ As sete capturas 0.2.1 foram geradas, porém com ícones quadrados (fonte Materi
 
 ### 0.2.3
 Sete cenários 0.2.2 passaram; cinco capturas originais publicadas em docs/images/flutter-0.2.2. Dois PNGs omitidos por fonte Ahem nos botões preenchidos; tema ajustado para respeitar a fonte de captura, a confirmar no CI.
+
+### 0.2.4
+Agenda de consoles persistida localmente com nome, IP numérico e porta; limite 32, rejeição de duplicados, gravação por arquivo temporário. Não é autenticação persistente. O seletor exige desconexão e limpa credenciais anteriores. Entrada animada de 800 ms, ignorada quando o sistema solicita redução de movimento. Ícone vetorial Android original; iOS e desktop permanecem pendentes. Capturas restantes da 0.2.3 revisadas e incluídas no README.

@@ -60,3 +60,6 @@ Correção da análise Flutter; grade/lista de jogos, controle paisagem e cartõ
 
 ### 0.2.2–0.2.3
 Builds XSDK da sonda e laboratório autenticado concluídos, artefatos disponíveis, XEX2 e SHA-256 do laboratório conferidos; nenhum teste em hardware. Sete cenários de UI 0.2.2 passaram e cinco capturas revisadas publicadas; refinamento de fonte 0.2.3 aguarda CI.
+
+### 0.2.4
+Agenda de consoles local, entrada animada e ícone Android próprio. Novos testes de persistência, validação e widgets aguardam CI. Sem sessões simultâneas, sincronização externa, auto-conexão ou alteração nativa.

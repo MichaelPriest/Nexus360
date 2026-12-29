@@ -6,8 +6,10 @@ import 'status_view.dart';
 import 'transfer_store.dart';
 import 'nexus_ui.dart';
 import 'inventory_ui.dart';
+import 'profiles_ui.dart';
+import 'profile_store.dart';
 
-void main() => runApp(const NexusApp());
+void main() => runApp(const NexusApp(animateStartup:true));
 // Explicit fixture used by UI screenshot tests only; never used by main().
 class NexusPreview {
   final int section;
@@ -18,10 +20,11 @@ class NexusPreview {
 class NexusApp extends StatelessWidget {
   final NexusPreview? preview;
   final String? previewFontFamily;
-  const NexusApp({super.key,this.preview,this.previewFontFamily});
+  final bool animateStartup;
+  const NexusApp({super.key,this.preview,this.previewFontFamily,this.animateStartup=false});
   @override Widget build(BuildContext context)=>MaterialApp(
     debugShowCheckedModeBanner:false,title:'Nexus360',theme:nexusTheme(fontFamily:previewFontFamily),
-    home:NexusHome(preview:preview));
+    home:NexusStartup(enabled:animateStartup&&preview==null,child:NexusHome(preview:preview)));
 }
 class NexusHome extends StatefulWidget {
   final NexusPreview? preview;
@@ -78,6 +81,22 @@ class _NexusHomeState extends State<NexusHome> {
       message='Sessão local • ${status['mode']}'; code.clear();
     } catch (_) {candidate.close(); rethrow;}
   });
+  Future<void> showProfiles() async {
+    if(busy||isPreview)return;
+    try {
+      final store=ProfileStore(await getApplicationDocumentsDirectory());
+      if(!mounted)return;
+      final selected=await Navigator.of(context).push<ConsoleProfile>(MaterialPageRoute(
+        builder:(ctx)=>NexusProfilesPage(store:store,allowSelect:client==null,
+          suggestedHost:host.text,suggestedPort:port.text)));
+      if(!mounted||selected==null||client!=null)return;
+      setState((){
+        host.text=selected.host;port.text=selected.port.toString();
+        pin.clear();code.clear();devices=[];
+        message='Perfil selecionado • confira a impressão digital';
+      });
+    }catch(_){if(mounted)setState(()=>message='Não foi possível abrir os perfis locais');}
+  }
   Future<void> navigate(int i) => run(() async {
     if(client!=null && !capabilities.contains(sectionCaps[i])) {message='Recurso não disponível nesta conexão';return;}
     index=i; data=null; itemFilter=''; selectedOffers.clear();
@@ -362,6 +381,7 @@ class _NexusHomeState extends State<NexusHome> {
       appBar:AppBar(
         title:wide?Text(names[index],style:const TextStyle(fontSize:19,fontWeight:FontWeight.w700)):const NexusBrand(),
         actions:[
+          IconButton(tooltip:'Dispositivos e configurações',onPressed:busy||isPreview?null:showProfiles,icon:const Icon(Icons.settings_outlined)),
           IconButton(tooltip:'Histórico de transferências',onPressed:busy||isPreview?null:showTransferHistory,icon:const Icon(Icons.history)),
           if(client!=null)IconButton(tooltip:'Atualizar',onPressed:busy?null:()=>navigate(index),icon:const Icon(Icons.refresh)),
           if(client!=null)IconButton(tooltip:'Desconectar',onPressed:busy?null:()=>run(() async {

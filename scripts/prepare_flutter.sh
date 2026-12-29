@@ -11,6 +11,8 @@ cp "$root/apps/client/lib/"*.dart "$dest/lib/"
 cp "$root/apps/client/test/"*.dart "$dest/test/"
 mkdir -p "$dest/tool"
 cp "$root/apps/client/tool/"*.dart "$dest/tool/"
+mkdir -p "$dest/android/app/src/main/res/drawable"
+cp "$root/apps/client/android/nexus_launcher.xml" "$dest/android/app/src/main/res/drawable/nexus_launcher.xml"
 python3 - "$dest/android/app/src/main/AndroidManifest.xml" "$dest/ios/Runner/Info.plist" <<'PY'
 import sys, xml.etree.ElementTree as ET, plistlib
 manifest,ios=sys.argv[1:]
@@ -18,6 +20,10 @@ ns='http://schemas.android.com/apk/res/android'
 ET.register_namespace('android',ns)
 tree=ET.parse(manifest); root=tree.getroot()
 root.insert(0,ET.Element('uses-permission',{f'{{{ns}}}name':'android.permission.INTERNET'}))
+app=root.find('application')
+app.set(f'{{{ns}}}label','Nexus360')
+app.set(f'{{{ns}}}icon','@drawable/nexus_launcher')
+app.set(f'{{{ns}}}roundIcon','@drawable/nexus_launcher')
 tree.write(manifest,encoding='unicode')
 with open(ios,'rb') as f: info=plistlib.load(f)
 info['NSLocalNetworkUsageDescription']='Descobrir e conectar consoles Nexus360 na rede local.'

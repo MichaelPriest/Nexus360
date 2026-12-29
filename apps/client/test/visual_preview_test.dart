@@ -5,6 +5,18 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexus360/main.dart';
+import 'package:nexus360/profile_store.dart';
+import 'package:nexus360/profiles_ui.dart';
+import 'package:nexus360/nexus_ui.dart';
+
+class DemoProfileStore extends ProfileStore {
+  DemoProfileStore():super(Directory.systemTemp);
+  @override Future<List<ConsoleProfile>> read() async=>[
+    ConsoleProfile('Console da sala (exemplo)','192.0.2.10',47360),
+    ConsoleProfile('Console do quarto (exemplo)','192.0.2.11',47360),
+  ];
+  @override Future<void> write(List<ConsoleProfile> values) async {}
+}
 
 const demoCaps={'status','input','library','files','dashboards','plugins','downloads'};
 const demoOverview=NexusPreview(0,{
@@ -47,13 +59,13 @@ void main(){
       await loader.load();font='NexusCapture';
     }
   });
-  Future<void> render(WidgetTester tester,Size size,String filename,{NexusPreview? preview,Future<void> Function(WidgetTester)? interaction}) async {
+  Future<void> render(WidgetTester tester,Size size,String filename,{NexusPreview? preview,Widget? screen,Future<void> Function(WidgetTester)? interaction}) async {
     tester.view.devicePixelRatio=1.0;
     tester.view.physicalSize=size;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     final key=GlobalKey();
-    await tester.pumpWidget(RepaintBoundary(key:key,child:NexusApp(preview:preview,previewFontFamily:font)));
+    await tester.pumpWidget(RepaintBoundary(key:key,child:screen??NexusApp(preview:preview,previewFontFamily:font)));
     await tester.pumpAndSettle();
     expect(tester.takeException(),isNull);
     if(interaction!=null){await interaction(tester);expect(tester.takeException(),isNull);}
@@ -86,5 +98,7 @@ void main(){
   });
   testWidgets('tablet library fits 1024x768',(tester)=>render(tester,const Size(1024,768),'tablet-library',preview:demoLibrary));
   testWidgets('desktop dashboard fits 1440x960',(tester)=>render(tester,const Size(1440,960),'desktop-overview',preview:demoOverview));
+  testWidgets('mobile saved profiles fits 390x844',(tester)=>render(tester,const Size(390,844),'phone-profiles',
+    screen:MaterialApp(theme:nexusTheme(fontFamily:font),home:NexusProfilesPage(store:DemoProfileStore(),allowSelect:true))));
   testWidgets('mobile download queue fits 390x844',(tester)=>render(tester,const Size(390,844),'phone-downloads',preview:demoDownloads));
 }

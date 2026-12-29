@@ -157,3 +157,26 @@ class NexusMobileNav extends StatelessWidget{
           color:active?nexusLime:action==null?nexusMuted.withAlpha(100):nexusMuted,fontSize:10,fontWeight:FontWeight.w600)),
       ])));
 }
+
+/// Short, local brand reveal. No networking and no artificial delays;
+/// system reduced-motion preference bypasses it.
+class NexusStartup extends StatelessWidget{
+  final Widget child;
+  final bool enabled;
+  const NexusStartup({super.key,required this.child,required this.enabled});
+  @override Widget build(BuildContext context){
+    if(!enabled||MediaQuery.disableAnimationsOf(context))return child;
+    return Stack(fit:StackFit.expand,children:[
+      child,
+      TweenAnimationBuilder<double>(tween:Tween(begin:0,end:1),
+        duration:const Duration(milliseconds:800),builder:(context,progress,_){
+          if(progress>=1)return const SizedBox.shrink();
+          return AbsorbPointer(child:Opacity(opacity:progress<.65?1:((1-progress)/.35).clamp(0.0,1.0).toDouble(),
+            child:Material(color:nexusBackground,child:Center(
+              child:Transform.scale(scale:.86+.14*progress,child:const SizedBox(width:230,child:NexusBrand())),
+            )),
+          ));
+        }),
+    ]);
+  }
+}

@@ -2,7 +2,7 @@
 
 Companion independente para consoles Xbox 360 modificados, inspirado na ideia de segunda tela. Não é afiliado à Microsoft, nem depende do Infinity360 ou da Xbox Live.
 
-**0.2.3 — prévia de desenvolvimento da interface; plugin residente ainda não validado.**
+**0.2.4 — prévia de desenvolvimento da interface; plugin residente ainda não validado.**
 
 ## Identidade visual
 
@@ -29,7 +29,9 @@ Geradas por testes de widgets no [CI 52428895182](https://github.com/MichaelPrie
 
 ![Paisagem — controle remoto de demonstração](docs/images/flutter-0.2.2/landscape-control.png)
 
-As capturas de pareamento e downloads foram omitidas desta galeria por falha de fonte nos botões durante o teste visual. O ajuste para esse problema está na 0.2.3; novo CI pendente.
+As duas capturas complementares abaixo foram obtidas na 0.2.3, após correção da fonte dos botões, com [CI e APK aprovados](https://github.com/MichaelPriest/Nexus360/actions/runs/52429210444).
+
+<img src="docs/images/flutter-0.2.3/phone-pairing.png" alt="Celular — pareamento" width="280"> <img src="docs/images/flutter-0.2.3/phone-downloads.png" alt="Celular — downloads de demonstração" width="280">
 
 ## O que existe
 - Referência LAN em Python: descoberta UDP, HTTPS com certificado efêmero e pin SHA-256, pareamento de uso único, sessão temporária, consultas de módulos simulados e pulso de botão simulado.
@@ -117,3 +119,6 @@ Pareamento móvel mais compacto e carregamento explícito da fonte Material Icon
 
 ## 0.2.3 — Galeria real e ajuste de fonte
 Cinco PNGs diretamente do CI 0.2.2 publicados após revisão visual; fonte dos botões FilledButton explicitada no tema para os dois cenários restantes. Novo CI pendente.
+
+## 0.2.4 — Identidade e agenda de consoles
+Perfis locais de nome, IP e porta (até 32), com inclusão, edição, remoção e seleção somente sem sessão ativa. Ao selecionar, o PIN SHA-256 e o código anteriores são apagados; novo pareamento obrigatório. Sem descoberta automática nem armazenamento de credenciais. Entrada animada curta, respeitando preferência de redução de movimento; ícone Android próprio no projeto gerado. Testes Flutter novos e APK aguardam CI; outras plataformas não foram compiladas.
