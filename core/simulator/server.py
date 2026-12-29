@@ -10,6 +10,7 @@ from core.store.jobs import JobQueue
 from core.store.discovery_registry import DiscoveryRegistry
 import re
 from core.simulator.companion import CompanionDemo, CAPABILITY
+from core.simulator.activity import ActivityJournal
 
 DISCOVERY = b"NEXUS360_DISCOVER_V1"
 MAX_BODY = 4096
@@ -25,6 +26,7 @@ READ = {
 class State:
     def __init__(self, store=None, jobs=None, store_discovery=None, companion_demo=False):
         self.companion = CompanionDemo() if companion_demo else None
+        self.activity = ActivityJournal()
         self.store = store
         self.store_discovery = store_discovery
         self.jobs = jobs
@@ -67,7 +69,7 @@ class Handler(BaseHTTPRequestHandler):
         if not self.authorized(): return self.reply(401,{"error":"unauthorized"})
         if self.path == "/v1/status":
             status = dict(READ[self.path])
-            status["capabilities"] = list(status["capabilities"])
+            status["capabilities"] = list(status["capabilities"]) + ["activity_simulated"]
             if self.server.state.store is not None:
                 status["capabilities"].append("store_catalog")
             if self.server.state.store_discovery is not None:
@@ -77,6 +79,16 @@ class Handler(BaseHTTPRequestHandler):
             if self.server.state.companion is not None:
                 status["capabilities"].append(CAPABILITY)
             return self.reply(200, status)
+        if self.path.split("?", 1)[0] == "/v1/activity":
+            try:
+                params = parse_qs(urlsplit(self.path).query, strict_parsing=True, max_num_fields=2)
+                if any(k not in ("after", "limit") or len(v) != 1 for k,v in params.items()):
+                    raise ValueError()
+                with self.server.state.lock:
+                    page = self.server.state.activity.page(int(params.get("after", ["0"])[0]), int(params.get("limit", ["50"])[0]))
+            except ValueError:
+                return self.reply(400, {"error":"invalid_cursor"})
+            return self.reply(200, page)
         if self.path == "/v1/companion" and self.server.state.companion is not None:
             with self.server.state.lock:
                 snapshot = self.server.state.companion.snapshot()
@@ -133,6 +145,7 @@ class Handler(BaseHTTPRequestHandler):
                         return self.reply(401, {"error":"unauthorized"})
                     action = state.companion.media if self.path.endswith("/media") else state.companion.text
                     result = action(data)
+                    state.activity.record("media_changed" if self.path.endswith("/media") else "keyboard_submitted")
                 return self.reply(200, result)
             except ValueError as e:
                 return self.reply(409 if str(e) == "keyboard_closed" else 400, {"error":str(e)})
@@ -153,6 +166,8 @@ class Handler(BaseHTTPRequestHandler):
                     if not found:
                         return self.reply(404, {"error":"catalog_item_not_found"})
                     job = self.server.state.jobs.enqueue(provider, item)
+                with self.server.state.lock:
+                    self.server.state.activity.record("download_changed")
                 return self.reply(200, {"job":job,"mode":"simulator"})
             except KeyError:
                 return self.reply(404, {"error":"job_not_found"})
@@ -166,7 +181,9 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(200,{"ok":True})
         button=data.get("button")
         if not isinstance(button,str) or button not in BUTTONS: return self.reply(400,{"error":"invalid_button"})
-        with self.server.state.lock: self.server.state.last_button=button
+        with self.server.state.lock:
+            self.server.state.last_button=button
+            self.server.state.activity.record("input_received")
         return self.reply(200,{"mode":"simulator","accepted":button})
 class Server(ThreadingHTTPServer):
     daemon_threads=True
