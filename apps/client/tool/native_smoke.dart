@@ -1,6 +1,7 @@
 // Exercise the real client outside Flutter widget-test HTTP overrides.
 import 'dart:io';
 import 'package:nexus360/client.dart';
+import 'package:nexus360/transfer_store.dart';
 
 Future<void> main() async {
   final env = Platform.environment;
@@ -68,6 +69,40 @@ Future<void> main() async {
       try {await fetchOffer(client,offer,dir,cancelled:()=>true);} on StateError {cancelled=true;}
       if(!cancelled||await dir.list().length!=1)throw StateError('Cancellation cleanup failed');
     } finally {await dir.delete(recursive:true);}
+    final resumeDir=await Directory.systemTemp.createTemp('nexus-resume-smoke-');
+    try{
+      final store=TransferStore(resumeDir);
+      var paused=false;
+      try{
+        await store.receive(client,offer,progress:(done,total){if(done>=32768)paused=true;},paused:()=>paused);
+        throw StateError('Pause not respected');
+      }on TransferPaused{/* expected */}
+      final partial=await store.history();
+      if(partial.length!=1||partial.first.complete||partial.first.received!=32768){
+        throw StateError('Partial transfer not recorded');
+      }
+      // Recreate store to simulate reopening the app. Verify actual first requested offset.
+      final reopened=TransferStore(resumeDir);
+      final offsets=<int>[];
+      final saved=await reopened.receiveUsing(client.pin,offer,(id,offset){
+        offsets.add(offset);
+        return client.request('GET','/v1/downloads/$id/$offset');
+      });
+      if(offsets.length!=2||offsets.first!=32768||offsets.last!=65536){
+        throw StateError('Resume did not reuse prior chunk');
+      }
+      final raw=await saved.readAsBytes();
+      if(raw.length!=76800)throw StateError('Resumed payload length');
+      for(var i=0;i<raw.length;i++){if(raw[i]!=i%256)throw StateError('Resumed contents');}
+      final history=await TransferStore(resumeDir).history();
+      if(history.length!=1||!history.first.complete||history.first.received!=76800){
+        throw StateError('Completed history missing');
+      }
+      final cached=await reopened.receiveUsing(client.pin,offer,(id,offset)async{
+        throw StateError('Completed offer should not request another chunk');
+      });
+      if(cached.path!=saved.path)throw StateError('Duplicate transfer');
+    }finally{await resumeDir.delete(recursive:true);}
     var disabled = false;
     try {
       await client.request('POST', '/v1/input', {'button':'a'});

@@ -45,3 +45,6 @@ O CI anterior compilou GCC e libxsdk.a, mas o título falhou por inet_addr não 
 
 ### 0.1.6
 Transferência PC → aplicativo via TLS, catálogo local explícito, blocos e hash, cancelamento e armazenamento privado. Testes host aprovados; smoke Dart e APK em CI. Não é loja pública, upload, instalação ou transferência Xbox.
+
+### 0.1.7
+Fila sequencial e histórico persistente, retomada local por certificado/digest/tamanho, truncamento de bloco parcial e revalidação integral. Testes Dart e smoke real adicionados; CI 0.1.7 pendente. Sem exportação pública ou upload Xbox.

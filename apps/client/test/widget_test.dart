@@ -1,10 +1,50 @@
 import 'package:nexus360/status_view.dart';
 import 'dart:convert';
+import 'dart:io';
+import 'package:crypto/crypto.dart';
+import 'package:nexus360/transfer_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexus360/main.dart';
 import 'package:nexus360/client.dart';
 
 void main() {
+  test('resume store: partial crash recovery, wrong digest and identity isolation', () async {
+    final root=await Directory.systemTemp.createTemp('nexus-store-test-');
+    try {
+      final bytes=List<int>.generate(70000,(i)=>i%256);
+      final digest=sha256.convert(bytes).toString();
+      final offer=DownloadOffer.fromMap({'id':1,'size_bytes':bytes.length,'name':'sample.bin','sha256':digest});
+      final pin=List.filled(64,'a').join();
+      final otherPin=List.filled(64,'b').join();
+      expect(TransferStore.keyFor(pin,offer),isNot(TransferStore.keyFor(otherPin,offer)));
+      final store=TransferStore(root);
+      var first=true;
+      Future<Map<String,dynamic>> chunk(int id,int offset) async {
+        final end=offset+32768<bytes.length?offset+32768:bytes.length;
+        return {'id':id,'offset':offset,'data_hex':bytes.sublist(offset,end).map((b)=>b.toRadixString(16).padLeft(2,'0')).join()};
+      }
+      await expectLater(store.receiveUsing(pin,offer,(id,offset)async{
+        if(!first)throw const SocketException('interrupted');
+        first=false;return chunk(id,offset);
+      }),throwsA(isA<SocketException>()));
+      final history=await store.history();
+      expect(history.single.received,32768);
+      final key=TransferStore.keyFor(pin,offer);
+      final part=File('${root.path}/nexus-transfers-v1/$key/payload.part');
+      await part.writeAsBytes([1,2,3],mode:FileMode.append);
+      final offsets=<int>[];
+      final file=await TransferStore(root).receiveUsing(pin,offer,(id,offset){
+        offsets.add(offset);return chunk(id,offset);
+      });
+      expect(offsets,[32768,65536]);
+      expect(await file.readAsBytes(),bytes);
+      expect((await store.history()).single.complete,isTrue);
+      final wrong=DownloadOffer.fromMap({'id':1,'size_bytes':bytes.length,'name':'bad','sha256':List.filled(64,'0').join()});
+      await expectLater(store.receiveUsing(pin,wrong,chunk),throwsFormatException);
+      final badKey=TransferStore.keyFor(pin,wrong);
+      expect(await File('${root.path}/nexus-transfers-v1/$badKey/payload.part').exists(),isFalse);
+    }finally{await root.delete(recursive:true);}
+  });
   test('download offer bounds', () {
     final valid={'id':1,'size_bytes':32768,'name':'arquivo.txt','sha256':List.filled(64,'0').join()};
     expect(DownloadOffer.fromMap(valid).size,32768);

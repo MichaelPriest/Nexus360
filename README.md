@@ -72,3 +72,6 @@ Jogos, dashboards e plugins podem ser consultados por manifesto local opcional, 
 
 ## 0.1.6 — Downloads locais
 [Ofertas autenticadas do PC](docs/downloads.md) por arquivo escolhido, blocos limitados e hash integral. Cliente salva na área privada do aplicativo sem executar ou instalar. Testes host executados; Android e hardware pendentes.
+
+## 0.1.7 — Fila, pausa e retomada
+Seleção múltipla, fila sequencial, histórico privado e retomada de blocos por identidade TLS e hash. Testes de recuperação e integração real adicionados ao CI. Ver [downloads](docs/downloads.md).
