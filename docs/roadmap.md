@@ -92,3 +92,7 @@ Leitura autenticada de biblioteca, arquivos, dashboards, plugins e índice de of
 
 ### Desktop Rust 0.1.3
 Download unitário verificado, progressos/cancelamento e recibos em memória. 16 testes Rust, smoke Python/C++ com 640000 bytes reais de laboratório e UI compilada. Windows CI pendente. Próxima etapa: fila e retomada com integridade, histórico persistente, integração FFI; prioridade independente do plugin residente Xbox.
+
+## Nexus Store — expansão do escopo
+
+Ver [arquitetura e critérios de aceite](nexus-store.md). Priorizar catálogo e simulador, interfaces mobile/desktop, serviço residente e validação de downloads durante jogos. Estado: especificação inicial; hardware e integrações externas pendentes.
