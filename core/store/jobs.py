@@ -84,3 +84,19 @@ class JobQueue:
                 return None
             db.execute("UPDATE jobs SET state='transferring' WHERE id=?", (row["id"],))
             return dict(db.execute("SELECT * FROM jobs WHERE id=?", (row["id"],)).fetchone())
+
+    def recover_interrupted(self):
+        """Call only after acquiring exclusive worker ownership and before starting transfers."""
+        with closing(self.connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            cursor = db.execute("UPDATE jobs SET state='paused' WHERE state IN ('transferring','verifying')")
+            return cursor.rowcount
+
+    def finish_transfer(self, ident, success):
+        if type(success) is not bool:
+            raise ValueError("invalid outcome")
+        with closing(self.connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            cursor = db.execute("UPDATE jobs SET state=? WHERE id=? AND state='transferring'", ("verifying" if success else "paused",ident))
+            if cursor.rowcount != 1:
+                raise ValueError("invalid transfer state")
