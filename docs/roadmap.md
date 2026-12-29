@@ -85,4 +85,7 @@ Ver [arquitetura do produto](architecture.md).
 Núcleo Rust separado e UI Tauri/React: descoberta UDP limitada e validação numérica sem conexão. Testes Rust de parsing, destino e UDP loopback no CI; UI compilada localmente. Próximas etapas: lock Cargo revisado, TLS com pin, pareamento, capacidades, monitor, transferências e FFI Flutter. Não altera o plugin residente nem anuncia compatibilidade de hardware.
 
 ### Desktop Rust 0.1.1
-O EXE 0.1.0 foi compilado. 0.1.1 acrescenta sessão TLS, status de laboratório, logout e testes reais Python/C++; 8 testes locais e UI compilada. CI Windows pendente, sem teste de execução física. Próximo: capacidades explicitamente autorizadas, leitura de biblioteca, integração FFI e validação do plugin residente.
+O EXE 0.1.0 foi compilado. 0.1.1 acrescenta sessão TLS, status de laboratório, logout e testes reais Python/C++; 8 testes locais e UI compilada. CI Windows 0.1.1 aprovado, sem teste de execução física. Próximo: capacidades explicitamente autorizadas, leitura de biblioteca, integração FFI e validação do plugin residente.
+
+### Desktop Rust 0.1.2
+Leitura autenticada de biblioteca, arquivos, dashboards, plugins e índice de ofertas. 12 testes Rust, smoke Python/C++ com capacidades omitidas verificadas e UI compilada. CI Windows pendente. Próximos: transferências verificadas com confirmação local e FFI, sem confundir laboratório e plugin residente.

@@ -42,3 +42,6 @@ Aprovada a migração Desktop para Rust + Tauri + React/TypeScript. O Flutter m�
 
 ### Desktop 0.1.1
 O núcleo Rust agora oferece sessão TLS experimental com pin SHA-256 fora de banda, status somente leitura e logout. Testado localmente com Python e C++ host; não transmite comandos de controle. Flutter móvel ainda usa seu cliente Dart; FFI não integrado. O primeiro EXE Rust 0.1.0 foi compilado no CI.
+
+### Desktop 0.1.2
+O cliente Rust consulta inventários tipados por capacidades autenticadas, com interface de pesquisa/ordenação e sem escrita ou ações no console. O build Windows 0.1.1 passou. Conexão com hardware e plugin residente continuam bloqueadores independentes.

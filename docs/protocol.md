@@ -49,3 +49,6 @@ POST /v1/uploads/start, chunk/OFFSET, finish, abort. Somente host opt-in via --i
 
 ### Cliente Rust desktop 0.1.1
 Descoberta não autenticada; TLS com pin do certificado DER conferido fora de banda e verificação de assinatura de handshake, sem CAs ou fallback, restrito a IPs privados/locais. Sem redirects, proxy, persistência de token ou HTTP genérico. Apenas pair/status/logout, teste negativo de pin e smoke em Python e C++ host. Não é auditoria de produção nem teste Xbox.
+
+### Cliente Rust desktop 0.1.2
+O status autenticado anuncia capacidades explícitas; o simulador passou a publicar as mesmas capacidades que já possuía. O cliente Rust só permite cinco rotas GET de inventário, rechecando status em cada leitura. Nenhuma rota arbitrária ou nome de arquivo entra na URL. Listas tipadas limitadas; metadados não autorizam instalação, execução ou transferência.

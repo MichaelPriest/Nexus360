@@ -8,7 +8,7 @@ Companion independente para consoles Xbox 360 modificados, inspirado na ideia de
 
 - **NexusConnect.xex:** plugin residente C/C++ para Xbox 360 modificado, agnóstico de dashboard como meta, ainda não validado.
 - **Nexus360 Mobile:** aplicativo Flutter para Android, iOS, celulares e tablets. APK Android de debug validado no CI.
-- **Nexus360 Desktop:** aplicativo Windows x64 em Rust + Tauri + React, com núcleo Rust e fluxo de build próprio. Referência inicial Flutter e primeiro desktop Rust 0.1.0 compilados; 0.1.1 em validação Windows. Linux/macOS são alvos posteriores.
+- **Nexus360 Desktop:** aplicativo Windows x64 em Rust + Tauri + React, com núcleo Rust e fluxo de build próprio. Referência Flutter e desktop Rust 0.1.1 compilados; 0.1.2 em validação Windows. Linux/macOS são alvos posteriores.
 
 Todos se comunicam diretamente por LAN, sem exigir Infinity360, Xbox Live, computador intermediário ou nuvem. Essa é a arquitetura alvo; a comunicação com o plugin residente não está comprovada. [Arquitetura](docs/architecture.md) · [Windows](docs/windows.md).
 
@@ -173,4 +173,8 @@ Cliente Windows separado, React/TypeScript com Tauri e descoberta LAN no núcleo
 
 ## Desktop Rust 0.1.1 — pareamento de laboratório e monitor
 
-TLS com pin SHA-256 exato informado fora de banda, sem CA/proxy/redirecionamento, IP privado/loopback, prazo de requisição e resposta limitada. Código e token de sessão não persistidos. Monitor somente leitura e logout; nenhuma operação privilegiada ou controle. 8 testes Rust, smoke HTTPS com simulador Python e host C++ e frontend aprovados localmente. Locks Cargo incluídos; CI Windows 0.1.1 pendente. Primeiro [EXE experimental 0.1.0](https://github.com/MichaelPriest/Nexus360/actions/runs/52514535105/artifacts/18142525852) compilado, não executado em Windows físico. O plugin residente e compatibilidade de dashboards continuam sem validação.
+TLS com pin SHA-256 exato informado fora de banda, sem CA/proxy/redirecionamento, IP privado/loopback, prazo de requisição e resposta limitada. Código e token de sessão não persistidos. Monitor somente leitura e logout; nenhuma operação privilegiada ou controle. 8 testes Rust, smoke HTTPS com simulador Python e host C++ e frontend aprovados localmente. Locks Cargo incluídos; CI Windows e laboratório TLS 0.1.1 aprovados; [EXE 0.1.1](https://github.com/MichaelPriest/Nexus360/actions/runs/52516040396/artifacts/18143235758). Primeiro [EXE experimental 0.1.0](https://github.com/MichaelPriest/Nexus360/actions/runs/52514535105/artifacts/18142525852) compilado, não executado em Windows físico. O plugin residente e compatibilidade de dashboards continuam sem validação.
+
+## Desktop Rust 0.1.2 — inventários autenticados
+
+Cinco módulos somente leitura: biblioteca, arquivos, dashboards, plugins e ofertas de download. A cada consulta, o núcleo revalida as capacidades por status autenticado e solicita apenas rotas fixas. Campos normalizados e limites de itens, IDs, tipos, tamanhos e SHA-256; pesquisa/ordenação local na interface. Simulador anuncia explicitamente suas capacidades. Sem ler conteúdo de arquivo, transferência, instalação, execução, ou controle. Dados do PC/simulador não provam inventário Xbox. 12 testes Rust locais e smoke TLS Python/C++ com verificação negativa de capacidade aprovados; frontend compilado. Novo Windows CI pendente.

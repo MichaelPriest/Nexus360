@@ -7,7 +7,7 @@ DISCOVERY = b"NEXUS360_DISCOVER_V1"
 MAX_BODY = 4096
 BUTTONS = {"up","down","left","right","a","b","x","y","lb","rb","lt","rt","start","back","guide"}
 READ = {
-    "/v1/status": {"mode":"simulator","dashboard":"Simulador","title":None,"cpu_c":None,"gpu_c":None,"storage_bytes":None},
+    "/v1/status": {"mode":"simulator","dashboard":"Simulador","title":None,"cpu_c":None,"gpu_c":None,"storage_bytes":None,"capabilities":["status","input","library","files","dashboards","plugins","downloads","logout"]},
     "/v1/library": {"items":[{"name":"Exemplo homebrew","id":"demo"}]},
     "/v1/files": {"items":[{"name":"demo","kind":"directory"}],"read_only":True},
     "/v1/dashboards": {"items":[]},

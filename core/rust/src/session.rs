@@ -11,6 +11,7 @@ use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use std::{io::Read, net::IpAddr, sync::Arc, time::{Duration, Instant}};
 use zeroize::Zeroizing;
+use crate::inventory::{self, Inventory, Section};
 
 const MAX_RESPONSE: usize = 256 * 1024;
 
@@ -90,6 +91,8 @@ struct StatusReply {
     cpu_c: Option<f64>,
     gpu_c: Option<f64>,
     storage_bytes: Option<u64>,
+    #[serde(default)]
+    capabilities: Vec<String>,
 }
 #[derive(Debug, Serialize)]
 pub struct StatusSummary {
@@ -100,6 +103,7 @@ pub struct StatusSummary {
     pub gpu_c: Option<f64>,
     pub storage_bytes: Option<u64>,
     pub endpoint: String,
+    pub capabilities: Vec<Section>,
 }
 
 pub struct Session {
@@ -146,7 +150,18 @@ impl Session {
             gpu_c: reply.gpu_c.filter(|v| (0.0..=150.0).contains(v)),
             storage_bytes: reply.storage_bytes,
             endpoint: self.endpoint.clone(),
+            capabilities: Section::ALL.into_iter().filter(|s| reply.capabilities.iter().any(|c| c == s.capability())).collect(),
         })
+    }
+    /// Re-check capabilities over authenticated TLS before every read. No route
+    /// or identifier may be supplied by the UI other than the fixed section enum.
+    pub fn inventory(&self, section: Section) -> Result<Inventory, String> {
+        let status = self.status()?;
+        if !status.capabilities.contains(&section) {
+            return Err("O serviço não anunciou esta capacidade.".into());
+        }
+        let result = request(&self.client, &self.base, Method::GET, section.path(), Some(self.token.as_str()), None)?;
+        inventory::parse(section, &status.mode, result)
     }
     /// Consumes local session regardless of the remote reply.
     pub fn logout(self) -> Result<(), String> {

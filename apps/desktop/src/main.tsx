@@ -6,8 +6,20 @@ import './style.css';
 type Device = {
   host: string; port: number; name: string; mode: string; pairing_available: boolean;
 };
-type Screen = 'connection' | 'about';
-type Status = { mode:string; endpoint:string; dashboard:string|null; title:string|null; cpu_c:number|null; gpu_c:number|null; storage_bytes:number|null };
+type Section = 'library'|'files'|'dashboards'|'plugins'|'downloads';
+type Screen = 'connection' | 'about' | Section;
+type InventoryItem = {id:string|null; name:string; kind:string|null; size_bytes:number|null; sha256:string|null};
+type Inventory = {section:Section; source:string; truncated:boolean; items:InventoryItem[]};
+const sections: {id:Section; label:string; icon:string; desc:string}[] = [
+  {id:'library', label:'Biblioteca', icon:'▦',desc:'Jogos informados pelo proprietário'},
+  {id:'files',label:'Arquivos',icon:'▤',desc:'Metadados da pasta autorizada'},
+  {id:'dashboards',label:'Dashboards',icon:'▣',desc:'Inventário de dashboards informado'},
+  {id:'plugins',label:'Plugins',icon:'◇',desc:'Inventário de plugins informado'},
+  {id:'downloads',label:'Downloads',icon:'↓',desc:'Ofertas de arquivos para consulta'}
+];
+const byteLabel = (bytes:number|null) => bytes===null?'—':bytes<1024?bytes+' B':bytes<1048576?(bytes/1024).toFixed(1)+' KiB':(bytes/1048576).toFixed(1)+' MiB';
+const sourceLabel = (source:string) => ({owner_manifest:'Manifesto do proprietário',local_share:'Pasta autorizada do PC',local_offers:'Ofertas do PC',simulator:'Dados fictícios do simulador'}[source]??'Origem indisponível');
+type Status = { mode:string; endpoint:string; dashboard:string|null; title:string|null; cpu_c:number|null; gpu_c:number|null; storage_bytes:number|null; capabilities:Section[] };
 const value = (x: string|number|null) => x === null ? 'Não disponível' : String(x);
 const temperature = (x: number|null) => x === null ? 'Não disponível' : x + ' °C';
 function App() {
@@ -25,6 +37,21 @@ function App() {
   const [confirmed, setConfirmed] = useState(false);
   const [status, setStatus] = useState<Status|null>(null);
   const [operation, setOperation] = useState(false);
+  const [inventory, setInventory] = useState<Inventory|null>(null);
+  const [query, setQuery] = useState('');
+  const [sort, setSort] = useState<'asc'|'desc'>('asc');
+  const [inventoryBusy, setInventoryBusy] = useState(false);
+  const [inventoryError, setInventoryError] = useState('');
+  async function openInventory(section:Section) {
+    if (!status?.capabilities.includes(section) || operation || inventoryBusy) return;
+    setScreen(section); setInventory(null); setInventoryError(''); setQuery(''); setInventoryBusy(true);
+    try { setInventory(await invoke<Inventory>('read_inventory', {section})); }
+    catch(err) { setInventoryError(typeof err==='string'?err:'Falha na consulta do inventário.'); }
+    finally { setInventoryBusy(false); }
+  }
+  function goTo(screen:Screen) { setScreen(screen); setInventory(null); setInventoryError(''); }
+  const selectedSection=sections.find(s=>s.id===screen);
+  const filtered=inventory?.items.filter(x=>[x.name,x.id??'',x.kind??''].some(v=>v.toLocaleLowerCase('pt-BR').includes(query.toLocaleLowerCase('pt-BR').trim()))).sort((a,b)=>(sort==='asc'?1:-1)*a.name.localeCompare(b.name,'pt-BR'))??[];
   const locked = busy || validating || operation || status !== null;
   function resetIdentity() { setFingerprint(''); setCode(''); setConfirmed(false); setValidated(''); }
   async function pair(e: React.FormEvent<HTMLFormElement>) {
@@ -39,14 +66,14 @@ function App() {
   async function refresh() {
     setOperation(true); setError('');
     try { setStatus(await invoke<Status>('refresh_status')); }
-    catch (err) { setStatus(null); setError((typeof err === 'string' ? err : 'Falha de consulta.')+' Sessão local encerrada.'); }
+    catch (err) { setStatus(null); setInventory(null); setError((typeof err === 'string' ? err : 'Falha de consulta.')+' Sessão local encerrada.'); }
     finally { setOperation(false); }
   }
   async function disconnect() {
     setOperation(true); setError('');
     try { await invoke('disconnect_console'); }
     catch (err) { setError(typeof err === 'string' ? err : 'Não foi possível confirmar a revogação remota.'); }
-    finally { setStatus(null); resetIdentity(); setOperation(false); }
+    finally { setStatus(null); setInventory(null); resetIdentity(); setOperation(false); }
   }
 
   async function discover() {
@@ -76,10 +103,11 @@ function App() {
         <div className="brand"><span className="mark" aria-hidden="true">N</span><span>NEXUS<span className="accent">360</span><small>DESKTOP</small></span></div>
         <div className="nav-label">Dispositivo</div>
         <nav aria-label="Menu principal">
-          <button className={screen === 'connection' ? 'active' : ''} onClick={()=>setScreen('connection')} aria-current={screen==='connection'?'page':undefined}><span aria-hidden="true">◉</span> Conexão</button>
-          <button className={screen === 'about' ? 'active' : ''} onClick={()=>setScreen('about')} aria-current={screen==='about'?'page':undefined}><span aria-hidden="true">ⓘ</span> Sobre o projeto</button>
+          <button className={screen === 'connection' ? 'active' : ''} disabled={inventoryBusy||operation} onClick={()=>goTo('connection')} aria-current={screen==='connection'?'page':undefined}><span aria-hidden="true">◉</span> Conexão</button>
+          {sections.map(s=><button key={s.id} disabled={!status?.capabilities.includes(s.id)||operation||inventoryBusy} className={screen===s.id?'active':''} onClick={()=>void openInventory(s.id)} aria-current={screen===s.id?'page':undefined}><span aria-hidden="true">{s.icon}</span> {s.label}</button>)}
+          <button className={screen === 'about' ? 'active' : ''} disabled={inventoryBusy||operation} onClick={()=>goTo('about')} aria-current={screen==='about'?'page':undefined}><span aria-hidden="true">ⓘ</span> Sobre o projeto</button>
         </nav>
-        <div className="aside-bottom">Nexus360 · Rede local<br/>Desktop 0.1.1 experimental</div>
+        <div className="aside-bottom">Nexus360 · Rede local<br/>Desktop 0.1.2 experimental</div>
       </aside>
       <main>
         <header><span>Central do Xbox 360</span><span className={status ? "status online" : "status"}><i/> {status ? "Sessão de laboratório" : "Sem sessão"}</span></header>
@@ -97,6 +125,7 @@ function App() {
               <div><small>Armazenamento</small><strong>{status.storage_bytes===null?'Não disponível':(status.storage_bytes/1073741824).toFixed(1)+' GiB'}</strong></div>
             </div>
           </section>}
+          {status && <section className="panel"><h2>Recursos anunciados</h2><p>{status.capabilities.length ? 'Consultas disponíveis nesta sessão: selecione no menu.' : 'O serviço não anunciou inventários adicionais.'}</p><div className="caps">{sections.map(s=><span key={s.id} className={status.capabilities.includes(s.id)?'enabled':''}>{s.label}</span>)}</div></section>}
           <section className="panel">
             <div className="panel-head"><h2>Dispositivos encontrados</h2><span className="count">{devices.length}</span></div>
             <div aria-live="polite">
@@ -118,6 +147,23 @@ function App() {
             </form>
           </section>}
           {error && <div className="error" role="alert">{error}</div>}
+        </div> : selectedSection ? <div className="content">
+          <div className="heading"><div><h1>{selectedSection.label}</h1><p>{selectedSection.desc}</p></div><button className="primary" disabled={inventoryBusy||!status?.capabilities.includes(selectedSection.id)} onClick={()=>void openInventory(selectedSection.id)}>{inventoryBusy?'Consultando…':'Atualizar'}</button></div>
+          <div className="notice"><strong>Somente leitura · hardware não homologado</strong><p>Consultas autenticadas, sem execução de jogos, instalação, alteração, abertura ou transferência de arquivos.</p></div>
+          {inventoryError && <div className="error" role="alert">{inventoryError}</div>}
+          {inventoryBusy && <section className="panel" role="status">Consultando serviço autenticado…</section>}
+          {inventory && <section className="panel">
+            <div className="panel-head"><h2>{sourceLabel(inventory.source)}</h2><span className="count">{inventory.items.length}</span></div>
+            {inventory.truncated && <p className="warning">A listagem está limitada pelo serviço.</p>}
+            <div className="filters"><label>Pesquisar<input value={query} maxLength={128} placeholder="Nome ou ID" onChange={e=>setQuery(e.target.value)}/></label><label>Ordenar<select value={sort} onChange={e=>setSort(e.target.value==='desc'?'desc':'asc')}><option value="asc">Nome A–Z</option><option value="desc">Nome Z–A</option></select></label></div>
+            <div className="inventory-list" aria-live="polite">
+            {filtered.length===0?<div className="empty">{inventory.items.length===0?'Nenhum item informado pelo serviço.':'Nenhum resultado para a pesquisa.'}</div>:filtered.map(item=><div className="inventory-row" key={item.id??item.name}>
+              <div className="device-mark" aria-hidden="true">{item.kind==='directory'?'▣':selectedSection.icon}</div>
+              <div className="device-text"><strong>{item.name}</strong><small>{item.id ? 'ID '+item.id : item.kind==='directory'?'Pasta':'Arquivo'}{item.sha256?' · SHA-256 informado':''}</small>{item.sha256 && <code className="hash">{item.sha256}</code>}</div>
+              {item.size_bytes!==null&&<span className="size">{byteLabel(item.size_bytes)}</span>}
+            </div>)}
+            </div>
+          </section>}
         </div> : <div className="content">
           <h1>Sobre o Nexus360</h1><p>Companion independente para Xbox 360 modificado.</p>
           <section className="panel about"><h2>Componentes</h2><dl><dt>Desktop</dt><dd>Rust · Tauri · React · descoberta LAN</dd><dt>Mobile</dt><dd>Flutter · Android e iOS como alvos</dd><dt>NexusConnect.xex</dt><dd>C/C++ · plugin residente ainda não validado</dd></dl><h2>Privacidade</h2><p>Sem conta, servidor remoto ou telemetria nesta prévia. Código temporário e sessão não são persistidos; o cliente não oferece controle remoto nesta etapa.</p></section>

@@ -13,7 +13,11 @@ g++ -std=c++03 -Wall -Wextra -Werror "$root/core/native_host/server.cpp" -o "$tm
 openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj '/CN=Nexus360 Rust smoke' -keyout "$tmp/key.pem" -out "$tmp/cert.pem" >/dev/null 2>&1
 port="$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1]); s.close()')"
 udp_port="$(python3 -c 'import socket; s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM); s.bind(("127.0.0.1",0)); print(s.getsockname()[1]); s.close()')"
-"$tmp/nexus-tls" 127.0.0.1 "$port" "$tmp/cert.pem" "$tmp/key.pem" "$udp_port" > "$tmp/ready" &
+printf 'NEXUS-CATALOG-1\ngame\tABCDEF01\tJogo de teste\ndashboard\tlocal-dash\tPainel local\nplugin\tlocal-plugin\tExtensao local\n' > "$tmp/catalog.tsv"
+mkdir "$tmp/share"
+printf 'abc' > "$tmp/share/test.txt"
+printf 'abc' > "$tmp/offer.bin"
+"$tmp/nexus-tls" 127.0.0.1 "$port" "$tmp/cert.pem" "$tmp/key.pem" "$udp_port" "$tmp/catalog.tsv" --share "$tmp/share" --offer "$tmp/offer.bin" > "$tmp/ready" &
 pid=$!
 for _ in $(seq 1 50); do
   if grep -q '^Mode: cpp-host' "$tmp/ready"; then break; fi
