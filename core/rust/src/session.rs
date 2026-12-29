@@ -12,6 +12,7 @@ use sha2::{Digest, Sha256};
 use std::{io::Read, net::IpAddr, sync::Arc, time::{Duration, Instant}};
 use zeroize::Zeroizing;
 use crate::inventory::{self, Inventory, Section};
+use crate::store_discovery::{self, DiscoveryPage, DiscoveryQuery};
 use crate::transfer::{self, OfferSelection, Progress, Receipt};
 use std::{path::Path, sync::atomic::AtomicBool};
 
@@ -106,6 +107,7 @@ pub struct StatusSummary {
     pub storage_bytes: Option<u64>,
     pub endpoint: String,
     pub capabilities: Vec<Section>,
+    pub store_discovery: bool,
 }
 
 pub struct Session {
@@ -152,6 +154,7 @@ impl Session {
             gpu_c: reply.gpu_c.filter(|v| (0.0..=150.0).contains(v)),
             storage_bytes: reply.storage_bytes,
             endpoint: self.endpoint.clone(),
+            store_discovery: reply.capabilities.iter().any(|c| c == "store_discovery"),
             capabilities: Section::ALL.into_iter().filter(|s| reply.capabilities.iter().any(|c| c == s.capability())).collect(),
         })
     }
@@ -164,6 +167,16 @@ impl Session {
         }
         let result = request(&self.client, &self.base, Method::GET, section.path(), Some(self.token.as_str()), None)?;
         inventory::parse(section, &status.mode, result)
+    }
+    /// Read metadata only. Each request rechecks the authenticated capability.
+    pub fn store_discovery(&self, query: &DiscoveryQuery) -> Result<DiscoveryPage, String> {
+        let parameters = query.parameters()?;
+        if !self.status()?.store_discovery {
+            return Err("O serviço não anunciou a loja de descoberta.".into());
+        }
+        let result = request_with_query(&self.client, &self.base, Method::GET,
+            "/v1/store/discovery", Some(self.token.as_str()), None, &parameters)?;
+        store_discovery::parse(result, query)
     }
     /// Download only an exact, freshly advertised local offer after explicit selection.
     pub fn download_offer(&self, offer: &OfferSelection, folder: &Path, cancel: &AtomicBool,
@@ -189,7 +202,12 @@ impl Session {
     }
 }
 fn request(client: &Client, base: &str, method: Method, path: &str, token: Option<&str>, data: Option<Value>) -> Result<Value, String> {
+    request_with_query(client, base, method, path, token, data, &[])
+}
+fn request_with_query(client: &Client, base: &str, method: Method, path: &str, token: Option<&str>,
+    data: Option<Value>, query: &[(&str, String)]) -> Result<Value, String> {
     let mut req = client.request(method, format!("{base}{path}"));
+    if !query.is_empty() { req = req.query(query); }
     if let Some(token) = token { req = req.bearer_auth(token); }
     if let Some(data) = data { req = req.json(&data); }
     let response = req.send().map_err(|_| "Falha de conexão TLS ou impressão digital divergente. Confira a identidade local.".to_string())?;

@@ -1,5 +1,5 @@
 // Only invoked by the simulator test harness; no real credentials or console.
-use nexus_core::{session::Session, inventory::Section, transfer::OfferSelection};
+use nexus_core::{session::Session, inventory::Section, store_discovery::DiscoveryQuery, transfer::OfferSelection};
 use sha2::{Digest,Sha256};
 use std::sync::atomic::{AtomicBool,Ordering};
 fn main() {
@@ -56,6 +56,21 @@ fn main() {
             assert_eq!(list.source, "simulator");
             assert_eq!(list.items[0].id.as_deref(), Some("demo"));
         }
+    }
+    let discovery = DiscoveryQuery { offset:0, query:"A & B?".into(), kind:Some("port".into()), provider:Some("smoke".into()) };
+    if expected == "simulator" && denied.is_empty() {
+        assert!(status.store_discovery);
+        let first = session.store_discovery(&discovery).expect("first discovery page");
+        assert_eq!(first.total,51);
+        assert_eq!(first.items.len(),50);
+        assert_eq!(first.next_offset,Some(50));
+        assert!(first.items.iter().all(|item| !item.installable && item.state=="requires_assets"));
+        let last = session.store_discovery(&DiscoveryQuery { offset:50,..discovery }).expect("last discovery page");
+        assert_eq!(last.items.len(),1);
+        assert_eq!(last.next_offset,None);
+    } else {
+        assert!(!status.store_discovery);
+        assert!(session.store_discovery(&discovery).is_err());
     }
     session.logout().expect("logout");
     println!("Rust lab: wrong pin rejected; pinned pairing/status/inventory/logout passed");

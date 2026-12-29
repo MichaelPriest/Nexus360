@@ -7,7 +7,13 @@ type Device = {
   host: string; port: number; name: string; mode: string; pairing_available: boolean;
 };
 type Section = 'library'|'files'|'dashboards'|'plugins'|'downloads';
-type Screen = 'connection' | 'about' | Section;
+type Screen = 'connection' | 'about' | 'store' | Section;
+type StoreFilters = {query:string; kind:string; provider:string};
+type StoreItem = {provider_id:string;item_id:string;title:string;kind:string;state:string;installable:false};
+type StorePage = {items:StoreItem[];total:number;offset:number;next_offset:number|null};
+const emptyFilters:StoreFilters={query:'',kind:'',provider:''};
+const storeKinds:Record<string,string>={xbox360:'Xbox 360',xbox:'Xbox original',xbla:'Arcade',xblig:'Indie',dlc:'DLC',tu:'Atualizações',homebrew:'Homebrew',emulator:'Emuladores',plugin:'Plugins',port:'Ports'};
+const storeStates:Record<string,string>={unverified:'Aguardando verificação',requires_pc:'Requer computador',requires_assets:'Requer arquivos originais',no_release:'Sem versão disponível'};
 type InventoryItem = {id:string|null; name:string; kind:string|null; size_bytes:number|null; sha256:string|null};
 type Inventory = {section:Section; source:string; truncated:boolean; items:InventoryItem[]};
 type TransferProgress={received:number;total:number};
@@ -21,7 +27,7 @@ const sections: {id:Section; label:string; icon:string; desc:string}[] = [
 ];
 const byteLabel = (bytes:number|null) => bytes===null?'—':bytes<1024?bytes+' B':bytes<1048576?(bytes/1024).toFixed(1)+' KiB':(bytes/1048576).toFixed(1)+' MiB';
 const sourceLabel = (source:string) => ({owner_manifest:'Manifesto do proprietário',local_share:'Pasta autorizada do PC',local_offers:'Ofertas do PC',simulator:'Dados fictícios do simulador'}[source]??'Origem indisponível');
-type Status = { mode:string; endpoint:string; dashboard:string|null; title:string|null; cpu_c:number|null; gpu_c:number|null; storage_bytes:number|null; capabilities:Section[] };
+type Status = { mode:string; endpoint:string; dashboard:string|null; title:string|null; cpu_c:number|null; gpu_c:number|null; storage_bytes:number|null; capabilities:Section[];store_discovery:boolean };
 const value = (x: string|number|null) => x === null ? 'Não disponível' : String(x);
 const temperature = (x: number|null) => x === null ? 'Não disponível' : x + ' °C';
 function App() {
@@ -44,6 +50,24 @@ function App() {
   const [sort, setSort] = useState<'asc'|'desc'>('asc');
   const [inventoryBusy, setInventoryBusy] = useState(false);
   const [inventoryError, setInventoryError] = useState('');
+  const [storePage,setStorePage]=useState<StorePage|null>(null);
+  const [storeFilters,setStoreFilters]=useState<StoreFilters>(emptyFilters);
+  const [appliedFilters,setAppliedFilters]=useState<StoreFilters>(emptyFilters);
+  async function loadStore(offset:number, filters:StoreFilters) {
+    if(!status?.store_discovery || operation || inventoryBusy || transfer!==null)return;
+    setScreen('store');setOffer(null);setInventory(null);setInventoryError('');setStorePage(null);setInventoryBusy(true);
+    setAppliedFilters(filters);
+    try{
+      const page=await invoke<StorePage>('read_store_discovery',{query:{
+        offset,query:filters.query.trim(),kind:filters.kind||null,provider:filters.provider.trim()||null,
+      }});
+      setStorePage(page);
+    }catch(err){setInventoryError(typeof err==='string'?err:'Falha ao consultar a loja.');}
+    finally{setInventoryBusy(false);}
+  }
+  function openStore(){
+    setStoreFilters(emptyFilters);void loadStore(0,emptyFilters);
+  }
   const [offer, setOffer] = useState<InventoryItem|null>(null);
   const [transfer, setTransfer] = useState<TransferProgress|null>(null);
   const [cancelling,setCancelling]=useState(false);
@@ -69,12 +93,12 @@ function App() {
   }
   async function openInventory(section:Section) {
     if (!status?.capabilities.includes(section) || operation || inventoryBusy || transfer!==null) return;
-    setScreen(section);setOffer(null); setInventory(null); setInventoryError(''); setQuery(''); setInventoryBusy(true);
+    setScreen(section);setStorePage(null);setOffer(null); setInventory(null); setInventoryError(''); setQuery(''); setInventoryBusy(true);
     try { setInventory(await invoke<Inventory>('read_inventory', {section})); }
     catch(err) { setInventoryError(typeof err==='string'?err:'Falha na consulta do inventário.'); }
     finally { setInventoryBusy(false); }
   }
-  function goTo(screen:Screen) { setOffer(null);setScreen(screen); setInventory(null); setInventoryError(''); }
+  function goTo(screen:Screen) { setStorePage(null);setOffer(null);setScreen(screen); setInventory(null); setInventoryError(''); }
   const selectedSection=sections.find(s=>s.id===screen);
   const filtered=inventory?.items.filter(x=>[x.name,x.id??'',x.kind??''].some(v=>v.toLocaleLowerCase('pt-BR').includes(query.toLocaleLowerCase('pt-BR').trim()))).sort((a,b)=>(sort==='asc'?1:-1)*a.name.localeCompare(b.name,'pt-BR'))??[];
   const locked = busy || validating || operation || status !== null;
@@ -91,14 +115,14 @@ function App() {
   async function refresh() {
     setOperation(true); setError('');
     try { setStatus(await invoke<Status>('refresh_status')); }
-    catch (err) { setStatus(null); setInventory(null); setError((typeof err === 'string' ? err : 'Falha de consulta.')+' Sessão local encerrada.'); }
+    catch (err) { setStatus(null); setInventory(null); setStorePage(null); setError((typeof err === 'string' ? err : 'Falha de consulta.')+' Sessão local encerrada.'); }
     finally { setOperation(false); }
   }
   async function disconnect() {
     setOperation(true); setError('');
     try { await invoke('disconnect_console'); }
     catch (err) { setError(typeof err === 'string' ? err : 'Não foi possível confirmar a revogação remota.'); }
-    finally { setStatus(null); setInventory(null); resetIdentity(); setOperation(false); }
+    finally { setStatus(null); setInventory(null); setStorePage(null); resetIdentity(); setOperation(false); }
   }
 
   async function discover() {
@@ -130,6 +154,8 @@ function App() {
         <nav aria-label="Menu principal">
           <button className={screen === 'connection' ? 'active' : ''} disabled={inventoryBusy||operation||transfer!==null} onClick={()=>goTo('connection')} aria-current={screen==='connection'?'page':undefined}><span aria-hidden="true">◉</span> Conexão</button>
           {sections.map(s=><button key={s.id} disabled={!status?.capabilities.includes(s.id)||operation||inventoryBusy||transfer!==null} className={screen===s.id?'active':''} onClick={()=>void openInventory(s.id)} aria-current={screen===s.id?'page':undefined}><span aria-hidden="true">{s.icon}</span> {s.label}</button>)}
+          <button className={screen==='store'?'active':''} disabled={!status?.store_discovery||operation||inventoryBusy||transfer!==null}
+            onClick={openStore} aria-current={screen==='store'?'page':undefined}><span aria-hidden="true">▧</span> Nexus Store</button>
           <button className={screen === 'about' ? 'active' : ''} disabled={inventoryBusy||operation||transfer!==null} onClick={()=>goTo('about')} aria-current={screen==='about'?'page':undefined}><span aria-hidden="true">ⓘ</span> Sobre o projeto</button>
         </nav>
         <div className="aside-bottom">Nexus360 · Rede local<br/>Desktop 0.1.3 experimental</div>
@@ -150,7 +176,7 @@ function App() {
               <div><small>Armazenamento</small><strong>{status.storage_bytes===null?'Não disponível':(status.storage_bytes/1073741824).toFixed(1)+' GiB'}</strong></div>
             </div>
           </section>}
-          {status && <section className="panel"><h2>Recursos anunciados</h2><p>{status.capabilities.length ? 'Consultas disponíveis nesta sessão: selecione no menu.' : 'O serviço não anunciou inventários adicionais.'}</p><div className="caps">{sections.map(s=><span key={s.id} className={status.capabilities.includes(s.id)?'enabled':''}>{s.label}</span>)}</div></section>}
+          {status && <section className="panel"><h2>Recursos anunciados</h2><p>{(status.capabilities.length||status.store_discovery) ? 'Consultas disponíveis nesta sessão: selecione no menu.' : 'O serviço não anunciou inventários adicionais.'}</p><div className="caps">{sections.map(s=><span key={s.id} className={status.capabilities.includes(s.id)?'enabled':''}>{s.label}</span>)}<span className={status.store_discovery?'enabled':''}>Nexus Store</span></div></section>}
           <section className="panel">
             <div className="panel-head"><h2>Dispositivos encontrados</h2><span className="count">{devices.length}</span></div>
             <div aria-live="polite">
@@ -172,6 +198,39 @@ function App() {
             </form>
           </section>}
           {error && <div className="error" role="alert">{error}</div>}
+        </div> : screen==='store' ? <div className="content">
+          <div className="heading"><div><h1>Nexus Store</h1><p>Catálogos de descoberta do serviço local.</p></div><button disabled={inventoryBusy||!status?.store_discovery} onClick={()=>void loadStore(storePage?.offset??0,appliedFilters)}>Atualizar</button></div>
+          <div className="notice"><strong>Consulta de metadados</strong><p>Ports e homebrew de provedores externos. Os registros não são ofertas de download e sua compatibilidade não foi homologada.</p></div>
+          <section className="panel">
+            <form className="store-filters" onSubmit={e=>{e.preventDefault();void loadStore(0,storeFilters);}}>
+              <label>Buscar título<input value={storeFilters.query} maxLength={200} disabled={inventoryBusy}
+                onChange={e=>setStoreFilters(old=>({...old,query:e.target.value}))}/></label>
+              <label>Categoria<select value={storeFilters.kind} disabled={inventoryBusy}
+                onChange={e=>setStoreFilters(old=>({...old,kind:e.target.value}))}>
+                <option value="">Todas</option>{Object.entries(storeKinds).map(([key,label])=><option key={key} value={key}>{label}</option>)}
+              </select></label>
+              <label>Provedor (ID)<input value={storeFilters.provider} maxLength={64} placeholder="Ex.: omni360" disabled={inventoryBusy}
+                onChange={e=>setStoreFilters(old=>({...old,provider:e.target.value}))}/></label>
+              <button className="primary" disabled={inventoryBusy||!status?.store_discovery}>Buscar</button>
+            </form>
+          </section>
+          {inventoryError&&<div className="error" role="alert">{inventoryError}</div>}
+          {inventoryBusy&&<section className="panel" role="status">Consultando serviço autenticado…</section>}
+          {storePage&&<section className="panel">
+            <div className="panel-head"><h2>Resultados</h2><span className="count">{storePage.total}</span></div>
+            <p>{storePage.items.length ? `${storePage.offset+1}–${storePage.offset+storePage.items.length} de ${storePage.total}` : 'Nenhum resultado.'}</p>
+            <div className="inventory-list" aria-live="polite">
+              {storePage.items.map(item=><div className="inventory-row" key={item.provider_id+'/'+item.item_id}>
+                <div className="device-mark" aria-hidden="true">{item.kind==='port'?'◇':'▣'}</div>
+                <div className="device-text"><strong>{item.title}</strong><small>{storeKinds[item.kind]??item.kind} · {item.provider_id}</small></div>
+                <span className="store-state">{storeStates[item.state]??item.state}</span>
+              </div>)}
+            </div>
+            {storePage.total>50&&<div className="actions store-pagination">
+              <button disabled={inventoryBusy||storePage.offset===0} onClick={()=>void loadStore(storePage.offset-50,appliedFilters)}>Anterior</button>
+              <button disabled={inventoryBusy||storePage.next_offset===null} onClick={()=>void loadStore(storePage.next_offset!,appliedFilters)}>Próxima</button>
+            </div>}
+          </section>}
         </div> : selectedSection ? <div className="content">
           <div className="heading"><div><h1>{selectedSection.label}</h1><p>{selectedSection.desc}</p></div><button className="primary" disabled={inventoryBusy||transfer!==null||!status?.capabilities.includes(selectedSection.id)} onClick={()=>void openInventory(selectedSection.id)}>{inventoryBusy?'Consultando…':'Atualizar'}</button></div>
           <div className="notice"><strong>Somente leitura · hardware não homologado</strong><p>{selectedSection.id==="downloads"?"Ofertas autorizadas do laboratório; download para pasta privada com verificação SHA-256. Não instala ou executa arquivos.":"Consultas autenticadas, sem execução de jogos, instalação, alteração ou abertura dos arquivos listados."}</p></div>

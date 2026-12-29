@@ -189,4 +189,5 @@ O simulador Python pode ler o `featured.json` real do Omni360 como metadados
 de descoberta, com filtros, paginação e indicação de dependência de arquivos
 originais. A rota autenticada é separada dos pacotes autorizados da fila de
 downloads. [Configuração e limites](docs/store-discovery.md). Tela de consulta
-Flutter em validação CI; integração Rust e testes no Xbox 360 pendentes.
+Flutter com CI aprovado; tela Rust/Windows implementada, validação CI pendente.
+Testes no Xbox 360 permanecem pendentes.

@@ -53,6 +53,13 @@ continua aceitando exclusivamente registros do catálogo validado de pacotes
 
 O cliente Flutter inclui a Loja (menu Mais e atalho da visão geral em sessão
 com a capacidade anunciada), com busca, filtros, paginação e estados de
-descoberta somente leitura. A análise, os testes Flutter e a geração do APK
-dependem do CI; a interface Rust/Windows ainda não consome essa rota. Execução
-no Xbox, Guide e transferências residentes dependem de validação em hardware.
+descoberta somente leitura. O [CI Flutter](https://github.com/MichaelPriest/Nexus360/actions/runs/52561723741) foi aprovado.
+
+O cliente Rust/Windows também possui uma página Nexus Store com pesquisa por
+título, categoria, ID do provedor e paginação de 50 itens. A consulta passa
+por um comando IPC específico que revalida a capacidade autenticada antes
+de acessar a rota fixa. A resposta tipada rejeita itens instaláveis,
+duplicidades, filtros incorretos e paginação inconsistente; não retorna URLs
+ou caminhos externos. Os testes Rust e o build Windows dependem do CI.
+Execução no Xbox, Guide e transferências residentes dependem de validação
+em hardware.

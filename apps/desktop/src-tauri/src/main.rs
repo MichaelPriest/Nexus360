@@ -1,6 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use nexus_core::{DetectedConsole, session::{Session, StatusSummary}, inventory::{Inventory, Section}, transfer::{OfferSelection, Progress, Receipt}};
+use nexus_core::{DetectedConsole, session::{Session, StatusSummary}, inventory::{Inventory, Section}, store_discovery::{DiscoveryPage, DiscoveryQuery}, transfer::{OfferSelection, Progress, Receipt}};
 use tauri::{Manager, ipc::Channel};
 use std::sync::{Arc, Mutex};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -81,6 +81,15 @@ async fn read_inventory(state: tauri::State<'_, SessionState>, section: Section)
     }).await.map_err(|_| "Falha na consulta do inventário.".to_string())?
 }
 
+#[tauri::command]
+async fn read_store_discovery(state: tauri::State<'_, SessionState>, query: DiscoveryQuery) -> Result<DiscoveryPage, String> {
+    let state = Arc::clone(&state.0);
+    tauri::async_runtime::spawn_blocking(move || {
+        let slot = state.try_lock().map_err(|_| "Outra operação está em andamento.")?;
+        slot.as_ref().ok_or("Nenhuma sessão ativa.")?.store_discovery(&query)
+    }).await.map_err(|_| "Falha na consulta da loja.".to_string())?
+}
+
 #[derive(Default)]
 struct TransferGate(Arc<Mutex<Option<Arc<AtomicBool>>>>);
 struct TransferReset(Arc<Mutex<Option<Arc<AtomicBool>>>>);
@@ -122,7 +131,7 @@ fn main() {
         .manage(DiscoveryGate::default())
         .manage(SessionState::default())
         .manage(TransferGate::default())
-        .invoke_handler(tauri::generate_handler![discover_consoles, validate_endpoint, pair_console, refresh_status, disconnect_console, read_inventory, download_offer, cancel_transfer])
+        .invoke_handler(tauri::generate_handler![discover_consoles, validate_endpoint, pair_console, refresh_status, disconnect_console, read_inventory, read_store_discovery, download_offer, cancel_transfer])
         .run(tauri::generate_context!())
         .expect("Nexus360 desktop startup failed");
 }

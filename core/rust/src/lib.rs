@@ -183,3 +183,5 @@ pub mod session;
 pub mod inventory;
 
 pub mod transfer;
+
+pub mod store_discovery;
