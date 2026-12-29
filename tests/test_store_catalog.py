@@ -13,6 +13,10 @@ class StoreCatalogTest(unittest.TestCase):
     def test_valid(self):
         self.assertEqual(self.load()[0]["sha256"], "a"*64)
 
+    def test_port(self):
+        self.item['kind'] = 'port'
+        self.assertEqual(self.load()[0]['kind'], 'port')
+
     def test_duplicate(self):
         self.doc["items"].append(self.item.copy())
         with self.assertRaises(ValueError):
