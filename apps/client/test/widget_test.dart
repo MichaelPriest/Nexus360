@@ -5,6 +5,13 @@ import 'package:nexus360/main.dart';
 import 'package:nexus360/client.dart';
 
 void main() {
+  test('inventory search by name or ID', () {
+    final item = {'name':'Jogo próprio','id':'ABC12345'};
+    expect(inventoryMatches(item,'  jogo '),isTrue);
+    expect(inventoryMatches(item,'abc12345'),isTrue);
+    expect(inventoryMatches(item,'outro'),isFalse);
+    expect(inventoryMatches('Dashboard local','LOCAL'),isTrue);
+  });
   test('status uses real units and marks missing data', () {
     expect(statusLabel('storage_bytes'), 'Armazenamento total');
     expect(statusValue('storage_bytes',1073741824), '1.0 GiB');

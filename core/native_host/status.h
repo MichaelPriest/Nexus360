@@ -18,7 +18,7 @@ inline bool diskBytes(uint64_t blockSize,uint64_t blocks,uint64_t freeBlocks,uin
     total=blocks*blockSize;available=freeBlocks*blockSize;
     return true;
 }
-inline std::string render(const Snapshot& s){
+inline std::string render(const Snapshot& s,bool catalog=false){
     // Mode is selected locally by the platform adapter, never taken from network input.
     const char* mode=s.mode=="xsdk-lab"?"xsdk-lab":"cpp-host";
     std::ostringstream out;
@@ -30,7 +30,9 @@ inline std::string render(const Snapshot& s){
         out<<",\"language_id\":";if(s.languageKnown)out<<s.language;else out<<"null";
         out<<",\"network_link\":";if(s.linkKnown)out<<(s.linkActive?"true":"false");else out<<"null";
     }
-    out<<",\"capabilities\":[\"status\",\"logout\"],\"hardware_verified\":false}";
+    out<<",\"capabilities\":[\"status\",\"logout\"";
+    if(catalog)out<<",\"library\",\"dashboards\",\"plugins\"";
+    out<<"],\"hardware_verified\":false}";
     return out.str();
 }
 }

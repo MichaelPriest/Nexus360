@@ -2,6 +2,7 @@
 #define NEXUS_RPC_H
 #include "http.h"
 #include "status.h"
+#include "catalog.h"
 #include "../../xbox360/plugin/service.h"
 namespace nexus_rpc {
 struct Reply {
@@ -17,7 +18,7 @@ inline std::string wire(const Reply& r){
 // Only pass verifiedTls=true after successful TLS server handshake.
 // A transport must ensure buffer/time bounds before decoding.
 inline Reply handle(nexus::Sessions& sessions,bool verifiedTls,nexus::Seconds now,
-                   const nexus_http::Request& req,const nexus_status::Snapshot& snap){
+                   const nexus_http::Request& req,const nexus_status::Snapshot& snap,const nexus_catalog::Catalog* catalog=0){
     using namespace nexus;
     if(!verifiedTls)return Reply(401,"{\"error\":\"unauthorized\"}");
     const Route r=route(req.method.c_str(),req.path.c_str());
@@ -31,7 +32,12 @@ inline Reply handle(nexus::Sessions& sessions,bool verifiedTls,nexus::Seconds no
     }
     if(!sessions.authorize(true,now,req.token.c_str(),req.token.size(),ReadOnly))return Reply(401,"{\"error\":\"unauthorized\"}");
     if(r==UnknownRoute)return Reply(404,"{\"error\":\"not_found\"}");
-    if(r==StatusRoute)return Reply(200,nexus_status::render(snap));
+    if(r==StatusRoute)return Reply(200,nexus_status::render(snap,catalog&&catalog->available()));
+    if(catalog&&catalog->available()){
+        if(r==LibraryRoute)return Reply(200,catalog->render(nexus_catalog::Game));
+        if(r==DashboardsRoute)return Reply(200,catalog->render(nexus_catalog::Dashboard));
+        if(r==PluginsRoute)return Reply(200,catalog->render(nexus_catalog::Plugin));
+    }
     if(r==LogoutRoute){
         if(!nexus_http::emptyObject(req.body))return Reply(400,"{\"error\":\"invalid_request\"}");
         sessions.revoke(true,req.token.c_str(),req.token.size());

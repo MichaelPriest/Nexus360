@@ -33,3 +33,6 @@ Metas de investigação: memória < 4 MiB e CPU ociosa < 1%, medir em hardware (
 | RGH/JTAG | alvo, não testado |
 
 Testar boot/reboot, troca de dashboard, jogo, retorno à dash, coexistência de plugins, uso de CPU/RAM e rede, autenticação inválida, perda de rede, reconexão, falhas do HDD, vários dispositivos, revogação, recuperação e rollback. Não liberar XEX até validar hardware. App Flutter Android primeiro; iOS e desktop depois. Navegador exigirá gateway seguro por falta de sockets UDP no browser. Custo operacional LAN sem servidor obrigatório; distribuição iOS e runners privados podem ter custos externos.
+
+### 0.1.4
+Inventário de jogos, dashboards e plugins por manifesto do proprietário: integrado e testado no host; adaptação XSDK não compilada. Busca local no Flutter; CI pendente. Descoberta real do disco permanece pendente.

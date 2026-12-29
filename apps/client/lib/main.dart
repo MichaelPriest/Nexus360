@@ -34,6 +34,7 @@ class _NexusHomeState extends State<NexusHome> {
   Set<String> capabilities = {};
   String mode = '';
   int index=0;
+  String itemFilter='';
   bool busy=false;
   String message='Nenhum console pareado';
   Future<void> run(Future<void> Function() action) async {
@@ -54,7 +55,7 @@ class _NexusHomeState extends State<NexusHome> {
   });
   Future<void> navigate(int i) => run(() async {
     if(client!=null && !capabilities.contains(sectionCaps[i])) {message='Recurso não disponível nesta conexão';return;}
-    index=i; data=null;
+    index=i; data=null; itemFilter='';
     if(client!=null && paths[i].isNotEmpty) data=await client!.request('GET',paths[i]);
     if(i==0 && data!=null) {capabilities=capabilitiesOf(data!);mode=data!['mode']?.toString()??mode;}
     message=client==null?'Pareie um dispositivo primeiro':'Sessão local • $mode';
@@ -95,12 +96,26 @@ class _NexusHomeState extends State<NexusHome> {
     final value=data;
     if(value==null) return const Center(child:Text('Selecione ou atualize a seção.'));
     final items=value['items'];
-    if(items is List) return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+    if(items is List) {
+      final manifest=value['source']=='owner_manifest';
+      final filtered=items.where((item)=>inventoryMatches(item,itemFilter)).toList();
+      return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
       Text(names[index],style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold)),
       const SizedBox(height:12),
-      if(items.isEmpty) const Text('Nenhum item disponível no simulador.'),
-      for(final item in items) Card(child:ListTile(leading:Icon(icons[index]),title:Text(item is Map ? (item['name']??item.toString()).toString():item.toString())))
+      if(manifest) const Card(child:ListTile(
+        leading:Icon(Icons.info_outline),
+        title:Text('Inventário informado pelo proprietário'),
+        subtitle:Text('Somente consulta. Instalação e presença no Xbox ainda não verificadas.'))),
+      TextField(key:ValueKey(index), onChanged:(v)=>setState(()=>itemFilter=v),
+        decoration:const InputDecoration(prefixIcon:Icon(Icons.search),hintText:'Buscar por nome ou ID',border:OutlineInputBorder())),
+      const SizedBox(height:12),
+      Text('${filtered.length} de ${items.length} itens'),
+      if(filtered.isEmpty) const Text('Nenhum item encontrado.'),
+      for(final item in filtered) Card(child:ListTile(leading:Icon(icons[index]),
+        title:Text(item is Map ? (item['name']??item.toString()).toString():item.toString()),
+        subtitle:item is Map && item['id']!=null?Text('ID: ${item['id']}'):null))
     ]);
+    }
     return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
       const Text('Visão geral',style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),
       const SizedBox(height:12),

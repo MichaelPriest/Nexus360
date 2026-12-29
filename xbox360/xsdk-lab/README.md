@@ -16,3 +16,5 @@ Start only on a trusted isolated LAN, not the Internet. The Android client disco
 
 ### Security constraints
 Mbed TLS 3.6.7 port supports TLS 1.2; CSPRNG seeding uses platform entropy AND fresh PC secret seed. The XSDK port documents deterministic kernel entropy in Xenia; never use emulator-generated credentials, do not reuse a bundle and do not treat emulator runs as a cryptographic or hardware validation. Certificate/log key files are sensitive. No secret is printed by the title. No resident hooks or SDK bypass flags. Verify entropy integration, certificate loading, clock, status values and shutdown on the real hardware before further releases.
+
+Opcional: [manifesto de inventário](../../docs/catalog.md) no diretório do laboratório, sem varredura nem alteração de arquivos. Adaptação ainda não testada em hardware.

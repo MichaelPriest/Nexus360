@@ -34,3 +34,6 @@ Uma conexão por vez, deadline total de 5 s, cabeçalhos até 8 KiB, corpo até 
 
 ## Candidato XSDK lab 0.1.3
 Modo xsdk-lab com endpoint status/logout, hardware_verified=false. Adaptador consulta link, idioma, presença de controles e capacidade do HDD via API XSDK; valores ausentes ficam null. Somente após sessão autenticada o adaptador será consultado. Candidato Mbed TLS 1.2, não compilado ainda: identidade privada criada no PC e bootstrap de uso único consumido antes de abrir sockets. Nenhum dado pessoal do console enviado. O módulo é título foreground de teste, não NexusConnect residente; sem driver de controle, perfis, downloads ou edição de arquivos.
+
+### Inventário 0.1.4
+Quando um manifesto local válido é configurado, o status anuncia library, dashboards e plugins. GET autenticado retorna somente metadados com source=owner_manifest e hardware_verified=false. Sem manifesto, 501. Ver [catálogo](catalog.md).

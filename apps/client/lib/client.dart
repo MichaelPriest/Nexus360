@@ -125,3 +125,10 @@ Set<String> capabilitiesOf(Map<String, dynamic> status) {
   }
   return {'status','logout'};
 }
+
+/// Local inventory search, never forwards user text to a console path.
+bool inventoryMatches(dynamic item, String query) {
+  final name = item is Map ? (item['name'] ?? '').toString() : item.toString();
+  final id = item is Map ? (item['id'] ?? '').toString() : '';
+  return '$name $id'.toLowerCase().contains(query.toLowerCase().trim());
+}

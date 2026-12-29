@@ -28,6 +28,17 @@ Future<void> main() async {
         caps.contains('input') || !caps.contains('status')) {
       throw StateError('Invalid capability response');
     }
+    for (final section in ['library','dashboards','plugins']) {
+      if (!caps.contains(section)) throw StateError('Inventory capability missing');
+      final result = await client.request('GET','/v1/$section');
+      final items = result['items'];
+      if (result['source'] != 'owner_manifest' || result['hardware_verified'] != false ||
+          items is! List || items.length != 1 ||
+          !inventoryMatches(items.first,'local') && section != 'library' ||
+          section == 'library' && !inventoryMatches(items.first,'ABCDEF01')) {
+        throw StateError('Invalid inventory: $section');
+      }
+    }
     var disabled = false;
     try {
       await client.request('POST', '/v1/input', {'button':'a'});

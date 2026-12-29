@@ -56,7 +56,7 @@ static bool writeAll(SSL* ssl,int fd,unsigned long deadline,const std::string& d
     }
     return offset==data.size();
 }
-static void serve(SSL_CTX* context,int fd,nexus::Sessions& sessions){
+static void serve(SSL_CTX* context,int fd,nexus::Sessions& sessions,const nexus_catalog::Catalog& catalog){
     const int flags=fcntl(fd,F_GETFL,0);if(flags<0||fcntl(fd,F_SETFL,flags|O_NONBLOCK)<0)return;
     Channel channel(context);if(!channel.ssl||SSL_set_fd(channel.ssl,fd)!=1)return;
     const unsigned long deadline=nowMs()+5000;
@@ -74,7 +74,7 @@ static void serve(SSL_CTX* context,int fd,nexus::Sessions& sessions){
         if(data.size()==expected){
             req.body=data.substr(split+4);
             const nexus_status::Snapshot snap;
-            reply=nexus_rpc::handle(sessions,true,nowMs()/1000,req,snap);
+            reply=nexus_rpc::handle(sessions,true,nowMs()/1000,req,snap,&catalog);
         }
     }
     std::string wire=nexus_rpc::wire(reply);writeAll(channel.ssl,fd,deadline,wire);
@@ -85,8 +85,10 @@ static void serve(SSL_CTX* context,int fd,nexus::Sessions& sessions){
     if(!wire.empty())nexus::wipe(&wire[0],wire.size());
 }
 int main(int argc,char** argv){
-    if(argc!=5&&argc!=6){std::fprintf(stderr,"Usage: nexus-tls IPv4 port cert.pem key.pem [discovery-udp-port]\n");return 2;}
+    if(argc!=5&&argc!=6&&argc!=7){std::fprintf(stderr,"Usage: nexus-tls IPv4 port cert.pem key.pem [discovery-udp-port [catalog.tsv]]\n");return 2;}
     char* end=0;const long port=std::strtol(argv[2],&end,10);if(!end||*end||port<1||port>65535)return 2;
+    nexus_catalog::Catalog catalog;
+    if(argc==7&&!catalog.load(argv[6])){std::fprintf(stderr,"Invalid catalog\n");return 9;}
     Context context;
     if(!context.ctx||SSL_CTX_set_min_proto_version(context.ctx,TLS1_2_VERSION)!=1||
        SSL_CTX_use_certificate_chain_file(context.ctx,argv[3])!=1||SSL_CTX_use_PrivateKey_file(context.ctx,argv[4],SSL_FILETYPE_PEM)!=1||
@@ -103,7 +105,7 @@ int main(int argc,char** argv){
     CryptoEntropy entropy;nexus::Sessions sessions(entropy);char code[nexus::Sessions::CodeLength+1];
     if(!sessions.openLocal(nowMs()/1000,nexus::ReadOnly,code))return 6;
     nexus::ProbeSocket discovery;std::string discoveryJson,closedJson;
-    if(argc==6){
+    if(argc>=6){
         char* udpEnd=0;const long udpPort=std::strtol(argv[5],&udpEnd,10);
         if(!udpEnd||*udpEnd||udpPort<1||udpPort>65535||!discovery.open(argv[1],static_cast<unsigned short>(udpPort)))return 7;
         std::ostringstream reply;reply<<"{\"protocol\":1,\"name\":\"Nexus360 C++ Lab\",\"mode\":\"cpp-host\",\"port\":"<<port<<",\"pairing\":true}";
@@ -115,7 +117,7 @@ int main(int argc,char** argv){
     while(!stopRequested){
         if(!discoveryJson.empty()&&!discovery.tick(nowMs(),sessions.canPair(nowMs()/1000)?discoveryJson.c_str():closedJson.c_str()))return 8;
         if(!waitFd(listener.fd,POLLIN,nowMs()+100))continue;
-        Socket peer(accept(listener.fd,0,0));if(peer.fd>=0)serve(context.ctx,peer.fd,sessions);
+        Socket peer(accept(listener.fd,0,0));if(peer.fd>=0)serve(context.ctx,peer.fd,sessions,catalog);
     }
     return 0;
 }

@@ -27,8 +27,12 @@ class CppTLS(unittest.TestCase):
     def setUp(self):
         with socket.socket() as s:s.bind(("127.0.0.1",0));self.port=s.getsockname()[1]
         with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as s:s.bind(("127.0.0.1",0));self.udp_port=s.getsockname()[1]
-        self.proc=subprocess.Popen([str(self.exe),"127.0.0.1",str(self.port),str(self.cert),str(self.key),str(self.udp_port)],text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
         self.addCleanup(self.stop)
+        self.start()
+    def start(self,catalog=None):
+        cmd=[str(self.exe),"127.0.0.1",str(self.port),str(self.cert),str(self.key),str(self.udp_port)]
+        if catalog is not None:cmd.append(str(catalog))
+        self.proc=subprocess.Popen(cmd,text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
         self.assertEqual(self.proc.stdout.readline().strip(),"TLS SHA256: "+self.fingerprint)
         self.code=self.proc.stdout.readline().strip().split(": ",1)[1]
         self.assertIn("cpp-host",self.proc.stdout.readline())
@@ -99,3 +103,24 @@ class CppTLS(unittest.TestCase):
                 self.assertIn(b"400 Bad Request",conn.sock.recv(1024))
             finally:conn.close()
         self.pair()
+
+    def test_catalog_read_only(self):
+        self.stop()
+        with socket.socket() as sock:sock.bind(("127.0.0.1",0));self.port=sock.getsockname()[1]
+        with tempfile.TemporaryDirectory() as td:
+            manifest=pathlib.Path(td)/"catalog.tsv"
+            manifest.write_text('NEXUS-CATALOG-1\ngame\tABCDEF01\tJogo "Teste"\ndashboard\tlocal-dash\tPainel próprio\nplugin\tlocal-addon\tExtensão local\n',encoding="utf-8")
+            self.start(manifest)
+            for endpoint in ("library","dashboards","plugins"):
+                self.assertEqual(self.request("GET","/v1/"+endpoint)[0],401)
+            token=self.pair()
+            _,status=self.request("GET","/v1/status",token=token)
+            self.assertEqual(status["capabilities"],["status","logout","library","dashboards","plugins"])
+            for endpoint,expected in (("library",{"id":"ABCDEF01","name":'Jogo "Teste"'}),("dashboards",{"id":"local-dash","name":"Painel próprio"}),("plugins",{"id":"local-addon","name":"Extensão local"})):
+                code,result=self.request("GET","/v1/"+endpoint,token=token)
+                self.assertEqual(code,200)
+                self.assertEqual(result,{"source":"owner_manifest","hardware_verified":False,"items":[expected]})
+                self.assertEqual(self.request("POST","/v1/"+endpoint,{},token)[0],404)
+            self.assertEqual(self.request("GET","/v1/files",token=token)[0],501)
+            self.request("POST","/v1/logout",{},token)
+            self.assertEqual(self.request("GET","/v1/library",token=token)[0],401)

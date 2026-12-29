@@ -107,7 +107,7 @@ static bool readChunk(Channel& ch,Net& peer,uint64_t deadline,std::string& data)
     }
     nexus::wipe(buf,sizeof(buf));return false;
 }
-static void serve(Context& c,Net& peer,nexus::Sessions& sessions){
+static void serve(Context& c,Net& peer,nexus::Sessions& sessions,const nexus_catalog::Catalog& catalog){
     if(mbedtls_net_set_nonblock(&peer.context)!=0)return;
     Channel ch;if(mbedtls_ssl_setup(&ch.ssl,&c.config)!=0)return;
     mbedtls_ssl_set_bio(&ch.ssl,&peer.context,mbedtls_net_send,mbedtls_net_recv,0);
@@ -130,7 +130,7 @@ static void serve(Context& c,Net& peer,nexus::Sessions& sessions){
             nexus_status::Snapshot snap;snap.mode="xsdk-lab";
             if(nexus::route(req.method.c_str(),req.path.c_str())==nexus::StatusRoute&&
                sessions.authorize(true,now,req.token.c_str(),req.token.size(),nexus::ReadOnly))snap=nexus_xsdk::snapshot();
-            reply=nexus_rpc::handle(sessions,true,now,req,snap);
+            reply=nexus_rpc::handle(sessions,true,now,req,snap,&catalog);
         }
     }
     std::string wire=nexus_rpc::wire(reply);std::size_t offset=0;
@@ -146,6 +146,9 @@ static void serve(Context& c,Net& peer,nexus::Sessions& sessions){
     if(!reply.body.empty())nexus::wipe(&reply.body[0],reply.body.size());
 }
 int main(){
+    nexus_catalog::Catalog catalog;
+    // Optional owner-supplied manifest; no scan of console storage.
+    catalog.load("game:/nexus-catalog.tsv");
     Boot boot;
     if(!boot.consume()){xsdk_log_write("NexusLab: fresh one-time bundle required; no network opened.");return 1;}
     Context c;if(!c.start(boot.seed)){xsdk_log_write("NexusLab: TLS initialization failed.");return 2;}
@@ -170,7 +173,7 @@ int main(){
         const int ready=poll(&p,1,100);
         if(ready<0)return 9;
         if(ready>0&&(p.revents&POLLIN)){
-            Net peer;if(mbedtls_net_accept(&listener.context,&peer.context,0,0,0)==0)serve(c,peer,sessions);
+            Net peer;if(mbedtls_net_accept(&listener.context,&peer.context,0,0,0)==0)serve(c,peer,sessions,catalog);
         }
     }
     sessions.revokeAll();xsdk_log_write("NexusLab: diagnostic finished.");return 0;

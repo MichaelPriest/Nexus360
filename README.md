@@ -63,3 +63,6 @@ Em [xbox360/xsdk-lab](xbox360/xsdk-lab/README.md) existe um segundo alvo foregro
 Veja [arquitetura e protocolo](docs/protocol.md), [roadmap e compatibilidade](docs/roadmap.md) e [plugin](xbox360/plugin/README.md).
 
 MIT. Não inclui XDK, firmware, jogos, chaves ou conteúdo proprietário.
+
+## Inventário 0.1.4
+Jogos, dashboards e plugins podem ser consultados por manifesto local opcional, sem detectar nem alterar instalações. Consulte [formato e testes](docs/catalog.md). Host validado; NexusLab ainda depende de compilação e hardware.
