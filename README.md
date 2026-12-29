@@ -39,7 +39,11 @@ A captura em tela ampla é Flutter, não a interface Rust/Tauri. O [artefato com
 
 ## Paridade com Xbox 360 SmartGlass
 
-A paridade ainda não é completa. A referência histórica e o estado de cada recurso estão em [SmartGlass: matriz de paridade](docs/smartglass-parity.md). O simulador opt-in `--companion-demo` oferece teclado remoto de teste e comandos de mídia sintética (sem reprodução real). O Flutter inclui a seção **Segunda tela**, habilitada somente quando o simulador anuncia a capacidade. O cenário `phone-companion.png` foi adicionado aos testes visuais: sua captura real deve ser publicada após o CI. As imagens acima continuam sendo da versão anterior.
+A paridade ainda não é completa. A referência histórica e o estado de cada recurso estão em [SmartGlass: matriz de paridade](docs/smartglass-parity.md). O simulador opt-in `--companion-demo` oferece teclado remoto de teste e comandos de mídia sintética (sem reprodução real). O Flutter inclui a seção **Segunda tela**, habilitada somente quando o simulador anuncia a capacidade. Captura real do cenário Flutter 390×844, gerada pelo [CI 52588724200](https://github.com/MichaelPriest/Nexus360/actions/runs/52588724200) no commit [466b0e2](https://github.com/MichaelPriest/Nexus360/commit/466b0e282a356a4938401f21292ff22cbcb6c6d0). Dados fictícios, controles desabilitados na prévia. As outras galerias são históricas.
+
+<img src="docs/images/flutter-companion/phone-companion.png" alt="Segunda tela do Nexus360: mídia sintética e teclado remoto de teste" width="300">
+
+[Artefato com 15 capturas de widgets](https://github.com/MichaelPriest/Nexus360/actions/runs/52588724200/artifacts/18173985571).
 
 ## Identidade visual
 
