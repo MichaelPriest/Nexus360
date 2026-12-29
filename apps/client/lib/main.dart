@@ -49,7 +49,7 @@ class _NexusHomeState extends State<NexusHome> {
   int index=0;
   String itemFilter='';
   bool libraryGrid=true;
-  bool busy=false;
+  bool busy=false,openingProfiles=false;
   bool downloading=false, cancelDownload=false;
   bool uploading=false,cancelUpload=false;
   double? uploadProgress;
@@ -82,7 +82,8 @@ class _NexusHomeState extends State<NexusHome> {
     } catch (_) {candidate.close(); rethrow;}
   });
   Future<void> showProfiles() async {
-    if(busy||isPreview)return;
+    if(busy||isPreview||openingProfiles)return;
+    setState(()=>openingProfiles=true);
     try {
       final store=ProfileStore(await getApplicationDocumentsDirectory());
       if(!mounted)return;
@@ -96,6 +97,7 @@ class _NexusHomeState extends State<NexusHome> {
         message='Perfil selecionado • confira a impressão digital';
       });
     }catch(_){if(mounted)setState(()=>message='Não foi possível abrir os perfis locais');}
+    finally{if(mounted)setState(()=>openingProfiles=false);}
   }
   Future<void> navigate(int i) => run(() async {
     if(client!=null && !capabilities.contains(sectionCaps[i])) {message='Recurso não disponível nesta conexão';return;}
@@ -381,7 +383,7 @@ class _NexusHomeState extends State<NexusHome> {
       appBar:AppBar(
         title:wide?Text(names[index],style:const TextStyle(fontSize:19,fontWeight:FontWeight.w700)):const NexusBrand(),
         actions:[
-          IconButton(tooltip:'Dispositivos e configurações',onPressed:busy||isPreview?null:showProfiles,icon:const Icon(Icons.settings_outlined)),
+          IconButton(tooltip:'Dispositivos e configurações',onPressed:busy||isPreview||openingProfiles?null:showProfiles,icon:const Icon(Icons.settings_outlined)),
           IconButton(tooltip:'Histórico de transferências',onPressed:busy||isPreview?null:showTransferHistory,icon:const Icon(Icons.history)),
           if(client!=null)IconButton(tooltip:'Atualizar',onPressed:busy?null:()=>navigate(index),icon:const Icon(Icons.refresh)),
           if(client!=null)IconButton(tooltip:'Desconectar',onPressed:busy?null:()=>run(() async {

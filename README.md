@@ -2,7 +2,7 @@
 
 Companion independente para consoles Xbox 360 modificados, inspirado na ideia de segunda tela. Não é afiliado à Microsoft, nem depende do Infinity360 ou da Xbox Live.
 
-**0.2.4 — prévia de desenvolvimento da interface; plugin residente ainda não validado.**
+**0.2.5 — prévia de desenvolvimento da interface; plugin residente ainda não validado.**
 
 ## Identidade visual
 
@@ -121,4 +121,7 @@ Pareamento móvel mais compacto e carregamento explícito da fonte Material Icon
 Cinco PNGs diretamente do CI 0.2.2 publicados após revisão visual; fonte dos botões FilledButton explicitada no tema para os dois cenários restantes. Novo CI pendente.
 
 ## 0.2.4 — Identidade e agenda de consoles
-Perfis locais de nome, IP e porta (até 32), com inclusão, edição, remoção e seleção somente sem sessão ativa. Ao selecionar, o PIN SHA-256 e o código anteriores são apagados; novo pareamento obrigatório. Sem descoberta automática nem armazenamento de credenciais. Entrada animada curta, respeitando preferência de redução de movimento; ícone Android próprio no projeto gerado. Testes Flutter novos e APK aguardam CI; outras plataformas não foram compiladas.
+Perfis locais de nome, IP e porta (até 32), com inclusão, edição, remoção e seleção somente sem sessão ativa. Ao selecionar, o PIN SHA-256 e o código anteriores são apagados; novo pareamento obrigatório. Sem descoberta automática nem armazenamento de credenciais. Entrada animada curta, respeitando preferência de redução de movimento; ícone Android próprio no projeto gerado. CI 0.2.4: análise e host aprovados, 21 testes Flutter aprovados e um teste visual de perfis falhou por camada de Material. Corrigido na 0.2.5; novo CI pendente. Outras plataformas não foram compiladas.
+
+## 0.2.5 — Correção visual de perfis
+Camada Material separada para feedback de toque na lista e proteção contra abertura repetida da tela de configurações. Novo CI pendente.

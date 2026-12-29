@@ -26,3 +26,6 @@ Sete cenários 0.2.2 passaram; cinco capturas originais publicadas em docs/image
 
 ### 0.2.4
 Agenda de consoles persistida localmente com nome, IP numérico e porta; limite 32, rejeição de duplicados, gravação por arquivo temporário. Não é autenticação persistente. O seletor exige desconexão e limpa credenciais anteriores. Entrada animada de 800 ms, ignorada quando o sistema solicita redução de movimento. Ícone vetorial Android original; iOS e desktop permanecem pendentes. Capturas restantes da 0.2.3 revisadas e incluídas no README.
+
+### 0.2.5
+Componente interativo de perfil usa Material transparente para desenhar feedback de toque. Abertura de configurações protegida contra duplo toque. A versão 0.2.4 passou na análise e 21 testes Flutter, mas falhou no novo teste visual, corrigido no código; CI 0.2.5 pendente.

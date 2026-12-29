@@ -70,7 +70,7 @@ class _NexusProfilesPageState extends State<NexusProfilesPage> {
                   icon:const Icon(Icons.add),label:const Text('Adicionar console')),
               ]),
               if(profiles.isEmpty)const Padding(padding:EdgeInsets.symmetric(vertical:16),child:Text('Nenhum console salvo.')),
-              for(var i=0;i<profiles.length;i++)ListTile(
+              for(var i=0;i<profiles.length;i++)Material(type:MaterialType.transparency,child:ListTile(
                 contentPadding:EdgeInsets.zero,leading:const Icon(Icons.dns_outlined,color:nexusLime),
                 title:Text(profiles[i].name),subtitle:Text(profiles[i].endpoint),
                 onTap:working||!widget.allowSelect?null:()=>Navigator.pop(context,profiles[i]),
@@ -80,7 +80,7 @@ class _NexusProfilesPageState extends State<NexusProfilesPage> {
                   PopupMenuItem(value:'edit',child:Text('Editar')),
                   PopupMenuItem(value:'remove',child:Text('Excluir')),
                 ]),
-              ),
+              )),
             ])),
             const SizedBox(height:12),
           ],
