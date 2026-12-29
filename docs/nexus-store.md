@@ -40,3 +40,9 @@ Referências candidatas, ainda sem auditoria de licença, API ou compatibilidade
 - https://github.com/ghostyshell/GODSend-360 — avaliar conversão e transferência assistida.
 
 O adaptador de releases deve usar lista explícita de repositórios revisados, cache local, limites de resposta, versão e hash, validação de assinatura quando disponível e confirmação de dependências. Não executar scripts de release nem instalar automaticamente conteúdo não revisado. Separar binários redistribuíveis de assets comerciais fornecidos pelo proprietário. Preservar saves, oferecer rollback e compartilhar fila entre mobile, desktop e serviço residente. Descoberta de novos projetos gera candidatos para revisão, não publicação automática. Testar TLS, memória, lifecycle e desempenho em jogo no hardware antes de habilitar downloads residentes.
+
+## Omni360 — fonte adicional candidata
+- Repositório: https://github.com/JustGillin/omni360
+- Avaliar catálogo de ports, homebrews, metadados, releases e fluxo de instalação, conforme recursos efetivamente disponíveis.
+- Implementar adaptador independente após verificar licença, formato do catálogo e permissões de distribuição. Normalizar IDs, versões, dependências e origem; deduplicar com Xenosworks e releases oficiais. Preferir binários autorizados do mantenedor original e exigir assets próprios quando necessário.
+- Integrar à fila persistente compartilhada entre Flutter, desktop Rust e NexusConnect.xex. Não habilitar instalação automática antes de testes de integridade e hardware. Status: planejado, não implementado.
