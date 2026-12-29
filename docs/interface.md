@@ -76,4 +76,4 @@ A seção Atividades utiliza o mesmo feed sintético, contador local e atualiza�
 Menu Mais > Jogador ou navegação lateral. Perfil de demonstração com Gamerscore, jogos recentes e progresso agregado de conquistas. Disponível somente em sessão de simulador com `player_simulated`. Atualização manual e dados voláteis; não acessa Xbox Live nem perfis reais. [Captura phone-player.png](images/flutter-player/phone-player.png) obtida no teste visual 390×844 aprovado no CI 52619925657 (b268ca3).
 
 ### Jogador (Windows)
-Menu Jogador, perfil somente leitura, Gamerscore e progresso por título. Atualização manual, dados voláteis, sem conta online. O teste Chromium com IPC simulado gera `windows-player.png` (1440×900) e `windows-player-compact.png` (900×1000); CI pendente.
+Menu Jogador, perfil somente leitura, Gamerscore e progresso por título. Atualização manual, dados voláteis, sem conta online. O teste Chromium com IPC simulado gera `windows-player.png` (1440×900) e `windows-player-compact.png` (900×1000); [janela ampla](images/desktop-player/windows-player.png) e [compacta](images/desktop-player/windows-player-compact.png), CI 52621154217 aprovado.

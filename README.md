@@ -263,6 +263,10 @@ O simulador anuncia `activity_simulated` e expõe a rota autenticada `GET /v1/ac
 
 ### Perfil do jogador experimental
 
-Ative `--player-demo` no simulador Python para anunciar `player_simulated`. A nova seção **Jogador** no Flutter apresenta Gamerscore, jogos recentes e totais de conquistas, exclusivamente com dados fictícios e sem operações de escrita. A consulta autenticada revalida a capacidade e limita a resposta. Não acessa contas Xbox Live, não altera conquistas e não lê o console físico. Teste visual `phone-player.png` (390×844) e APK aprovados no [CI 52619925657](https://github.com/MichaelPriest/Nexus360/actions/runs/52619925657), commit b268ca3. O cliente Windows Rust/Tauri implementa a mesma consulta e validação de perfil; testes de CI e capturas Desktop pendentes. Adaptador residente ainda pendente.
+Ative `--player-demo` no simulador Python para anunciar `player_simulated`. A nova seção **Jogador** no Flutter apresenta Gamerscore, jogos recentes e totais de conquistas, exclusivamente com dados fictícios e sem operações de escrita. A consulta autenticada revalida a capacidade e limita a resposta. Não acessa contas Xbox Live, não altera conquistas e não lê o console físico. Teste visual `phone-player.png` (390×844) e APK aprovados no [CI 52619925657](https://github.com/MichaelPriest/Nexus360/actions/runs/52619925657), commit b268ca3. O cliente Windows Rust/Tauri implementa a mesma consulta e validação de perfil; testes Rust, interface, EXE e capturas Desktop aprovados no [CI 52621154217](https://github.com/MichaelPriest/Nexus360/actions/runs/52621154217), commit 7e2ed81. Adaptador residente ainda pendente.
 
 <img src="docs/images/flutter-player/phone-player.png" alt="Perfil fictício e progresso agregado de conquistas no Flutter" width="300">
+
+![Perfil fictício no Desktop, janela ampla](docs/images/desktop-player/windows-player.png)
+
+[Captura compacta](docs/images/desktop-player/windows-player-compact.png) · [Artefato visual](https://github.com/MichaelPriest/Nexus360/actions/runs/52621154217/artifacts/18185888864).
