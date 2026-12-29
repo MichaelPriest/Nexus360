@@ -36,3 +36,43 @@ def inspect_zip(path, max_bytes=8*1024**3, max_entries=10000):
                 if parent in seen and not seen[parent]:
                     raise ValueError("file directory collision")
     return {"entries":len(entries),"expanded_bytes":total}
+
+def extract_zip(path, staging_root, max_bytes=8*1024**3, max_entries=10000):
+    """Return isolated extracted directory; caller owns publication and cleanup.
+    Archive and staging root must be exclusively controlled by the worker.
+    """
+    import shutil
+    import tempfile
+    from pathlib import Path
+    inspect_zip(path,max_bytes,max_entries)
+    root = Path(staging_root)
+    root.mkdir(parents=True,exist_ok=True)
+    if root.is_symlink():
+        raise ValueError("unsafe staging root")
+    target = Path(tempfile.mkdtemp(prefix="nexus-extract-",dir=root))
+    total = 0
+    try:
+        with zipfile.ZipFile(path) as archive:
+            for entry in archive.infolist():
+                dest = target.joinpath(*entry.orig_filename.rstrip("/").split("/"))
+                if entry.is_dir():
+                    dest.mkdir(parents=True,exist_ok=True)
+                    continue
+                dest.parent.mkdir(parents=True,exist_ok=True)
+                written = 0
+                with archive.open(entry) as inp, dest.open("xb") as out:
+                    while True:
+                        chunk = inp.read(65536)
+                        if not chunk:
+                            break
+                        written += len(chunk)
+                        total += len(chunk)
+                        if written > entry.file_size or total > max_bytes:
+                            raise ValueError("extraction limit exceeded")
+                        out.write(chunk)
+                if written != entry.file_size:
+                    raise ValueError("entry size mismatch")
+        return target
+    except BaseException:
+        shutil.rmtree(target)
+        raise
