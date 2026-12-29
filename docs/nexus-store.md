@@ -30,3 +30,13 @@ Não declarar suporte até testes; não distribuir jogos, chaves ou SDK propriet
 
 ## Ports de jogos
 Categoria `port` independente de homebrew: ports nativos Xbox 360, engines e recriações comunitárias. Registrar plataforma alvo, versão, licença, dependências e requisitos de assets próprios quando aplicável. Distribuir apenas binários e assets autorizados; não incluir ROMs ou dados comerciais sem permissão. Instalação e compatibilidade exigem validação por pacote e hardware.
+
+## Nexus Ports Manager e ecossistema Xenosworks
+Referências candidatas, ainda sem auditoria de licença, API ou compatibilidade:
+- https://github.com/xenosworks/dusklight-xenon — Twilight Princess, referência de port com assets originais fornecidos pelo usuário.
+- https://github.com/xenosworks/homebrew-app-store — experiência de instalação.
+- https://github.com/xenosworks/homebrew-app-catalogue — avaliar catálogo e assinatura.
+- https://github.com/xenosworks/curl-xenon — avaliar transporte HTTP/TLS no XSDK.
+- https://github.com/ghostyshell/GODSend-360 — avaliar conversão e transferência assistida.
+
+O adaptador de releases deve usar lista explícita de repositórios revisados, cache local, limites de resposta, versão e hash, validação de assinatura quando disponível e confirmação de dependências. Não executar scripts de release nem instalar automaticamente conteúdo não revisado. Separar binários redistribuíveis de assets comerciais fornecidos pelo proprietário. Preservar saves, oferecer rollback e compartilhar fila entre mobile, desktop e serviço residente. Descoberta de novos projetos gera candidatos para revisão, não publicação automática. Testar TLS, memória, lifecycle e desempenho em jogo no hardware antes de habilitar downloads residentes.
