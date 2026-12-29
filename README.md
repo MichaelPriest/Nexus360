@@ -12,7 +12,7 @@ Companion independente para consoles Xbox 360 modificados, inspirado na ideia de
 
 *Artes conceituais: não são capturas do Flutter nem de um Xbox. Indicadores, dispositivos e conteúdo ilustrados são fictícios; não representam funcionalidades homologadas. A interface implementada é inspirada nessas artes, não uma reprodução literal.*
 
-[Design e navegação adaptativa](docs/interface.md) · [CI e capturas Flutter](https://github.com/MichaelPriest/Nexus360/actions) — o workflow foi configurado para gerar sete PNGs de testes de widgets com dados fictícios, no artefato `Nexus360-Flutter-UI-Previews`, condicionado à aprovação dos testes.
+[Design e navegação adaptativa](docs/interface.md) · [CI e capturas Flutter](https://github.com/MichaelPriest/Nexus360/actions) — o workflow gera PNGs de testes de widgets com dados fictícios, no artefato `Nexus360-Flutter-UI-Previews`, condicionado à aprovação dos testes.
 
 
 ## Capturas reais da interface Flutter (0.2.2)
@@ -48,6 +48,14 @@ Captura original do [CI 52506947820](https://github.com/MichaelPriest/Nexus360/a
 ![Tablet — detalhes do jogo informado pelo proprietário](docs/images/flutter-0.2.6/tablet-game-details.png)
 
 As três capturas usam fixtures identificados, sem conexão, acesso a arquivos reais ou comandos no Xbox.
+
+### Personalização local (0.2.8)
+
+![Desktop — destaque azul](docs/images/flutter-0.2.8/desktop-blue.png)
+
+<img src="docs/images/flutter-0.2.8/phone-appearance.png" alt="Celular — preferências de aparência e cores de destaque" width="280">
+
+Capturas originais revisadas, obtidas no [CI 52509068725](https://github.com/MichaelPriest/Nexus360/actions/runs/52509068725), com dados fictícios.
 
 ## O que existe
 - Referência LAN em Python: descoberta UDP, HTTPS com certificado efêmero e pin SHA-256, pareamento de uso único, sessão temporária, consultas de módulos simulados e pulso de botão simulado.
@@ -149,4 +157,4 @@ Dois painéis responsivos: metadados da pasta autorizada do PC e histórico priv
 Três cores de destaque do tema escuro (Lima, Azul, Âmbar) gravadas localmente. Capas escolhidas pelo proprietário na ficha de jogos com ID hexadecimal válido, PNG/JPEG estático até 4 MiB, dimensões limitadas e conversão para miniatura PNG de até 320×440. Até 48 capas guardadas na área privada; sem busca remota, envio ao Xbox ou instalação. CI 0.2.7 passou no host, porém análise Flutter interrompida por aviso de variável não utilizada; corrigido na 0.2.8.
 
 ## 0.2.8 — Refinamento de importação
-Contagem de capas válidas e varredura limitada a 128 entradas, bloqueio de fechamento durante importação, correção do aviso de análise. Novo CI pendente.
+Contagem de capas válidas e varredura limitada a 128 entradas, bloqueio de fechamento durante importação, correção do aviso de análise. Host, análise Flutter, testes de widgets e persistência, 13 capturas e smoke LAN aprovados no [CI 52509068725](https://github.com/MichaelPriest/Nexus360/actions/runs/52509068725). Consulte o CI para o resultado da compilação APK. Seletor de arquivos em dispositivo físico e execução no Xbox não testados.

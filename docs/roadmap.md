@@ -69,3 +69,6 @@ Gerenciador visual de metadados/histórico e detalhes de jogos; nenhuma ampliaç
 
 ### 0.2.7
 Capas locais selecionadas pelo usuário e cores de destaque personalizáveis. Testes de persistência, normalização de imagem e aparência adicionados; CI pendente.
+
+### 0.2.8
+Correção da análise e limites de importação de capas. Sucesso no host, análise Flutter, testes e smoke LAN; 13 capturas geradas. Duas capturas originais revisadas e publicadas no README. [CI](https://github.com/MichaelPriest/Nexus360/actions/runs/52509068725). Seletor físico e Xbox não testados.

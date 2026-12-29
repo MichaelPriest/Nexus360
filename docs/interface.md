@@ -39,3 +39,6 @@ Validação 0.2.6: host, análise, 25 testes Flutter e onze capturas aprovados. 
 
 ### 0.2.7
 Destaques Lima/Azul/Âmbar persistidos no dispositivo, mantendo a base escura e as cores semânticas do controle. Seleção manual de capas PNG/JPEG com ID hexadecimal do manifesto, validação de formato/dimensões, resize local e remoção explícita. Nada é enviado ao servidor. CI pendente.
+
+### 0.2.8
+Correção da análise e limites de importação de capas. Sucesso no host, análise Flutter, testes e smoke LAN; 13 capturas geradas. Duas capturas originais revisadas e publicadas no README. [CI](https://github.com/MichaelPriest/Nexus360/actions/runs/52509068725). Seletor físico e Xbox não testados.
