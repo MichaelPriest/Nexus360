@@ -260,3 +260,7 @@ O simulador anuncia `activity_simulated` e expõe a rota autenticada `GET /v1/ac
 ![Central de atividades Desktop, captura de teste com IPC simulado](docs/images/desktop-activity/windows-activity.png)
 
 [Artefato visual do CI](https://github.com/MichaelPriest/Nexus360/actions/runs/52618671498/artifacts/18186745649).
+
+### Perfil do jogador experimental
+
+Ative `--player-demo` no simulador Python para anunciar `player_simulated`. A nova seção **Jogador** no Flutter apresenta Gamerscore, jogos recentes e totais de conquistas, exclusivamente com dados fictícios e sem operações de escrita. A consulta autenticada revalida a capacidade e limita a resposta. Não acessa contas Xbox Live, não altera conquistas e não lê o console físico. Teste visual `phone-player.png` (390×844) incluído no workflow; CI pendente. Cliente Windows e adaptador residente ainda pendentes.

@@ -121,6 +121,25 @@ class Integration(unittest.TestCase):
         self.assertEqual(self.request("POST",route+"/text",{"text":"a"},token)[0],409)
         self.request("POST","/v1/logout",{},token)
         self.assertEqual(self.request("POST",route+"/media",{"command":"play"},token)[0],401)
+    def test_player_opt_in_and_read_only(self):
+        route = "/v1/player"
+        self.assertEqual(self.request("GET", route)[0], 401)
+        token = self.pair()
+        self.assertNotIn("player_simulated", self.request("GET", "/v1/status", token=token)[1]["capabilities"])
+        self.assertEqual(self.request("GET", route, token=token)[0], 404)
+        self.state.player_demo = True
+        self.assertIn("player_simulated", self.request("GET", "/v1/status", token=token)[1]["capabilities"])
+        status, data = self.request("GET", route, token=token)
+        self.assertEqual(status, 200)
+        self.assertEqual(data["mode"], "simulator")
+        self.assertEqual(data["player"]["gamerscore"], sum(g["earned_score"] for g in data["recent_games"]))
+        self.assertTrue(all(0 <= g["unlocked"] <= g["total"] for g in data["recent_games"]))
+        self.assertEqual(self.request("POST", route, {"gamerscore": 9999}, token)[0], 404)
+        self.assertEqual(self.request("GET", route + "?id=another", token=token)[0], 404)
+        self.assertEqual(self.request("GET", route, token=token)[1], data)
+        self.request("POST", "/v1/logout", {}, token)
+        self.assertEqual(self.request("GET", route, token=token)[0], 401)
+
     def test_one_use(self):
         self.pair(); self.assertEqual(self.request("POST","/v1/pair",{"code":self.state.code})[0],403)
     def test_rate_limit(self):

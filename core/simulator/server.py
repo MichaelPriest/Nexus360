@@ -11,6 +11,7 @@ from core.store.discovery_registry import DiscoveryRegistry
 import re
 from core.simulator.companion import CompanionDemo, CAPABILITY
 from core.simulator.activity import ActivityJournal
+from core.simulator.player import CAPABILITY as PLAYER_CAPABILITY, snapshot as player_snapshot
 
 DISCOVERY = b"NEXUS360_DISCOVER_V1"
 MAX_BODY = 4096
@@ -24,9 +25,10 @@ READ = {
     "/v1/downloads": {"items":[]},
 }
 class State:
-    def __init__(self, store=None, jobs=None, store_discovery=None, companion_demo=False):
+    def __init__(self, store=None, jobs=None, store_discovery=None, companion_demo=False, player_demo=False):
         self.companion = CompanionDemo() if companion_demo else None
         self.activity = ActivityJournal()
+        self.player_demo = player_demo
         self.store = store
         self.store_discovery = store_discovery
         self.jobs = jobs
@@ -78,7 +80,11 @@ class Handler(BaseHTTPRequestHandler):
                 status["capabilities"].append("store_jobs_simulated")
             if self.server.state.companion is not None:
                 status["capabilities"].append(CAPABILITY)
+            if self.server.state.player_demo:
+                status["capabilities"].append(PLAYER_CAPABILITY)
             return self.reply(200, status)
+        if self.path == "/v1/player" and self.server.state.player_demo:
+            return self.reply(200, player_snapshot())
         if self.path.split("?", 1)[0] == "/v1/activity":
             try:
                 params = parse_qs(urlsplit(self.path).query, strict_parsing=True, keep_blank_values=True, max_num_fields=2)
@@ -237,13 +243,14 @@ def main():
     parser.add_argument("--store-omni-featured", action="append", default=[], help="Local Omni360 featured.json; metadata only")
     parser.add_argument("--store-jobs-db", help="Opt-in persistent simulated queue database")
     parser.add_argument("--companion-demo", action="store_true", help="Opt-in synthetic media and keyboard controls")
+    parser.add_argument("--player-demo", action="store_true", help="Opt-in synthetic read-only player and achievements")
     args=parser.parse_args()
     if args.store_jobs_db and not args.store_manifest:
         parser.error("--store-jobs-db requires --store-manifest")
     store = ProviderRegistry(args.store_manifest) if args.store_manifest else None
     store_discovery = DiscoveryRegistry(args.store_discovery_manifest, args.store_omni_featured) if args.store_discovery_manifest or args.store_omni_featured else None
     with tempfile.TemporaryDirectory() as d:
-        ctx,fp=certificate(d); state=State(store, JobQueue(args.store_jobs_db) if args.store_jobs_db else None, store_discovery, args.companion_demo)
+        ctx,fp=certificate(d); state=State(store, JobQueue(args.store_jobs_db) if args.store_jobs_db else None, store_discovery, args.companion_demo, args.player_demo)
         with Server((args.bind,args.port),state,ctx) as srv:
             threading.Thread(target=discovery,args=(args.bind,47361,args.port),daemon=True).start()
             print(f"SIMULATOR ONLY | TLS SHA256: {fp}\nPairing code (5 min, 5 tries): {state.code}",flush=True)

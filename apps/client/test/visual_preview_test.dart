@@ -165,5 +165,15 @@ void main(){
       expect(find.text('4 não lidas'),findsOneWidget);
       expect(find.text('Fila simulada atualizada'),findsOneWidget);
     }));
+  testWidgets('player preview fits and shows synthetic achievement totals',(tester)=>render(tester,const Size(390,844),'phone-player',
+    preview:const NexusPreview(10,{'mode':'simulator','player':{'name':'Jogador de laboratório','gamerscore':150},
+      'recent_games':[
+        {'id':'demo-explore','name':'Exploração experimental','earned_score':100,'total_score':200,'unlocked':2,'total':4},
+        {'id':'demo-race','name':'Corrida de laboratório','earned_score':50,'total_score':100,'unlocked':1,'total':3},
+      ]},{'status','player_simulated'}),interaction:(tester)async{
+      expect(find.text('150 G'),findsOneWidget);
+      expect(find.text('2 de 4 conquistas • 100/200 G'),findsOneWidget);
+      expect(find.text('Dados fictícios, somente leitura. Não conectado ao Xbox Live.'),findsOneWidget);
+    }));
   testWidgets('mobile download queue fits 390x844',(tester)=>render(tester,const Size(390,844),'phone-downloads',preview:demoDownloads));
 }

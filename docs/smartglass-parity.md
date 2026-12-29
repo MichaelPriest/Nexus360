@@ -9,21 +9,21 @@ O objetivo é equivalência funcional local, sem depender de serviços legados o
 | --- | --- | --- |
 | Conexão e pareamento | HTTPS/UDP de laboratório | Plugin residente e consentimento local |
 | Navegação de dashboard | Botões no simulador | Adaptador nativo por dashboard |
-| Atividade atual e recente | Status, inventário e feed sintético Flutter (CI aprovado) e Windows (CI pendente) | Histórico local e eventos nativos |
+| Atividade atual e recente | Status, inventário e feed sintético Flutter (CI aprovado) e Windows (CI aprovado) | Histórico local e eventos nativos |
 | Teclado remoto | Opt-in Python + Flutter e Rust/Tauri (CI aprovado) | Foco real, consentimento e integração XDK |
 | Controle de mídia | Estado sintético Python + Flutter e Rust/Tauri (CI aprovado) | Adaptador de player e confirmação de estado |
 | Busca e lançamento de mídia/jogos | Catálogo e biblioteca para consulta | Lançamento autorizado e integração local |
 | Browser, gestos, zoom e transferência de URL | Pendente | Adaptador opcional e seguro |
 | Segunda tela contextual (mapas, estatísticas, conteúdo) | Pendente | API extensível por título; somente integrações autorizadas |
-| Perfil, conquistas, amigos, mensagens | Pendente | Equivalentes locais; sem prometer Xbox Live |
-| Windows | Rust/Tauri experimental; implementação de teclado/mídia em revisão | Validar CI e Windows físico |
+| Perfil, conquistas, amigos, mensagens | Perfil e totais de conquistas sintéticos no Flutter; CI pendente. Amigos e mensagens pendentes | Windows, adaptador nativo e equivalentes locais; sem prometer Xbox Live |
+| Windows | Rust/Tauri experimental; teclado, mídia e atividades com CI aprovado | Validar CI e Windows físico |
 | Guide, loja e downloads em segundo plano | Extensões Nexus360 em laboratório | Validação física e integração residente |
 
 SmartGlass para Xbox 360 não substituía o controle durante gameplay. Recursos do Xbox One não são requisitos automáticos da paridade Xbox 360. Nenhuma funcionalidade nativa está homologada em console físico nesta revisão.
 
 ## Prioridade de implementação
 1. Segunda tela de laboratório, mídia e teclado com capacidades explícitas (esta revisão).
-2. Cliente Windows com o mesmo contrato (CI aprovado); feed de atividades Flutter aprovado e Windows em validação.
+2. Cliente Windows com o mesmo contrato (CI aprovado); feed de atividades Flutter e Windows aprovados.
 3. Adaptadores nativos de dashboard, mídia e teclado, com confirmação em hardware.
 4. Integrações por título, navegação por gestos, perfis e equivalentes locais.
 5. Validação de Guide, downloads concorrentes, compatibilidade e regressões em consoles reais.

@@ -71,3 +71,6 @@ Menu Mais > Atividades ou navegação lateral; mostra eventos sintéticos, conta
 
 ### Central de atividades Windows
 A seção Atividades utiliza o mesmo feed sintético, contador local e atualização periódica enquanto visível. O teste Chromium verifica ausência de capacidade, marcação de leitura e atualização sem duplicação; a [captura windows-activity.png](images/desktop-activity/windows-activity.png), 1440×900, foi obtida no job visual aprovado do CI 52618671498, commit 7150711, com IPC simulado. Não há notificações do Xbox real.
+
+## Jogador (Flutter)
+Menu Mais > Jogador ou navegação lateral. Perfil de demonstração com Gamerscore, jogos recentes e progresso agregado de conquistas. Disponível somente em sessão de simulador com `player_simulated`. Atualização manual e dados voláteis; não acessa Xbox Live nem perfis reais. Captura `phone-player.png` prevista pelo teste visual 390×844; CI pendente.
