@@ -27,3 +27,6 @@ Modos assistido e híbrido usam desktop para conversão; não confundir com down
 5. Download durante troca de título e jogo, medir memória/CPU/IO, estabilidade e impacto de desempenho; testar Aurora, FSD, NXE, Infinity360 opcional.
 6. Instalação segura e rollback, builds CI e documentação.
 Não declarar suporte até testes; não distribuir jogos, chaves ou SDK proprietário.
+
+## Ports de jogos
+Categoria `port` independente de homebrew: ports nativos Xbox 360, engines e recriações comunitárias. Registrar plataforma alvo, versão, licença, dependências e requisitos de assets próprios quando aplicável. Distribuir apenas binários e assets autorizados; não incluir ROMs ou dados comerciais sem permissão. Instalação e compatibilidade exigem validação por pacote e hardware.
