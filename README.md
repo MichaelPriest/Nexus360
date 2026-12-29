@@ -33,6 +33,12 @@ As duas capturas complementares abaixo foram obtidas na 0.2.3, após correção 
 
 <img src="docs/images/flutter-0.2.3/phone-pairing.png" alt="Celular — pareamento" width="280"> <img src="docs/images/flutter-0.2.3/phone-downloads.png" alt="Celular — downloads de demonstração" width="280">
 
+### Agenda de consoles (0.2.5)
+
+<img src="docs/images/flutter-0.2.5/phone-profiles.png" alt="Captura de teste da agenda de consoles com IPs de exemplo" width="280">
+
+Captura original do [CI 52431558080](https://github.com/MichaelPriest/Nexus360/actions/runs/52431558080), com perfis fictícios e endereços reservados para documentação. A faixa de debug pertence ao aplicativo de teste isolado, não à tela principal do aplicativo.
+
 ## O que existe
 - Referência LAN em Python: descoberta UDP, HTTPS com certificado efêmero e pin SHA-256, pareamento de uso único, sessão temporária, consultas de módulos simulados e pulso de botão simulado.
 - Interface Flutter adaptável: IP/discovery, pareamento, monitor, controle, jogos, arquivos, dashboards, plugins, downloads. Dados de hardware reais não estão disponíveis.
@@ -124,4 +130,4 @@ Cinco PNGs diretamente do CI 0.2.2 publicados após revisão visual; fonte dos b
 Perfis locais de nome, IP e porta (até 32), com inclusão, edição, remoção e seleção somente sem sessão ativa. Ao selecionar, o PIN SHA-256 e o código anteriores são apagados; novo pareamento obrigatório. Sem descoberta automática nem armazenamento de credenciais. Entrada animada curta, respeitando preferência de redução de movimento; ícone Android próprio no projeto gerado. CI 0.2.4: análise e host aprovados, 21 testes Flutter aprovados e um teste visual de perfis falhou por camada de Material. Corrigido na 0.2.5; novo CI pendente. Outras plataformas não foram compiladas.
 
 ## 0.2.5 — Correção visual de perfis
-Camada Material separada para feedback de toque na lista e proteção contra abertura repetida da tela de configurações. Novo CI pendente.
+Camada Material separada para feedback de toque na lista e proteção contra abertura repetida da tela de configurações. Host, análise Flutter e 22 testes aprovados, oito capturas geradas e smoke LAN concluído; build APK em CI.

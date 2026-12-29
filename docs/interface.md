@@ -29,3 +29,5 @@ Agenda de consoles persistida localmente com nome, IP numérico e porta; limite 
 
 ### 0.2.5
 Componente interativo de perfil usa Material transparente para desenhar feedback de toque. Abertura de configurações protegida contra duplo toque. A versão 0.2.4 passou na análise e 21 testes Flutter, mas falhou no novo teste visual, corrigido no código; CI 0.2.5 pendente.
+
+Validação 0.2.5: host, análise e 22 testes Flutter aprovados, oito capturas geradas; agenda publicada com dados de exemplo e faixa debug do fixture.
