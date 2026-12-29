@@ -64,7 +64,11 @@ class _NexusHomeState extends State<NexusHome> {
     const Text('Confirme o SHA-256 exibido no console de teste. A descoberta não comprova a identidade.'),
     const SizedBox(height:16),
     OutlinedButton.icon(onPressed:busy?null:()=>run(() async {devices=await discover();message='${devices.length} dispositivo(s) encontrado(s)';}),icon:const Icon(Icons.wifi_find),label:const Text('Buscar na rede')),
-    for(final d in devices) ListTile(title:Text(d.name),subtitle:Text('${d.host}:${d.port} • ${d.mode}'),onTap:busy?null:(){host.text=d.host;port.text=d.port.toString();}),
+    for(final d in devices) ListTile(
+      leading: Icon(d.pairingAvailable?Icons.link:Icons.science_outlined),
+      title:Text(d.name),
+      subtitle:Text(d.pairingAvailable?'${d.host}:${d.port} • ${d.mode}':'${d.host} • Diagnóstico, sem pareamento'),
+      onTap:busy||!d.pairingAvailable?null:(){host.text=d.host;port.text=d.port.toString();}),
     const SizedBox(height:12),field(host,'IP local'),field(port,'Porta'),field(pin,'Impressão digital SHA-256'),field(code,'Código de pareamento',secret:true),
     FilledButton(onPressed:busy?null:connect,child:const Text('Parear com segurança')),
   ]);

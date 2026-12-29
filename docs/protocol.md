@@ -1,10 +1,10 @@
 # Protocolo Nexus LAN v1 (experimental)
 
-Flutter -> referência HTTPS -> adaptador de plataforma. A versão C++ do transporte não está implementada.
+Flutter -> referência HTTPS -> adaptador de plataforma. O núcleo C++ de sessão, autorização e descoberta UDP diagnóstica existe e foi testado em host. TLS nativo e adaptadores reais ainda não estão implementados.
 Cada console terá sua própria identidade. Plugin futuro deve usar biblioteca TLS mantida e revisada, sem criptografia caseira.
 
 ## Descoberta
-Datagrama ASCII NEXUS360_DISCOVER_V1 em UDP 47361. Resposta JSON protocol=1, name, mode, port. Endereço vem do remetente; metadados não são confiáveis. Não há segredo na descoberta. Entrada manual continua disponível. Descoberta simulada não equivale a descoberta de Xbox.
+Datagrama ASCII NEXUS360_DISCOVER_V1 em UDP 47361. Resposta JSON protocol=1, name, mode, port. Endereço vem do remetente; metadados não são confiáveis. Não há segredo na descoberta. Entrada manual continua disponível. Descoberta simulada não equivale a descoberta de Xbox. O probe C++ responde com mode=native-probe, port=0 e pairing=false. O app deve indicar diagnóstico e nunca permitir pareamento nesse resultado. A sonda limita respostas a 5/s e não anuncia nenhum endpoint de controle.
 
 ## Segurança
 - HTTPS TCP 47360; referência usa TLS >=1.2, certificado efêmero RSA 2048 e pin SHA-256 DER conferido fora de banda.

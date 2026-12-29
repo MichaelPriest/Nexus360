@@ -3,7 +3,8 @@
 | Fase | Entregas | Estado |
 | --- | --- | --- |
 | 0.1 | Repositório, protocolo de referência, UI adaptativa e política C++ | inicial |
-| 0.2 | Prova nativa XDK: entrada/saída, lifecycle, Winsock, TLS e autenticação local | pendente |
+| 0.1.1 | Núcleo C++ de sessões/roteamento, sonda UDP, prévia de instalador | em validação de host |
+| 0.2 | Prova nativa XDK: entrada/saída, lifecycle, Winsock, TLS e autenticação local | fonte diagnóstica inicial; XDK e hardware pendentes |
 | 0.3 | Monitoramento e leitura de title ID, biblioteca, armazenamento | pendente |
 | 0.4 | Controle dashboard, teclado, perfis, arquivos com escopos | pendente |
 | 0.5 | Gerenciar dashboards, launch.ini, plugins, downloads autorizados e rollback | pendente |

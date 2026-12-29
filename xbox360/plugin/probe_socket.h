@@ -1,0 +1,91 @@
+#ifndef NEXUS_PROBE_SOCKET_H
+#define NEXUS_PROBE_SOCKET_H
+#include "service.h"
+#if defined(NEXUS_XDK)
+#include <xtl.h>
+#include <winsockx.h>
+#else
+#include <sys/socket.h>
+#include <sys/select.h>
+#include <netinet/in.h>
+#include <arpa/inet.h>
+#include <unistd.h>
+#include <cerrno>
+#endif
+namespace nexus {
+class ProbeSocket {
+#if defined(NEXUS_XDK)
+    typedef SOCKET Socket;
+    typedef int AddressLength;
+#else
+    typedef int Socket;
+    typedef socklen_t AddressLength;
+#endif
+    Socket fd_;
+    bool hasReplied_;
+    unsigned long lastReply_;
+    ProbeSocket(const ProbeSocket&);
+    ProbeSocket& operator=(const ProbeSocket&);
+    static Socket invalidSocket(){
+#if defined(NEXUS_XDK)
+        return INVALID_SOCKET;
+#else
+        return -1;
+#endif
+    }
+public:
+    ProbeSocket():fd_(invalidSocket()),hasReplied_(false),lastReply_(0){}
+    ~ProbeSocket(){close();}
+    bool open(const char* bindAddress,unsigned short port){
+        close();
+        if(!bindAddress||!port)return false;
+        struct sockaddr_in addr;std::memset(&addr,0,sizeof(addr));
+        addr.sin_family=AF_INET;addr.sin_port=htons(port);
+        addr.sin_addr.s_addr=inet_addr(bindAddress);
+        if(addr.sin_addr.s_addr==INADDR_NONE)return false;
+        fd_=socket(AF_INET,SOCK_DGRAM,IPPROTO_UDP);
+        if(fd_==invalidSocket())return false;
+        if(bind(fd_,reinterpret_cast<struct sockaddr*>(&addr),sizeof(addr))!=0){close();return false;}
+        hasReplied_=false;lastReply_=0;return true;
+    }
+    // Bounded wait; caller owns the loop and network startup/cleanup.
+    bool tick(unsigned long nowMs){
+        if(fd_==invalidSocket())return false;
+        fd_set read;FD_ZERO(&read);FD_SET(fd_,&read);
+        struct timeval tv;tv.tv_sec=0;tv.tv_usec=100000;
+#if defined(NEXUS_XDK)
+        int ready=select(0,&read,0,0,&tv);
+#else
+        int ready=select(fd_+1,&read,0,0,&tv);
+#endif
+        if(ready<0){
+#if !defined(NEXUS_XDK)
+            if(errno==EINTR)return true;
+#endif
+            return false;
+        }
+        if(!ready)return true;
+        char packet[256];
+        struct sockaddr_in source;AddressLength len=sizeof(source);
+        const int got=recvfrom(fd_,packet,sizeof(packet),0,reinterpret_cast<struct sockaddr*>(&source),&len);
+        if(got<=0)return true;
+        // Ignore non-exact requests and limit replies to 5/s globally.
+        const char* response=probeReply(packet,static_cast<unsigned int>(got));
+        if(!response||(hasReplied_&&nowMs-lastReply_<200))return true;
+        const int sent=sendto(fd_,response,std::strlen(response),0,reinterpret_cast<struct sockaddr*>(&source),len);
+        if(sent>0){hasReplied_=true;lastReply_=nowMs;}
+        return true;
+    }
+    void close(){
+        if(fd_!=invalidSocket()){
+#if defined(NEXUS_XDK)
+            closesocket(fd_);
+#else
+            ::close(fd_);
+#endif
+            fd_=invalidSocket();
+        }
+    }
+};
+}
+#endif

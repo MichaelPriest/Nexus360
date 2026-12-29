@@ -2,12 +2,15 @@
 
 Companion independente para consoles Xbox 360 modificados, inspirado na ideia de segunda tela. Não é afiliado à Microsoft, nem depende do Infinity360 ou da Xbox Live.
 
-**0.1.0 — prévia de desenvolvimento, não instalável no console.**
+**0.1.1 — prévia de desenvolvimento, não instalável no console.**
 
 ## O que existe
 - Referência LAN em Python: descoberta UDP, HTTPS com certificado efêmero e pin SHA-256, pareamento de uso único, sessão temporária, consultas de módulos simulados e pulso de botão simulado.
 - Interface Flutter adaptável: IP/discovery, pareamento, monitor, controle, jogos, arquivos, dashboards, plugins, downloads. Dados de hardware reais não estão disponíveis.
-- Núcleo portátil C++03 de autorização de comandos, sem hooks nativos.
+- Núcleo C++03 de pareamento/sessões, permissões e roteamento (testado em host).
+- Sonda UDP em C++ testada no Linux, detectável no app sem permitir pareamento.
+- Código inicial XDK de diagnóstico com entradas explícitas Start/Stop; não compilado, não instalável no DashLaunch.
+- Planejador offline de launch.ini: preserva arquivo original, calcula slot e gera prévia separada.
 - Testes Python e C++; CI para testes e APK de debug (a verificar no GitHub). Build XEX manual bloqueado até existir projeto nativo e XDK autorizado.
 
 ## Rodar referência local
@@ -26,6 +29,20 @@ flutter pub get
 flutter run
 ```
 Emulador Android: use 10.0.2.2 para acessar o simulador local; descoberta broadcast pode não funcionar. Em iOS físico, broadcast pode exigir entitlement da Apple; use IP manual. Android é o primeiro alvo de CI. Desktop e iOS têm scaffold gerado, mas não foram compilados; web fica para um gateway seguro separado.
+
+Diagnóstico C++ independente (não executar em um Xbox):
+
+```sh
+g++ -std=c++03 -Wall -Wextra -Werror xbox360/plugin/probe_host.cpp -o /tmp/nexus-probe
+/tmp/nexus-probe 127.0.0.1 47361
+```
+Pare o simulador antes de usar a mesma porta. No app, o diagnóstico é detectado, porém não permite conectar. Em rede confiável, use IP LAN do PC em vez de loopback.
+
+Planejar instalação sem alterar o original:
+```sh
+python3 xbox360/installer/plan_launch_ini.py launch.ini --output launch.preview.ini
+```
+**Não aplique a prévia ao console:** nenhum XEX foi validado.
 
 Veja [arquitetura e protocolo](docs/protocol.md), [roadmap e compatibilidade](docs/roadmap.md) e [plugin](xbox360/plugin/README.md).
 

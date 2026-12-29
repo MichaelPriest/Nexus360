@@ -6,7 +6,32 @@ import 'package:crypto/crypto.dart';
 class DetectedConsole {
   final String host, name, mode;
   final int port;
-  DetectedConsole(this.host, this.name, this.mode, this.port);
+  final bool pairingAvailable;
+  DetectedConsole(this.host, this.name, this.mode, this.port,
+      {this.pairingAvailable = true});
+
+  static DetectedConsole? fromPacket(String host, List<int> bytes) {
+    if (bytes.length > 512) return null;
+    try {
+      final data = jsonDecode(utf8.decode(bytes));
+      if (data is! Map || data['protocol'] != 1 ||
+          data['port'] is! int || data['name'] is! String ||
+          data['mode'] is! String || (data['name'] as String).length > 80) {
+        return null;
+      }
+      final port = data['port'] as int;
+      final mode = data['mode'] as String;
+      if (mode == 'native-probe') {
+        if (port != 0 || data['pairing'] != false) return null;
+        return DetectedConsole(host, data['name'], mode, port,
+            pairingAvailable: false);
+      }
+      if (port < 1 || port > 65535 || data['pairing'] == false) return null;
+      return DetectedConsole(host, data['name'], mode, port);
+    } catch (_) {
+      return null;
+    }
+  }
 }
 
 Future<List<DetectedConsole>> discover() async {
@@ -19,16 +44,9 @@ Future<List<DetectedConsole>> discover() async {
       Datagram? packet;
       while ((packet = socket.receive()) != null) {
         final p = packet!;
-        try {
-          final data = jsonDecode(utf8.decode(p.data));
-          if (data is! Map || data['protocol'] != 1 ||
-              data['port'] is! int || data['port'] < 1 ||
-              data['port'] > 65535 || data['name'] is! String ||
-              data['mode'] is! String) continue;
-          final host = p.address.address;
-          found['$host:${data['port']}'] =
-              DetectedConsole(host, data['name'], data['mode'], data['port']);
-        } catch (_) { /* Ignore malformed broadcasts. */ }
+        final device = DetectedConsole.fromPacket(p.address.address, p.data);
+        if (device == null || found.length >= 64) continue;
+        found['${device.host}:${device.port}'] = device;
       }
     });
     try {
