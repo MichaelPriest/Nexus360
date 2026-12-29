@@ -24,7 +24,7 @@ ThemeData nexusTheme({String? fontFamily}){
     ),
     filledButtonTheme:FilledButtonThemeData(style:FilledButton.styleFrom(
       minimumSize:const Size(48,48),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12)),
-      textStyle:const TextStyle(fontWeight:FontWeight.w700))),
+      textStyle:TextStyle(fontFamily:fontFamily,fontWeight:FontWeight.w700))),
     outlinedButtonTheme:OutlinedButtonThemeData(style:OutlinedButton.styleFrom(
       minimumSize:const Size(48,46),side:const BorderSide(color:nexusLine),
       shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12)))),

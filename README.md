@@ -2,7 +2,7 @@
 
 Companion independente para consoles Xbox 360 modificados, inspirado na ideia de segunda tela. Não é afiliado à Microsoft, nem depende do Infinity360 ou da Xbox Live.
 
-**0.2.2 — prévia de desenvolvimento da interface; plugin residente ainda não validado.**
+**0.2.3 — prévia de desenvolvimento da interface; plugin residente ainda não validado.**
 
 ## Identidade visual
 
@@ -14,6 +14,22 @@ Companion independente para consoles Xbox 360 modificados, inspirado na ideia de
 
 [Design e navegação adaptativa](docs/interface.md) · [CI e capturas Flutter](https://github.com/MichaelPriest/Nexus360/actions) — o workflow foi configurado para gerar sete PNGs de testes de widgets com dados fictícios, no artefato `Nexus360-Flutter-UI-Previews`, condicionado à aprovação dos testes.
 
+
+## Capturas reais da interface Flutter (0.2.2)
+
+Geradas por testes de widgets no [CI 52428895182](https://github.com/MichaelPriest/Nexus360/actions/runs/52428895182), com dispositivos e dados fictícios; nenhuma conexão ao console foi executada durante a captura. Não são fotos de um dispositivo físico.
+
+![Desktop — visão geral](docs/images/flutter-0.2.2/desktop-overview.png)
+
+![Tablet — biblioteca em grade](docs/images/flutter-0.2.2/tablet-library.png)
+
+[Tablet — biblioteca em lista](docs/images/flutter-0.2.2/tablet-library-list.png)
+
+<img src="docs/images/flutter-0.2.2/phone-control.png" alt="Celular — controle remoto de demonstração" width="280">
+
+![Paisagem — controle remoto de demonstração](docs/images/flutter-0.2.2/landscape-control.png)
+
+As capturas de pareamento e downloads foram omitidas desta galeria por falha de fonte nos botões durante o teste visual. O ajuste para esse problema está na 0.2.3; novo CI pendente.
 
 ## O que existe
 - Referência LAN em Python: descoberta UDP, HTTPS com certificado efêmero e pin SHA-256, pareamento de uso único, sessão temporária, consultas de módulos simulados e pulso de botão simulado.
@@ -66,10 +82,10 @@ python3 xbox360/installer/plan_launch_ini.py launch.ini --output launch.preview.
 **Não aplique a prévia ao console:** nenhum XEX foi validado.
 
 ### XEX experimental por XSDK
-Workflow separado [.github/workflows/xsdk-probe.yml](.github/workflows/xsdk-probe.yml), com SDK aberto xenosworks fixado no commit usado para builds independentes. O alvo NexusProbe.xex é um título de diagnóstico de 60 s, não um plugin residente. O pacote inclui licenças e hashes. Não há dependência de código ou binários do Infinity360. A compatibilidade XSDK/Xenia/hardware é pendente até resultados de build e teste.
+Workflow separado [.github/workflows/xsdk-probe.yml](.github/workflows/xsdk-probe.yml), com SDK aberto xenosworks fixado no commit usado para builds independentes. O alvo NexusProbe.xex é um título de diagnóstico de 60 s, não um plugin residente. O pacote inclui licenças e hashes. Não há dependência de código ou binários do Infinity360. O [build da sonda](https://github.com/MichaelPriest/Nexus360/actions/runs/52424641667) concluiu e publicou o artefato experimental. Execução em Xenia/hardware permanece pendente.
  
 ### Candidato a laboratório autenticado no Xbox
-Em [xbox360/xsdk-lab](xbox360/xsdk-lab/README.md) existe um segundo alvo foreground, NexusLab.xex, fonte ainda não compilada. Usa a variante Mbed TLS 3.6.7 do XSDK, identidade efêmera gerada num PC e status de rede, armazenamento, idioma e presença de controles via APIs proporcionadas pelo SDK. Sem controle de jogos, serial, perfis ou arquivos. Workflow depende do cache do primeiro build XSDK: atualizar build-request.txt depois do cache estar disponível. Não instala nem substitui o plugin residente.
+Em [xbox360/xsdk-lab](xbox360/xsdk-lab/README.md) existe um segundo alvo foreground, NexusLab.xex, [cross-build concluído](https://github.com/MichaelPriest/Nexus360/actions/runs/52428683626), XEX2 e SHA-256 conferidos, sem execução física. Usa a variante Mbed TLS 3.6.7 do XSDK, identidade efêmera gerada num PC e status de rede, armazenamento, idioma e presença de controles via APIs proporcionadas pelo SDK. Sem controle de jogos, serial, perfis ou arquivos. O workflow reaproveitou o cache do compilador XSDK e publicou o pacote experimental. Não instala nem substitui o plugin residente.
  
 Veja [arquitetura e protocolo](docs/protocol.md), [roadmap e compatibilidade](docs/roadmap.md) e [plugin](xbox360/plugin/README.md).
 
@@ -98,3 +114,6 @@ Biblioteca em grade/lista com ilustração genérica, controle em retrato/paisag
 
 ## 0.2.2 — Refinamento de capturas
 Pareamento móvel mais compacto e carregamento explícito da fonte Material Icons nos testes de captura. Novo CI pendente.
+
+## 0.2.3 — Galeria real e ajuste de fonte
+Cinco PNGs diretamente do CI 0.2.2 publicados após revisão visual; fonte dos botões FilledButton explicitada no tema para os dois cenários restantes. Novo CI pendente.

@@ -20,3 +20,6 @@ Biblioteca em grade ou lista (alternância local durante a sessão), com placeho
 
 ### 0.2.2
 As sete capturas 0.2.1 foram geradas, porém com ícones quadrados (fonte Material Icons não carregada no ambiente de testes). O workflow agora exige a fonte real do cache Flutter. Pareamento compacto no celular; novo CI pendente.
+
+### 0.2.3
+Sete cenários 0.2.2 passaram; cinco capturas originais publicadas em docs/images/flutter-0.2.2. Dois PNGs omitidos por fonte Ahem nos botões preenchidos; tema ajustado para respeitar a fonte de captura, a confirmar no CI.
