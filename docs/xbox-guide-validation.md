@@ -60,3 +60,42 @@ centro de fila, falhas, comandos obsoletos e verificação/publicação;
 ausência de I/O em chamadas de interface. O workflow NexusGuide usa C++03 com
 warnings como erros. Medições em jogo, coexistência e extensão nativa seguem
 pendentes.
+
+## Adaptador real POSIX — laboratório Linux
+
+`core/native_host/resident_local_backend.h` implementa o contrato de backend
+com **arquivos reais locais autorizados**, não rede ou Xbox. O operador fornece
+dois diretórios separados; a raiz de destino é privada (proprietário atual,
+sem permissão de grupo/outros). A entrada do manifesto é cadastrada somente
+pelo operador. O arquivo de origem usa `<id>.src`, staging
+`<id>.<sha256>.part`, e destino `<id>.bin`. Nenhum caminho é recebido pela API.
+O backend recusa links simbólicos, arquivos não regulares, tamanhos divergentes,
+raízes iguais e destinos existentes. O laboratório pressupõe controle exclusivo
+da raiz privada pelo operador/worker; não é uma sandbox contra outros processos
+da mesma conta nem contra alteração concorrente do hardware.
+
+O tamanho parcial é recuperado somente após o operador recadastrar a mesma
+identidade no novo processo, usando a mesma raiz privada e a origem autorizada.
+A fila recomeça em Paused (retomada explícita); um staging do tamanho final
+vai diretamente para Verifying. A identidade inclui ID e SHA-256 no nome
+privado, e o conteúdo completo sempre é verificado antes de publicação; não
+há restauração automática da lista de trabalhos, estado de cancelamento,
+metadados de origem ou credenciais. IDs não podem ser reaproveitados para novos
+trabalhos. O backend suporta oito registros por instância.
+
+Cada bloco é escrito no offset esperado e sincronizado antes de ser confirmado.
+A verificação SHA-256 é incremental com OpenSSL e exige tamanho exato; a
+publicação usa hard link local sem sobrescrita, sincronização e remoção do
+staging. Se houver falha após criar o link final, o arquivo verificado é
+preservado para auditoria; não há limpeza destrutiva automática. Um reinício
+que já encontra o destino não o sobrescreve. Cancelamento remove apenas o
+staging vinculado. Falhas deixam arquivos não publicados para revisão manual.
+Este mecanismo foi testado para recriação normal do processo, não perda de
+energia, armazenamento FATX ou falhas de disco de Xbox.
+
+Testes `tests/guide_resident_local_backend_test.cpp`: transferência em blocos,
+retomada após recriação, verificação de SHA divergente, publicação sem
+sobrescrita, troca de staging após verificação, symlinks, cancelamento,
+recuperação de arquivo completo e recusa de raiz não privada. O backend ainda
+precisa de adaptadores de I/O, hash, publicação e rede específicos do Xbox.
+Sem alterações no Guide visual ou capturas novas nesta etapa.

@@ -4,6 +4,7 @@ on:
     branches: [feat/nexus-core, main]
     paths:
       - 'core/guide/**'
+      - 'core/native_host/resident_local_backend.h'
       - 'xbox360/plugin/resident_download_api.h'
       - 'xbox360/plugin/session.h'
       - 'xbox360/plugin/core.h'
@@ -12,6 +13,7 @@ on:
   pull_request:
     paths:
       - 'core/guide/**'
+      - 'core/native_host/resident_local_backend.h'
       - 'xbox360/plugin/resident_download_api.h'
       - 'xbox360/plugin/session.h'
       - 'xbox360/plugin/core.h'
@@ -25,6 +27,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - run: pkg-config --exists openssl || (sudo apt-get update && sudo apt-get install -y libssl-dev pkg-config openssl)
       - name: Compile and run host tests
         shell: bash
         run: |
@@ -32,6 +35,6 @@ jobs:
           mkdir -p /tmp/nexus-guide-tests
           for source in tests/guide_*_test.cpp; do
             binary="/tmp/nexus-guide-tests/$(basename "$source" .cpp)"
-            g++ -std=c++03 -Wall -Wextra -Werror -pedantic "$source" -o "$binary"
+            g++ -std=c++03 -Wall -Wextra -Werror -pedantic "$source" -o "$binary" $(pkg-config --cflags --libs openssl)
             "$binary"
           done

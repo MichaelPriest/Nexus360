@@ -221,6 +221,18 @@ Testes no Xbox 360 permanecem pendentes.
 
 Fila C++03 de até oito trabalhos com política de atividade, ritmo limitado,
 snapshots para Guide e ações de pausa/retomada/cancelamento revalidadas.
-Há ponte tipada com autorização independente de controle remoto; sem
-transporte nativo, persistência ou backend Xbox nesta etapa.
+Há ponte tipada com autorização independente de controle remoto. O adaptador
+POSIX de laboratório agora transfere arquivos locais autorizados e recupera
+parciais por identidade; transporte, persistência integral da fila e backend
+Xbox permanecem pendentes.
 [Validação e limites do Guide](docs/xbox-guide-validation.md).
+
+### Adaptador local de armazenamento e retomada (host)
+
+Novo backend C++03/POSIX com arquivos de origem autorizados, staging privado,
+I/O em blocos, recuperação de offset com retomada explícita após recriar o
+serviço, verificação incremental SHA-256 (OpenSSL) e publicação sem sobrescrita.
+Testado com arquivos reais no Linux, incluindo falhas por divergência e troca
+indevida do staging, symlinks e cancelamento. Não há rede ou XEX novo nesta
+etapa; as [capturas atuais](#interface-atual--nexus-store-e-downloads) permanecem
+as do CI Flutter já revisado, pois não houve alteração visual.

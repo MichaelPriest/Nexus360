@@ -29,6 +29,12 @@ public:
     // Verify the complete immutable identity against the local approved manifest.
     // IDs identify a single job and must never be reused, even after forget().
     virtual bool authorized(const AuthorizedDownload& item) = 0;
+    // Optional host/platform recovery: prove a staged offset belongs to this
+    // immutable identity. A recovered partial waits for explicit resume.
+    virtual bool recoverOffset(const AuthorizedDownload&, uint64_t& offset) {
+        offset=0;
+        return true;
+    }
     // One bounded step at an exact offset into private staging. Retry/failure
     // MUST report zero committed bytes. Never touch the final destination.
     virtual TransferStep transfer(const AuthorizedDownload& item, uint64_t offset, unsigned int budget) = 0;
@@ -107,12 +113,14 @@ public:
     explicit ResidentDownloads(DownloadBackend& backend): count_(0), backend_(backend) {}
     bool enqueue(const AuthorizedDownload& item) {
         if(count_==Capacity || !valid(item) || find(item.id)>=0 || !backend_.authorized(item)) return false;
+        uint64_t recovered=0;
+        if(!backend_.recoverOffset(item,recovered) || recovered>item.size) return false;
         Entry& job=jobs_[count_++];
         job.item=item;
         unsigned int titleLength=static_cast<unsigned int>(std::strlen(item.title));
         std::memset(job.item.title+titleLength,0,sizeof(job.item.title)-titleLength);
-        job.state=Queued;
-        job.received=0;
+        job.state=recovered==item.size?Verifying:(recovered?Paused:Queued);
+        job.received=recovered;
         job.verified=false;
         return true;
     }

@@ -24,3 +24,11 @@ reduz orçamento durante jogo opt-in e adia verificação/publicação para o
 dashboard. Testes de host não comprovam execução no console.
 O diagnóstico XDK continua inalterado: não anuncia essa capacidade e não
 faz transferências. Veja [contrato e critérios de validação](../../docs/xbox-guide-validation.md).
+
+### Laboratório de armazenamento local
+
+O backend em `core/native_host/resident_local_backend.h` (POSIX/OpenSSL)
+foi testado com dados reais no PC, incluindo recuperação do offset após
+recriar o serviço. Não é código XDK instalável. O protocolo remoto do
+NexusConnect continua sem anunciar essa fila; migração para I/O e rede Xbox,
+persistência integral da fila e validação física são próximas etapas.
