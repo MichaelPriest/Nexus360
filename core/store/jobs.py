@@ -100,3 +100,11 @@ class JobQueue:
             cursor = db.execute("UPDATE jobs SET state=? WHERE id=? AND state='transferring'", ("verifying" if success else "paused",ident))
             if cursor.rowcount != 1:
                 raise ValueError("invalid transfer state")
+
+    def finish_verification(self, ident, success):
+        if type(success) is not bool:
+            raise ValueError("invalid outcome")
+        with closing(self.connect()) as db, db:
+            cursor = db.execute("UPDATE jobs SET state=? WHERE id=? AND state='verifying'", ("verified" if success else "failed",ident))
+            if cursor.rowcount != 1:
+                raise ValueError("invalid verification state")
