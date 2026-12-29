@@ -114,7 +114,7 @@ class NexusSidebar extends StatelessWidget{
       if(!compact)const Text('Nexus360 • Rede local',style:TextStyle(color:nexusMuted,fontSize:11)),
     ]));
   Widget _destination(int i){
-    final color=enabled(i)?(selected==i?nexusLime:nexusWhite):nexusMuted.withAlpha(100);
+    final color=selected==i?nexusLime:enabled(i)?nexusWhite:nexusMuted.withAlpha(100);
     return Padding(padding:const EdgeInsets.only(bottom:6),child:Tooltip(message:labels[i],
       child:Material(color:selected==i?nexusSurfaceHigh:Colors.transparent,borderRadius:BorderRadius.circular(12),
         child:InkWell(borderRadius:BorderRadius.circular(12),onTap:enabled(i)?()=>onSelect(i):null,

@@ -180,18 +180,18 @@ class _NexusHomeState extends State<NexusHome> {
       decoration:InputDecoration(labelText:label),autocorrect:false));
   Widget pairing()=>LayoutBuilder(builder:(ctx,c){
     final intro=NexusPanel(highlighted:true,child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-      const NexusPill('NÃO CONECTADO'),
-      const SizedBox(height:14),
       if(c.maxWidth>=760)...[
+        const NexusPill('NÃO CONECTADO'),
+        const SizedBox(height:14),
         Container(width:64,height:64,decoration:BoxDecoration(color:nexusLime.withAlpha(25),borderRadius:BorderRadius.circular(20)),
           child:const Icon(Icons.router_outlined,color:nexusLime,size:36)),
         const SizedBox(height:16),
       ],
-      const Text('Seu console.\nSua rede.',style:TextStyle(fontSize:33,height:1.08,fontWeight:FontWeight.w900,letterSpacing:-1.2)),
+      Text(c.maxWidth>=760?'Seu console.\nSua rede.':'Seu console, sua rede.',style:TextStyle(fontSize:c.maxWidth>=760?33:25,height:1.08,fontWeight:FontWeight.w900,letterSpacing:-.8)),
+      const SizedBox(height:8),
+      const Text('Descubra dispositivos NexusConnect na rede local.',
+        style:TextStyle(color:nexusMuted,fontSize:14,height:1.4)),
       const SizedBox(height:12),
-      const Text('Descubra um dispositivo NexusConnect na rede local ou informe o endereço manualmente.',
-        style:TextStyle(color:nexusMuted,fontSize:14,height:1.5)),
-      const SizedBox(height:20),
       OutlinedButton.icon(onPressed:busy?null:()=>run(() async{
         devices=await discover();message='${devices.length} dispositivo(s) encontrado(s)';
       }),icon:const Icon(Icons.wifi_find),label:const Text('Buscar na rede')),
@@ -216,7 +216,7 @@ class _NexusHomeState extends State<NexusHome> {
     ]):Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[intro,const SizedBox(height:16),form]);
   });
   Widget pulseButton(String b,String label,{Color? accent,double size=58})=>SizedBox(width:64,height:size,
-    child:OutlinedButton(style:OutlinedButton.styleFrom(foregroundColor:accent??nexusWhite,padding:EdgeInsets.zero),
+    child:OutlinedButton(style:OutlinedButton.styleFrom(foregroundColor:accent??nexusWhite,disabledForegroundColor:isPreview?(accent??nexusMuted):null,padding:EdgeInsets.zero),
       onPressed:busy||client==null||!capabilities.contains('input')?null:()=>run(() async {
         final r=await client!.request('POST','/v1/input',{'button':b});
         message='${r['mode']}: ${r['accepted']}';

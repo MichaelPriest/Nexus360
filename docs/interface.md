@@ -17,3 +17,6 @@ As duas imagens JPEG do README são artes conceituais originais, não capturas n
 
 ## 0.2.1
 Biblioteca em grade ou lista (alternância local durante a sessão), com placeholder gráfico sem capas licenciadas. Controle em paisagem reorganiza os botões existentes; não adiciona comandos. Resumo de transferências usa a fila já implementada. Corrigido erro sintático do CI 0.2.0; novos testes e APK aguardam o CI.
+
+### 0.2.2
+As sete capturas 0.2.1 foram geradas, porém com ícones quadrados (fonte Material Icons não carregada no ambiente de testes). O workflow agora exige a fonte real do cache Flutter. Pareamento compacto no celular; novo CI pendente.

@@ -32,8 +32,15 @@ const demoDownloads=NexusPreview(6,{
 void main(){
   final capture=Platform.environment['NEXUS_CAPTURE_PREVIEWS']=='1';
   final fontPath=Platform.environment['NEXUS_PREVIEW_FONT'];
+  final iconPath=Platform.environment['NEXUS_ICON_FONT'];
   String? font;
   setUpAll(()async{
+    if(capture){
+      if(iconPath==null||!File(iconPath).existsSync())throw StateError('Material Icons font missing for captures');
+      final bytes=await File(iconPath).readAsBytes();
+      final loader=FontLoader('MaterialIcons')..addFont(Future.value(bytes.buffer.asByteData(bytes.offsetInBytes,bytes.lengthInBytes)));
+      await loader.load();
+    }
     if(capture&&fontPath!=null&&File(fontPath).existsSync()){
       final bytes=await File(fontPath).readAsBytes();
       final loader=FontLoader('NexusCapture')..addFont(Future.value(bytes.buffer.asByteData(bytes.offsetInBytes,bytes.lengthInBytes)));

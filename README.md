@@ -2,7 +2,7 @@
 
 Companion independente para consoles Xbox 360 modificados, inspirado na ideia de segunda tela. Não é afiliado à Microsoft, nem depende do Infinity360 ou da Xbox Live.
 
-**0.2.1 — prévia de desenvolvimento da interface; plugin residente ainda não validado.**
+**0.2.2 — prévia de desenvolvimento da interface; plugin residente ainda não validado.**
 
 ## Identidade visual
 
@@ -94,4 +94,7 @@ Seleção múltipla, fila sequencial, histórico privado e retomada de blocos po
 Tema próprio escuro com destaque lima, painel responsivo, navegação lateral e móvel, controle do simulador, biblioteca, arquivos e downloads. A interface respeita capacidades anunciadas pelo serviço; hardware não verificado continua identificado. O primeiro CI 0.2.0 passou no host, mas falhou na análise Flutter por erro de fechamento na navegação; corrigido na 0.2.1, novo CI pendente.
 
 ## 0.2.1 — Biblioteca e controle adaptativos
-Biblioteca em grade/lista com ilustração genérica, controle em retrato/paisagem, resumo de ofertas e progresso da fila. A seleção de visualização é local durante a sessão. Nenhuma capa externa, execução de jogos, novos comandos ou operações de Xbox foram adicionados. Capturas e APK dependem da validação do novo CI.
+Biblioteca em grade/lista com ilustração genérica, controle em retrato/paisagem, resumo de ofertas e progresso da fila. A seleção de visualização é local durante a sessão. Nenhuma capa externa, execução de jogos, novos comandos ou operações de Xbox foram adicionados. Análise Flutter, host e sete cenários visuais aprovados; inspeção encontrou fonte de ícones ausente nas capturas.
+
+## 0.2.2 — Refinamento de capturas
+Pareamento móvel mais compacto e carregamento explícito da fonte Material Icons nos testes de captura. Novo CI pendente.
