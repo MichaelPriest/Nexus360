@@ -8,6 +8,7 @@ import 'nexus_ui.dart';
 import 'inventory_ui.dart';
 import 'profiles_ui.dart';
 import 'profile_store.dart';
+import 'file_browser_ui.dart';
 
 void main() => runApp(const NexusApp(animateStartup:true));
 // Explicit fixture used by UI screenshot tests only; never used by main().
@@ -15,7 +16,8 @@ class NexusPreview {
   final int section;
   final Map<String,dynamic> data;
   final Set<String> capabilities;
-  const NexusPreview(this.section,this.data,this.capabilities);
+  final List<TransferRecord> localTransfers;
+  const NexusPreview(this.section,this.data,this.capabilities,{this.localTransfers=const []});
 }
 class NexusApp extends StatelessWidget {
   final NexusPreview? preview;
@@ -316,7 +318,10 @@ class _NexusHomeState extends State<NexusHome> {
       TextField(key:ValueKey(index), onChanged:(v)=>setState(()=>itemFilter=v),
         decoration:const InputDecoration(prefixIcon:Icon(Icons.search),hintText:'Buscar por nome ou ID',border:OutlineInputBorder())),
       const SizedBox(height:12),
-      if(index==2 && manifest)NexusLibrary(items:filtered,grid:libraryGrid,
+      if(index==3 && localShare)NexusFileBrowser(items:filtered,total:items.length,truncated:value['truncated']==true,
+        initialLocal:widget.preview?.localTransfers??const [],
+        loadLocal:isPreview?null:() async=>TransferStore(await getApplicationDocumentsDirectory()).history())
+      else if(index==2 && manifest)NexusLibrary(items:filtered,grid:libraryGrid,
         onLayout:(value)=>setState(()=>libraryGrid=value))
       else ...[
       Text('${filtered.length} de ${items.length} itens'),

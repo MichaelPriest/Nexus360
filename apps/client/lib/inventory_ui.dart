@@ -9,6 +9,18 @@ class NexusLibrary extends StatelessWidget {
   const NexusLibrary({super.key,required this.items,required this.grid,required this.onLayout});
   String name(dynamic item)=>item is Map?(item['name']??'Sem nome').toString():item.toString();
   String? identifier(dynamic item)=>item is Map&&item['id']!=null?item['id'].toString():null;
+  void showDetails(BuildContext context,dynamic item){
+    showDialog<void>(context:context,builder:(ctx)=>AlertDialog(
+      title:Text(name(item)),content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
+        const Icon(Icons.sports_esports_outlined,color:nexusLime,size:48),
+        const SizedBox(height:12),
+        if(identifier(item)!=null)SelectableText('ID: ${identifier(item)}'),
+        const SizedBox(height:8),
+        const Text('Origem: manifesto do proprietário. Presença no console, capa e instalação não verificadas.'),
+        const SizedBox(height:8),
+        const Text('Execução pelo aplicativo ainda não disponível.',style:TextStyle(color:nexusMuted)),
+      ])),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Fechar'))]));
+  }
   @override Widget build(BuildContext context)=>Column(
     crossAxisAlignment:CrossAxisAlignment.stretch,children:[
       Wrap(alignment:WrapAlignment.spaceBetween,crossAxisAlignment:WrapCrossAlignment.center,spacing:8,children:[
@@ -22,17 +34,20 @@ class NexusLibrary extends StatelessWidget {
       if(items.isEmpty)const NexusPanel(child:Text('Nenhum jogo encontrado.'))
       else if(!grid)
         for(final item in items)Padding(padding:const EdgeInsets.only(bottom:8),child:NexusPanel(
-          padding:const EdgeInsets.all(4),child:ListTile(
+          padding:const EdgeInsets.all(4),child:Material(type:MaterialType.transparency,child:ListTile(
             leading:const Icon(Icons.sports_esports_outlined,color:nexusLime),
             title:Text(name(item)),subtitle:identifier(item)==null?null:Text('ID: ${identifier(item)}'),
-          ),
+            onTap:()=>showDetails(context,item),trailing:const Icon(Icons.chevron_right),
+          )),
         ))
       else LayoutBuilder(builder:(context,c){
         final count=c.maxWidth>=850?4:c.maxWidth>=520?3:c.maxWidth>=270?2:1;
         final width=(c.maxWidth-(count-1)*12)/count;
         return Wrap(spacing:12,runSpacing:12,children:[
           for(final item in items)SizedBox(width:width,child:NexusPanel(
-            padding:const EdgeInsets.all(10),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            padding:const EdgeInsets.all(10),child:Material(type:MaterialType.transparency,child:InkWell(
+            borderRadius:BorderRadius.circular(12),onTap:()=>showDetails(context,item),
+            child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
               Container(width:double.infinity,height:100,decoration:BoxDecoration(
                 borderRadius:BorderRadius.circular(12),
                 gradient:const LinearGradient(colors:[nexusSurfaceHigh,nexusBackground],
@@ -43,7 +58,7 @@ class NexusLibrary extends StatelessWidget {
                 style:const TextStyle(fontSize:15,fontWeight:FontWeight.w700))),
               if(identifier(item)!=null)Text('ID: ${identifier(item)}',maxLines:1,overflow:TextOverflow.ellipsis,
                 style:const TextStyle(color:nexusMuted,fontSize:11)),
-            ]),
+            ]))),
           )),
         ]);
       }),

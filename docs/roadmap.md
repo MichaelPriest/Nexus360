@@ -63,3 +63,6 @@ Builds XSDK da sonda e laboratório autenticado concluídos, artefatos disponív
 
 ### 0.2.4
 Agenda de consoles local, entrada animada e ícone Android próprio. Novos testes de persistência, validação e widgets aguardam CI. Sem sessões simultâneas, sincronização externa, auto-conexão ou alteração nativa.
+
+### 0.2.6
+Gerenciador visual de metadados/histórico e detalhes de jogos; nenhuma ampliação do protocolo ou suporte de hardware. CI pendente.

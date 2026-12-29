@@ -2,7 +2,7 @@
 
 Companion independente para consoles Xbox 360 modificados, inspirado na ideia de segunda tela. Não é afiliado à Microsoft, nem depende do Infinity360 ou da Xbox Live.
 
-**0.2.5 — prévia de desenvolvimento da interface; plugin residente ainda não validado.**
+**0.2.6 — prévia de desenvolvimento da interface; plugin residente ainda não validado.**
 
 ## Identidade visual
 
@@ -130,4 +130,7 @@ Cinco PNGs diretamente do CI 0.2.2 publicados após revisão visual; fonte dos b
 Perfis locais de nome, IP e porta (até 32), com inclusão, edição, remoção e seleção somente sem sessão ativa. Ao selecionar, o PIN SHA-256 e o código anteriores são apagados; novo pareamento obrigatório. Sem descoberta automática nem armazenamento de credenciais. Entrada animada curta, respeitando preferência de redução de movimento; ícone Android próprio no projeto gerado. CI 0.2.4: análise e host aprovados, 21 testes Flutter aprovados e um teste visual de perfis falhou por camada de Material. Corrigido na 0.2.5; novo CI pendente. Outras plataformas não foram compiladas.
 
 ## 0.2.5 — Correção visual de perfis
-Camada Material separada para feedback de toque na lista e proteção contra abertura repetida da tela de configurações. Host, análise Flutter e 22 testes aprovados, oito capturas geradas e smoke LAN concluído; build APK em CI.
+Camada Material separada para feedback de toque na lista e proteção contra abertura repetida da tela de configurações. Host, análise Flutter e 22 testes aprovados, oito capturas geradas, smoke LAN e APK concluídos no [CI 52431558080](https://github.com/MichaelPriest/Nexus360/actions/runs/52431558080).
+
+## 0.2.6 — Arquivos e detalhes de jogos
+Dois painéis responsivos: metadados da pasta autorizada do PC e histórico privado de transferências do aplicativo. Seleção mostra nome, tipo, tamanho ou SHA-256 registrado; sem navegação em subpastas, cópia direta, abertura, instalação ou exclusão. Biblioteca abre detalhes de manifesto (nome e ID), sem execução/capas externas. Três novos testes visuais; CI pendente.

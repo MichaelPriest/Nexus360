@@ -31,3 +31,6 @@ Agenda de consoles persistida localmente com nome, IP numérico e porta; limite 
 Componente interativo de perfil usa Material transparente para desenhar feedback de toque. Abertura de configurações protegida contra duplo toque. A versão 0.2.4 passou na análise e 21 testes Flutter, mas falhou no novo teste visual, corrigido no código; CI 0.2.5 pendente.
 
 Validação 0.2.5: host, análise e 22 testes Flutter aprovados, oito capturas geradas; agenda publicada com dados de exemplo e faixa debug do fixture.
+
+### 0.2.6
+Gerenciador de arquivos somente leitura em dois painéis, detalhes dos jogos, novos cenários desktop e mobile. Captura de perfis sem faixa debug do fixture. 0.2.5 APK e CI aprovados; 0.2.6 pendente.

@@ -8,6 +8,7 @@ import 'package:nexus360/main.dart';
 import 'package:nexus360/profile_store.dart';
 import 'package:nexus360/profiles_ui.dart';
 import 'package:nexus360/nexus_ui.dart';
+import 'package:nexus360/transfer_store.dart';
 
 class DemoProfileStore extends ProfileStore {
   DemoProfileStore():super(Directory.systemTemp);
@@ -40,6 +41,17 @@ const demoDownloads=NexusPreview(6,{
     {'id':3,'name':'diagnostico.bin','size_bytes':32768},
   ],
 },demoCaps);
+
+const demoFiles=NexusPreview(3,{
+  'source':'local_share','hardware_verified':false,'items':[
+    {'name':'Documentos de exemplo','kind':'directory'},
+    {'name':'manual.txt','kind':'file','size_bytes':20480},
+    {'name':'config-demo.ini','kind':'file','size_bytes':1024},
+  ],
+},demoCaps,localTransfers:[
+  TransferRecord('sample-1','tema-exemplo.zip','0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',524288,524288,true,null),
+  TransferRecord('sample-2','diagnostico.bin','abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789',32768,16384,false,null),
+]);
 
 void main(){
   final capture=Platform.environment['NEXUS_CAPTURE_PREVIEWS']=='1';
@@ -99,6 +111,23 @@ void main(){
   testWidgets('tablet library fits 1024x768',(tester)=>render(tester,const Size(1024,768),'tablet-library',preview:demoLibrary));
   testWidgets('desktop dashboard fits 1440x960',(tester)=>render(tester,const Size(1440,960),'desktop-overview',preview:demoOverview));
   testWidgets('mobile saved profiles fits 390x844',(tester)=>render(tester,const Size(390,844),'phone-profiles',
-    screen:MaterialApp(theme:nexusTheme(fontFamily:font),home:NexusProfilesPage(store:DemoProfileStore(),allowSelect:true))));
+    screen:MaterialApp(debugShowCheckedModeBanner:false,theme:nexusTheme(fontFamily:font),home:NexusProfilesPage(store:DemoProfileStore(),allowSelect:true))));
+  testWidgets('desktop file browser shows details without operations',(tester)=>render(tester,const Size(1440,960),'desktop-files',
+    preview:demoFiles,interaction:(tester) async{
+      await tester.tap(find.text('manual.txt'));
+      await tester.pumpAndSettle();
+      expect(find.text('Detalhes do item'),findsOneWidget);
+      expect(find.text('Arquivos recebidos'),findsOneWidget);
+      await tester.tap(find.text('tema-exemplo.zip'));
+      await tester.pumpAndSettle();
+      expect(find.text('SHA-256 anunciado'),findsOneWidget);
+    }));
+  testWidgets('mobile file browser fits 390x844',(tester)=>render(tester,const Size(390,844),'phone-files',preview:demoFiles));
+  testWidgets('library details are read-only',(tester)=>render(tester,const Size(1024,768),'tablet-game-details',
+    preview:demoLibrary,interaction:(tester)async{
+      await tester.tap(find.text('Projeto de corrida'));
+      await tester.pumpAndSettle();
+      expect(find.text('Execução pelo aplicativo ainda não disponível.'),findsOneWidget);
+    }));
   testWidgets('mobile download queue fits 390x844',(tester)=>render(tester,const Size(390,844),'phone-downloads',preview:demoDownloads));
 }
