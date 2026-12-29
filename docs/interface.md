@@ -59,3 +59,7 @@ compilada, mas não tem screenshot revisada nesta revisão.
 - Publicar as imagens no repositório com caminhos estáveis por revisão e citar o run/commit.
 - Distinguir capturas de widget, conceitos visuais, capturas de Windows e testes físicos do Xbox; não simular homologação.
 - Mudanças sem interface (por exemplo, núcleo residente) atualizam status e limites no README; não inventar capturas de hardware.
+
+
+## Segunda tela (laboratório)
+A nova seção **Segunda tela**, no menu Mais do celular e na navegação lateral de telas largas, apresenta mídia sintética, comandos de reprodução/pausa/parada/avanço/retorno e campo de teclado remoto. Ações somente com a capacidade explícita `companion_controls_simulated` e modo `simulator`. Prévia visual sem comandos: `phone-companion.png` será capturada pelo workflow Flutter; não há imagem real nova até a execução do CI. O conteúdo digitado não é persistido nem retornado pelo servidor. Não é integração com jogos, Guide ou Xbox físico.

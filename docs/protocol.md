@@ -55,3 +55,13 @@ O status autenticado anuncia capacidades explícitas; o simulador passou a publi
 
 ### Cliente Rust desktop 0.1.3
 Download exclusivo por oferta anunciada de local_offers, com rechecagem autenticada de status e índice, confirmação do usuário e comparação de id/nome/tamanho/digest. GET /v1/downloads/{id}/{offset} gerado somente com inteiros validados; blocos de 32768 bytes, validação de campos e SHA-256 integral. Área privada, nome pelo digest, sem sobrescrita, cancelamento e limites. Sem uploads ou instalação.
+
+
+## Segunda tela: demonstração opt-in
+Ativar com `python -m core.simulator.server --companion-demo`. Somente a referência Python anuncia `companion_controls_simulated` com modo `simulator`. Todas as rotas abaixo requerem token; sem opção ativa não existem.
+| Método | Rota | Contrato |
+| --- | --- | --- |
+| GET | /v1/companion | mode, keyboard_open, media (state, position_seconds, duration_seconds) |
+| POST | /v1/companion/media | {"command":"play\|pause\|stop\|forward\|rewind"} — um único enum; retorna snapshot |
+| POST | /v1/companion/text | {"text":"Olá"} — 1 a 256 bytes UTF-8 sem controles; retorna mode e accepted_bytes |
+A mídia é um estado de teste de 900 s, sem relógio de reprodução, arquivo ou player. Avanço/retorno de 15 s, limitado ao intervalo. Teclado de teste aberto pelo operador ao habilitar a opção; se fechado, HTTP 409. Texto não é registrado, armazenado nem ecoado. Sem execução, pesquisa, URL ou integração nativa. Cliente revalida status antes de mutações.

@@ -9,6 +9,7 @@ from core.store.providers import ProviderRegistry
 from core.store.jobs import JobQueue
 from core.store.discovery_registry import DiscoveryRegistry
 import re
+from core.simulator.companion import CompanionDemo, CAPABILITY
 
 DISCOVERY = b"NEXUS360_DISCOVER_V1"
 MAX_BODY = 4096
@@ -22,7 +23,8 @@ READ = {
     "/v1/downloads": {"items":[]},
 }
 class State:
-    def __init__(self, store=None, jobs=None, store_discovery=None):
+    def __init__(self, store=None, jobs=None, store_discovery=None, companion_demo=False):
+        self.companion = CompanionDemo() if companion_demo else None
         self.store = store
         self.store_discovery = store_discovery
         self.jobs = jobs
@@ -72,7 +74,13 @@ class Handler(BaseHTTPRequestHandler):
                 status["capabilities"].append("store_discovery")
             if self.server.state.jobs is not None:
                 status["capabilities"].append("store_jobs_simulated")
+            if self.server.state.companion is not None:
+                status["capabilities"].append(CAPABILITY)
             return self.reply(200, status)
+        if self.path == "/v1/companion" and self.server.state.companion is not None:
+            with self.server.state.lock:
+                snapshot = self.server.state.companion.snapshot()
+            return self.reply(200, snapshot)
         if self.path.split("?", 1)[0] == "/v1/store/discovery" and self.server.state.store_discovery is not None:
             try:
                 params = parse_qs(urlsplit(self.path).query, strict_parsing=True, keep_blank_values=True, max_num_fields=5, errors="strict")
@@ -108,7 +116,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         job_action = re.fullmatch(r"/v1/store/jobs/([0-9a-f]{32})/(pause|resume|cancel)", self.path)
         job_route = self.server.state.jobs is not None and (self.path == "/v1/store/jobs" or job_action is not None)
-        if not job_route and self.path not in ("/v1/pair","/v1/input","/v1/logout"): return self.reply(404,{"error":"not_found"})
+        companion_route = self.server.state.companion is not None and self.path in ("/v1/companion/media", "/v1/companion/text")
+        if not job_route and not companion_route and self.path not in ("/v1/pair","/v1/input","/v1/logout"): return self.reply(404,{"error":"not_found"})
         if self.path!="/v1/pair" and not self.authorized(): return self.reply(401,{"error":"unauthorized"})
         try:
             n=int(self.headers.get("Content-Length","0"))
@@ -116,6 +125,17 @@ class Handler(BaseHTTPRequestHandler):
             data=json.loads(self.rfile.read(n))
             if not isinstance(data,dict): raise ValueError()
         except (ValueError,UnicodeError): return self.reply(400,{"error":"invalid_body"})
+        if companion_route:
+            try:
+                with self.server.state.lock:
+                    state = self.server.state
+                    if state.tokens.get(self.headers["Authorization"][7:], 0) <= time.monotonic():
+                        return self.reply(401, {"error":"unauthorized"})
+                    action = state.companion.media if self.path.endswith("/media") else state.companion.text
+                    result = action(data)
+                return self.reply(200, result)
+            except ValueError as e:
+                return self.reply(409 if str(e) == "keyboard_closed" else 400, {"error":str(e)})
         if job_route:
             try:
                 if job_action:
@@ -199,13 +219,14 @@ def main():
     parser.add_argument("--store-discovery-manifest", action="append", default=[], help="Local metadata-only discovery manifest")
     parser.add_argument("--store-omni-featured", action="append", default=[], help="Local Omni360 featured.json; metadata only")
     parser.add_argument("--store-jobs-db", help="Opt-in persistent simulated queue database")
+    parser.add_argument("--companion-demo", action="store_true", help="Opt-in synthetic media and keyboard controls")
     args=parser.parse_args()
     if args.store_jobs_db and not args.store_manifest:
         parser.error("--store-jobs-db requires --store-manifest")
     store = ProviderRegistry(args.store_manifest) if args.store_manifest else None
     store_discovery = DiscoveryRegistry(args.store_discovery_manifest, args.store_omni_featured) if args.store_discovery_manifest or args.store_omni_featured else None
     with tempfile.TemporaryDirectory() as d:
-        ctx,fp=certificate(d); state=State(store, JobQueue(args.store_jobs_db) if args.store_jobs_db else None, store_discovery)
+        ctx,fp=certificate(d); state=State(store, JobQueue(args.store_jobs_db) if args.store_jobs_db else None, store_discovery, args.companion_demo)
         with Server((args.bind,args.port),state,ctx) as srv:
             threading.Thread(target=discovery,args=(args.bind,47361,args.port),daemon=True).start()
             print(f"SIMULATOR ONLY | TLS SHA256: {fp}\nPairing code (5 min, 5 tries): {state.code}",flush=True)

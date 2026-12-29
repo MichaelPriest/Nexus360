@@ -69,6 +69,35 @@ class Integration(unittest.TestCase):
             self.assertEqual(self.request("GET",route+suffix,token=token)[0],400)
         self.state.store_discovery = None
         self.assertEqual(self.request("GET",route,token=token)[0],404)
+    def test_companion_opt_in(self):
+        token=self.pair()
+        route="/v1/companion"
+        self.assertNotIn("companion_controls_simulated",self.request("GET","/v1/status",token=token)[1]["capabilities"])
+        self.assertEqual(self.request("GET",route,token=token)[0],404)
+        self.assertEqual(self.request("POST",route+"/media",{"command":"play"},token)[0],404)
+        from core.simulator.companion import CompanionDemo
+        self.state.companion=CompanionDemo()
+        self.assertIn("companion_controls_simulated",self.request("GET","/v1/status",token=token)[1]["capabilities"])
+        self.assertEqual(self.request("GET",route)[0],401)
+        self.assertEqual(self.request("POST",route+"/text",{"text":"hello"})[0],401)
+        for command, expected in [("play","playing"),("pause","paused"),("stop","stopped")]:
+            status,body=self.request("POST",route+"/media",{"command":command},token)
+            self.assertEqual(status,200)
+            self.assertEqual(body["media"]["state"],expected)
+        self.assertEqual(self.request("POST",route+"/media",{"command":"forward"},token)[1]["media"]["position_seconds"],15)
+        self.assertEqual(self.request("POST",route+"/media",{"command":"rewind"},token)[1]["media"]["position_seconds"],0)
+        for invalid in ([], "launch", None):
+            self.assertEqual(self.request("POST",route+"/media",{"command":invalid},token)[0],400)
+        for invalid in ("", "x"*257, "é"*129, "a\n", "\ud800", []):
+            self.assertEqual(self.request("POST",route+"/text",{"text":invalid},token)[0],400)
+        status,body=self.request("POST",route+"/text",{"text":"Olá"},token)
+        self.assertEqual(status,200)
+        self.assertEqual(body,{"mode":"simulator","accepted_bytes":4})
+        self.assertNotIn("Olá",str(self.state.companion.__dict__))
+        self.state.companion.keyboard_open=False
+        self.assertEqual(self.request("POST",route+"/text",{"text":"a"},token)[0],409)
+        self.request("POST","/v1/logout",{},token)
+        self.assertEqual(self.request("POST",route+"/media",{"command":"play"},token)[0],401)
     def test_one_use(self):
         self.pair(); self.assertEqual(self.request("POST","/v1/pair",{"code":self.state.code})[0],403)
     def test_rate_limit(self):

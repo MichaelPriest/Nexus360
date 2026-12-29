@@ -37,6 +37,10 @@ A captura em tela ampla é Flutter, não a interface Rust/Tauri. O [artefato com
 
 **Manutenção visual:** cada alteração de interface deve atualizar README e [documentação de interface](docs/interface.md), com capturas reais revisadas do CI quando disponíveis, origem/commit e indicação explícita de dados fictícios. Conceitos visuais não substituem screenshots ou validação física.
 
+## Paridade com Xbox 360 SmartGlass
+
+A paridade ainda não é completa. A referência histórica e o estado de cada recurso estão em [SmartGlass: matriz de paridade](docs/smartglass-parity.md). O simulador opt-in `--companion-demo` oferece teclado remoto de teste e comandos de mídia sintética (sem reprodução real). O Flutter inclui a seção **Segunda tela**, habilitada somente quando o simulador anuncia a capacidade. O cenário `phone-companion.png` foi adicionado aos testes visuais: sua captura real deve ser publicada após o CI. As imagens acima continuam sendo da versão anterior.
+
 ## Identidade visual
 
 ![Nexus360 — conceito para celular, tablet e desktop](docs/images/nexus360-hero.jpg)

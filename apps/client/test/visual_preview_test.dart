@@ -149,5 +149,13 @@ void main(){
       expect(find.textContaining('Requer arquivos originais'),findsOneWidget);
       expect(find.text('Baixar'),findsNothing);
     }));
+  testWidgets('mobile second screen is explicitly simulated',(tester)=>render(tester,const Size(390,844),'phone-companion',
+    preview:const NexusPreview(8,{'mode':'simulator','keyboard_open':true,
+      'media':{'state':'paused','position_seconds':60,'duration_seconds':900}},
+      {'status','companion_controls_simulated'}),interaction:(tester) async{
+        expect(find.text('Teclado remoto'),findsOneWidget);
+        expect(find.text('Não controla um Xbox real. Nenhuma mídia é reproduzida.'),findsOneWidget);
+        expect(tester.widget<IconButton>(find.byWidgetPredicate((w)=>w is IconButton&&w.tooltip=='Reproduzir')).onPressed,isNull);
+    }));
   testWidgets('mobile download queue fits 390x844',(tester)=>render(tester,const Size(390,844),'phone-downloads',preview:demoDownloads));
 }
