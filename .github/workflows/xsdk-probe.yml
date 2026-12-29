@@ -1,0 +1,75 @@
+name: Nexus360 XSDK foreground probe
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/nexus-core, main]
+    paths:
+      - 'xbox360/xsdk-probe/**'
+      - 'xbox360/plugin/probe_socket.h'
+      - 'xbox360/plugin/service.h'
+      - 'xbox360/plugin/session.h'
+      - 'xbox360/plugin/core.h'
+      - '.github/workflows/xsdk-probe.yml'
+permissions:
+  contents: read
+concurrency:
+  group: xsdk-probe-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  xsdk-probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      XSDK_COMMIT: 74dfcca8d21c5fe83b59079ef0e032e62994c1a2
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check portable discovery before cross-build
+        run: python3 -m unittest discover -s tests -p test_native_probe.py -v
+      - name: Install compiler build prerequisites
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y build-essential bison flex texinfo libgmp-dev libmpfr-dev libmpc-dev curl libcurl4-openssl-dev xz-utils patch python3 cmake ninja-build git glslang-tools
+      - name: Pin open-source XSDK
+        run: |
+          git clone https://github.com/xenosworks/xsdk.git "$HOME/xsdk"
+          git -C "$HOME/xsdk" checkout "$XSDK_COMMIT"
+          test "$(git -C "$HOME/xsdk" rev-parse HEAD)" = "$XSDK_COMMIT"
+      - uses: actions/cache@v4
+        id: toolchain
+        with:
+          path: ~/xsdk-gcc
+          key: nexus-xsdk-gcc-74dfcca8-ubuntu2404-v1
+      - name: Build GCC cross-toolchain on cache miss
+        if: steps.toolchain.outputs.cache-hit != 'true'
+        run: |
+          cd "$HOME/xsdk"
+          PREFIX="$HOME/xsdk-gcc" WORK="$RUNNER_TEMP/xsdk-gcc-work" JOBS=4 bash tools/toolchain/build.sh
+      - name: Build XSDK runtime
+        run: |
+          cd "$HOME/xsdk"
+          make -j4 build/libxsdk.a
+      - name: Cross-build diagnostic title
+        run: |
+          cmake -S xbox360/xsdk-probe -B "$RUNNER_TEMP/nexus-probe" -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE="$HOME/xsdk/cmake/xsdk.cmake" \
+            -DXSDK_TOOLCHAIN="$HOME/xsdk-gcc" -DCMAKE_BUILD_TYPE=Release
+          cmake --build "$RUNNER_TEMP/nexus-probe" --parallel 2
+      - name: Stage XEX2 artifact and license notices
+        run: |
+          mkdir -p "$RUNNER_TEMP/nexus-probe-package"
+          cp "$RUNNER_TEMP/nexus-probe/NexusProbe.xex" "$RUNNER_TEMP/nexus-probe-package/"
+          cp LICENSE "$RUNNER_TEMP/nexus-probe-package/Nexus360-LICENSE.txt"
+          cp "$HOME/xsdk/LICENSE" "$RUNNER_TEMP/nexus-probe-package/XSDK-LICENSE.txt"
+          cp "$HOME/xsdk/THIRD_PARTY_NOTICES.md" "$RUNNER_TEMP/nexus-probe-package/"
+          cp xbox360/xsdk-probe/README.md "$RUNNER_TEMP/nexus-probe-package/"
+          cd "$RUNNER_TEMP/nexus-probe-package"
+          python3 -c 'from pathlib import Path; b=Path("NexusProbe.xex").read_bytes(); assert len(b)>4096 and b[:4]==b"XEX2"'
+          printf '%s\n' "$GITHUB_SHA" > BUILD-COMMIT.txt
+          printf '%s\n' "$XSDK_COMMIT" > XSDK-COMMIT.txt
+          sha256sum NexusProbe.xex > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Nexus360-XSDK-Probe-Experimental
+          path: ${{ runner.temp }}/nexus-probe-package/
+          if-no-files-found: error
+          retention-days: 14

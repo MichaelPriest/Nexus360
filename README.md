@@ -54,6 +54,9 @@ python3 xbox360/installer/plan_launch_ini.py launch.ini --output launch.preview.
 ```
 **Não aplique a prévia ao console:** nenhum XEX foi validado.
 
+### XEX experimental por XSDK
+Workflow separado [.github/workflows/xsdk-probe.yml](.github/workflows/xsdk-probe.yml), com SDK aberto xenosworks fixado no commit usado para builds independentes. O alvo NexusProbe.xex é um título de diagnóstico de 60 s, não um plugin residente. O pacote inclui licenças e hashes. Não há dependência de código ou binários do Infinity360. A compatibilidade XSDK/Xenia/hardware é pendente até resultados de build e teste.
+ 
 Veja [arquitetura e protocolo](docs/protocol.md), [roadmap e compatibilidade](docs/roadmap.md) e [plugin](xbox360/plugin/README.md).
 
 MIT. Não inclui XDK, firmware, jogos, chaves ou conteúdo proprietário.

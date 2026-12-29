@@ -6,7 +6,11 @@
 #include <winsockx.h>
 #else
 #include <sys/socket.h>
+#if defined(__XSDK__)
+#include <poll.h>
+#else
 #include <sys/select.h>
+#endif
 #include <netinet/in.h>
 #include <arpa/inet.h>
 #include <unistd.h>
@@ -51,12 +55,18 @@ public:
     // Bounded wait; caller owns the loop and network startup/cleanup.
     bool tick(unsigned long nowMs,const char* trustedReply=0){
         if(fd_==invalidSocket())return false;
+#if defined(__XSDK__)
+        // XSDK documents a 64-descriptor fd_set; poll also handles larger FDs.
+        struct pollfd p={fd_,POLLIN,0};int ready=poll(&p,1,100);
+        if(ready>0&&!(p.revents&POLLIN))return false;
+#else
         fd_set read;FD_ZERO(&read);FD_SET(fd_,&read);
         struct timeval tv;tv.tv_sec=0;tv.tv_usec=100000;
 #if defined(NEXUS_XDK)
         int ready=select(0,&read,0,0,&tv);
 #else
         int ready=select(fd_+1,&read,0,0,&tv);
+#endif
 #endif
         if(ready<0){
 #if !defined(NEXUS_XDK)
