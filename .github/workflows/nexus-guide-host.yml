@@ -1,0 +1,31 @@
+name: NexusGuide host tests
+on:
+  push:
+    branches: [feat/nexus-core, main]
+    paths:
+      - 'core/guide/**'
+      - 'tests/guide_*_test.cpp'
+      - '.github/workflows/nexus-guide-host.yml'
+  pull_request:
+    paths:
+      - 'core/guide/**'
+      - 'tests/guide_*_test.cpp'
+      - '.github/workflows/nexus-guide-host.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  guide:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and run host tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/nexus-guide-tests
+          for source in tests/guide_*_test.cpp; do
+            binary="/tmp/nexus-guide-tests/$(basename "$source" .cpp)"
+            g++ -std=c++03 -Wall -Wextra -Werror -pedantic "$source" -o "$binary"
+            "$binary"
+          done
