@@ -4,6 +4,14 @@ Companion independente para consoles Xbox 360 modificados, inspirado na ideia de
 
 **0.2.8 — prévia de desenvolvimento da interface; plugin residente ainda não validado.**
 
+## Três entregáveis independentes
+
+- **NexusConnect.xex:** plugin residente C/C++ para Xbox 360 modificado, agnóstico de dashboard como meta, ainda não validado.
+- **Nexus360 Mobile:** aplicativo Flutter para Android, iOS, celulares e tablets. APK Android de debug validado no CI.
+- **Nexus360 Desktop:** aplicativo Windows x64 nativo e autônomo, usando a mesma base Flutter, com fluxo de build próprio; compilação Windows pendente. Linux/macOS são alvos posteriores.
+
+Todos se comunicam diretamente por LAN, sem exigir Infinity360, Xbox Live, computador intermediário ou nuvem. Essa é a arquitetura alvo; a comunicação com o plugin residente não está comprovada. [Arquitetura](docs/architecture.md) · [Windows](docs/windows.md).
+
 ## Identidade visual
 
 ![Nexus360 — conceito para celular, tablet e desktop](docs/images/nexus360-hero.jpg)
@@ -82,7 +90,7 @@ cd build/flutter
 flutter pub get
 flutter run
 ```
-Emulador Android: use 10.0.2.2 para acessar o simulador local; descoberta broadcast pode não funcionar. Em iOS físico, broadcast pode exigir entitlement da Apple; use IP manual. Android é o primeiro alvo de CI. Desktop e iOS têm scaffold gerado, mas não foram compilados; web fica para um gateway seguro separado.
+Emulador Android: use 10.0.2.2 para acessar o simulador local; descoberta broadcast pode não funcionar. Em iOS físico, broadcast pode exigir entitlement da Apple; use IP manual. Android é o primeiro alvo de CI. Windows dispõe de [workflow próprio](.github/workflows/windows.yml) e preparação [PowerShell](docs/windows.md), ainda sem build confirmado; iOS, Linux e macOS não foram compilados; web fica para um gateway seguro separado.
 
 Laboratório TLS C++ para testar o cliente no PC Linux (OpenSSL e headers instalados):
 ```sh
@@ -157,4 +165,4 @@ Dois painéis responsivos: metadados da pasta autorizada do PC e histórico priv
 Três cores de destaque do tema escuro (Lima, Azul, Âmbar) gravadas localmente. Capas escolhidas pelo proprietário na ficha de jogos com ID hexadecimal válido, PNG/JPEG estático até 4 MiB, dimensões limitadas e conversão para miniatura PNG de até 320×440. Até 48 capas guardadas na área privada; sem busca remota, envio ao Xbox ou instalação. CI 0.2.7 passou no host, porém análise Flutter interrompida por aviso de variável não utilizada; corrigido na 0.2.8.
 
 ## 0.2.8 — Refinamento de importação
-Contagem de capas válidas e varredura limitada a 128 entradas, bloqueio de fechamento durante importação, correção do aviso de análise. Host, análise Flutter, testes de widgets e persistência, 13 capturas e smoke LAN aprovados no [CI 52509068725](https://github.com/MichaelPriest/Nexus360/actions/runs/52509068725). Consulte o CI para o resultado da compilação APK. Seletor de arquivos em dispositivo físico e execução no Xbox não testados.
+Contagem de capas válidas e varredura limitada a 128 entradas, bloqueio de fechamento durante importação, correção do aviso de análise. Host, análise Flutter, testes de widgets e persistência, 13 capturas e smoke LAN aprovados no [CI 52509068725](https://github.com/MichaelPriest/Nexus360/actions/runs/52509068725). Compilação APK concluída e [artefato de debug disponível](https://github.com/MichaelPriest/Nexus360/actions/runs/52509068725/artifacts/18139971037). Seletor de arquivos em dispositivo físico e execução no Xbox não testados.

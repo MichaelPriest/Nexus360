@@ -1,0 +1,59 @@
+name: Nexus360 Windows
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/nexus-core, main]
+    paths:
+      - 'apps/client/**'
+      - 'scripts/prepare_windows.ps1'
+      - '.github/workflows/windows.yml'
+  pull_request:
+    paths:
+      - 'apps/client/**'
+      - 'scripts/prepare_windows.ps1'
+      - '.github/workflows/windows.yml'
+permissions:
+  contents: read
+concurrency:
+  group: nexus-windows-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.50.4"
+          cache: true
+      - name: Prepare native Windows target
+        run: ./scripts/prepare_windows.ps1
+      - working-directory: build/flutter-windows
+        run: flutter pub get
+      - working-directory: build/flutter-windows
+        run: flutter analyze
+      - working-directory: build/flutter-windows
+        run: flutter test
+      - working-directory: build/flutter-windows
+        run: flutter build windows --release
+      - name: Verify portable release layout and stage license
+        run: |
+          $release = 'build/flutter-windows/build/windows/x64/runner/Release'
+          foreach ($required in @('nexus360.exe','flutter_windows.dll','data/flutter_assets')) {
+            if (-not (Test-Path (Join-Path $release $required))) {
+              throw "Missing required Windows runtime component: $required"
+            }
+          }
+          Copy-Item LICENSE (Join-Path $release 'Nexus360-LICENSE.txt')
+          Set-Content -Path (Join-Path $release 'BUILD-COMMIT.txt') -Value $env:GITHUB_SHA -Encoding utf8
+          Get-FileHash (Join-Path $release 'nexus360.exe') -Algorithm SHA256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Nexus360-Windows-x64-preview
+          path: build/flutter-windows/build/windows/x64/runner/Release/
+          if-no-files-found: error

@@ -32,7 +32,7 @@ Metas de investigação: memória < 4 MiB e CPU ociosa < 1%, medir em hardware (
 | Xbox 360 retail sem modificação | fora do escopo inicial |
 | RGH/JTAG | alvo, não testado |
 
-Testar boot/reboot, troca de dashboard, jogo, retorno à dash, coexistência de plugins, uso de CPU/RAM e rede, autenticação inválida, perda de rede, reconexão, falhas do HDD, vários dispositivos, revogação, recuperação e rollback. Não liberar XEX até validar hardware. App Flutter Android primeiro; iOS e desktop depois. Navegador exigirá gateway seguro por falta de sockets UDP no browser. Custo operacional LAN sem servidor obrigatório; distribuição iOS e runners privados podem ter custos externos.
+Testar boot/reboot, troca de dashboard, jogo, retorno à dash, coexistência de plugins, uso de CPU/RAM e rede, autenticação inválida, perda de rede, reconexão, falhas do HDD, vários dispositivos, revogação, recuperação e rollback. Não liberar XEX até validar hardware. Entregas prioritárias independentes: plugin residente Xbox, APK Android e aplicativo Windows x64. iOS e demais desktops são alvos posteriores. O progresso de UI não substitui a validação nativa. Navegador exigirá gateway seguro por falta de sockets UDP no browser. Custo operacional LAN sem servidor obrigatório; distribuição iOS e runners privados podem ter custos externos.
 
 ### 0.1.4
 Inventário de jogos, dashboards e plugins por manifesto do proprietário: integrado e testado no host; adaptação XSDK não compilada. Busca local no Flutter; CI pendente. Descoberta real do disco permanece pendente.
@@ -72,3 +72,11 @@ Capas locais selecionadas pelo usuário e cores de destaque personalizáveis. Te
 
 ### 0.2.8
 Correção da análise e limites de importação de capas. Sucesso no host, análise Flutter, testes e smoke LAN; 13 capturas geradas. Duas capturas originais revisadas e publicadas no README. [CI](https://github.com/MichaelPriest/Nexus360/actions/runs/52509068725). Seletor físico e Xbox não testados.
+
+## Prioridade do produto — três entregáveis
+
+1. NexusConnect.xex residente: lifecycle, TLS, consentimento local, APIs Xbox e testes de coexistência e dashboards. Bloqueador do produto final.
+2. Nexus360 Mobile: Android (CI APK aprovado), iOS posterior.
+3. Nexus360 Desktop: Windows x64 autônomo, CI próprio configurado, build e execução pendentes. Testes específicos em [Windows](windows.md).
+
+Ver [arquitetura do produto](architecture.md).
