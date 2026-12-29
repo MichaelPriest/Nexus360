@@ -253,4 +253,6 @@ as do CI Flutter já revisado, pois não houve alteração visual.
 
 ### Central de atividades experimental
 
-O simulador anuncia `activity_simulated` e expõe a rota autenticada `GET /v1/activity?after=0&limit=50`. O histórico mantém até 128 eventos em memória, sinaliza perdas por retenção e não guarda texto digitado. A seção Flutter **Atividades** revalida a capacidade e consulta novas páginas a cada oito segundos enquanto aberta e em primeiro plano; contador e leitura são locais à tela, sem persistência. A captura phone-activity.png aguarda CI; Windows e integração residente ainda estão pendentes. Não equivale a notificações do sistema Xbox.
+O simulador anuncia `activity_simulated` e expõe a rota autenticada `GET /v1/activity?after=0&limit=50`. O histórico mantém até 128 eventos em memória, sinaliza perdas por retenção e não guarda texto digitado. A seção Flutter **Atividades** revalida a capacidade e consulta novas páginas a cada oito segundos enquanto aberta e em primeiro plano; contador e leitura são locais à tela, sem persistência. Captura Flutter aprovada no [CI 52615344804](https://github.com/MichaelPriest/Nexus360/actions/runs/52615344804), commit e776445; Windows e integração residente do feed ainda pendentes. Não equivale a notificações do sistema Xbox.
+
+<img src="docs/images/flutter-activity/phone-activity.png" alt="Central de atividades Flutter com quatro eventos fictícios" width="300">
