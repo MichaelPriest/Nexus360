@@ -75,3 +75,6 @@ Jogos, dashboards e plugins podem ser consultados por manifesto local opcional, 
 
 ## 0.1.7 — Fila, pausa e retomada
 Seleção múltipla, fila sequencial, histórico privado e retomada de blocos por identidade TLS e hash. Testes de recuperação e integração real adicionados ao CI. Ver [downloads](docs/downloads.md).
+
+## 0.1.8 — Envio opt-in
+[Caixa de entrada local](docs/uploads.md) no host Linux, transferência autenticada e publicação sem sobrescrita após verificação integral. Flutter com seletor e confirmação, CI pendente. Não habilitado no Xbox.

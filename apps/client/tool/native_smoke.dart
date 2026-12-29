@@ -103,6 +103,21 @@ Future<void> main() async {
       });
       if(cached.path!=saved.path)throw StateError('Duplicate transfer');
     }finally{await resumeDir.delete(recursive:true);}
+    if(!caps.contains('uploads'))throw StateError('Upload capability missing');
+    final upload=List<int>.generate(5200,(i)=>i%256);
+    final uploaded=await uploadBytes(client,upload);
+    final received=await File('${env['NEXUS_SMOKE_INBOX']}/$uploaded.bin').readAsBytes();
+    if(received.length!=upload.length)throw StateError('Upload size mismatch');
+    for(var i=0;i<upload.length;i++){if(upload[i]!=received[i])throw StateError('Upload content mismatch');}
+    var stopUpload=false;
+    var uploadCancelled=false;
+    try{
+      await uploadBytes(client,List.filled(3000,7),cancelled:()=>stopUpload,
+        progress:(done,total){stopUpload=true;});
+    }on StateError{uploadCancelled=true;}
+    if(!uploadCancelled||await Directory(env['NEXUS_SMOKE_INBOX']!).list().length!=1){
+      throw StateError('Upload abort cleanup failed');
+    }
     var disabled = false;
     try {
       await client.request('POST', '/v1/input', {'button':'a'});

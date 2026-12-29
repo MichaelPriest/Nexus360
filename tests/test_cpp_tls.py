@@ -30,11 +30,12 @@ class CppTLS(unittest.TestCase):
         with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as s:s.bind(("127.0.0.1",0));self.udp_port=s.getsockname()[1]
         self.addCleanup(self.stop)
         self.start()
-    def start(self,catalog=None,share=None,offers=()):
+    def start(self,catalog=None,share=None,offers=(),inbox=None):
         cmd=[str(self.exe),"127.0.0.1",str(self.port),str(self.cert),str(self.key),str(self.udp_port)]
         if catalog is not None:cmd.append(str(catalog))
         if share is not None:cmd.extend(["--share",str(share)])
         for offer in offers:cmd.extend(["--offer",str(offer)])
+        if inbox is not None:cmd.extend(["--inbox",str(inbox)])
         self.proc=subprocess.Popen(cmd,text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
         self.assertEqual(self.proc.stdout.readline().strip(),"TLS SHA256: "+self.fingerprint)
         self.code=self.proc.stdout.readline().strip().split(": ",1)[1]
@@ -87,6 +88,7 @@ class CppTLS(unittest.TestCase):
         self.assertEqual(self.request("POST","/v1/input",{"button":"a"},token)[0],501)
         self.assertEqual(self.request("GET","/v1/files",token=token)[0],501)
         self.assertEqual(self.request("GET","/v1/downloads",token=token)[0],501)
+        self.assertEqual(self.request("POST","/v1/uploads/start",{"manifest":"0"*64+"-1"},token)[0],404)
         self.assertEqual(self.request("POST","/v1/logout",{},token)[0],200)
         self.assertEqual(self.request("GET","/v1/status",token=token)[0],401)
         self.assertEqual(self.request("POST","/v1/pair",{"code":self.code})[0],403)
@@ -213,3 +215,53 @@ class CppTLS(unittest.TestCase):
             for candidate in (link,pipe,root):
                 result=subprocess.run([str(self.exe),"127.0.0.1","1",str(self.cert),str(self.key),"--offer",str(candidate)],capture_output=True,text=True,timeout=5)
                 self.assertEqual(result.returncode,11)
+
+    def test_upload_inbox_transaction(self):
+        self.stop()
+        with socket.socket() as sock:sock.bind(("127.0.0.1",0));self.port=sock.getsockname()[1]
+        with tempfile.TemporaryDirectory() as td:
+            root=pathlib.Path(td);inbox=root/"inbox";inbox.mkdir(mode=0o700)
+            self.start(inbox=inbox)
+            data=bytes(range(256))*14;sha=hashlib.sha256(data).hexdigest()
+            manifest={"manifest":f"{sha}-{len(data)}"}
+            self.assertEqual(self.request("POST","/v1/uploads/start",manifest)[0],401)
+            token=self.pair()
+            self.assertIn("uploads",self.request("GET","/v1/status",token=token)[1]["capabilities"])
+            self.assertEqual(self.request("POST","/v1/uploads/start",manifest,token)[0],200)
+            self.assertEqual(self.request("POST","/v1/uploads/start",manifest,token)[0],409)
+            self.assertEqual(self.request("POST","/v1/uploads/chunk/1536",{"data":data[:1536].hex()},token)[0],416)
+            self.assertEqual(self.request("POST","/v1/uploads/chunk/0",{"data":"zz"},token)[0],400)
+            self.assertEqual(self.request("POST","/v1/uploads/chunk/0",{"data":"00"},token)[0],400)
+            self.assertEqual(self.request("POST","/v1/uploads/finish",{},token)[0],409)
+            self.assertFalse((inbox/(sha+".bin")).exists())
+            for offset in range(0,len(data),1536):
+                self.assertEqual(self.request("POST",f"/v1/uploads/chunk/{offset}",{"data":data[offset:offset+1536].hex()},token)[0],200)
+            code,result=self.request("POST","/v1/uploads/finish",{},token)
+            self.assertEqual(code,200);self.assertEqual(result,{"sha256":sha,"stored":True})
+            self.assertEqual((inbox/(sha+".bin")).read_bytes(),data)
+            self.assertEqual(len(list(inbox.iterdir())),1)
+            self.assertEqual(self.request("POST","/v1/uploads/start",manifest,token)[0],409)
+            self.assertEqual(self.request("POST","/v1/uploads/start",{"manifest":"0"*64+"-1048577"},token)[0],400)
+            wrong={"manifest":"0"*64+"-1"}
+            self.assertEqual(self.request("POST","/v1/uploads/start",wrong,token)[0],200)
+            self.assertEqual(self.request("POST","/v1/uploads/chunk/0",{"data":"01"},token)[0],200)
+            self.assertEqual(self.request("POST","/v1/uploads/finish",{},token)[0],422)
+            self.assertEqual(len(list(inbox.iterdir())),1)
+            self.assertEqual(self.request("POST","/v1/uploads/start",wrong,token)[0],200)
+            self.assertEqual(self.request("POST","/v1/uploads/abort",{},token)[0],200)
+            self.assertEqual(len(list(inbox.iterdir())),1)
+            collision=hashlib.sha256(b"r").hexdigest()
+            self.assertEqual(self.request("POST","/v1/uploads/start",{"manifest":collision+"-1"},token)[0],200)
+            self.assertEqual(self.request("POST","/v1/uploads/chunk/0",{"data":"72"},token)[0],200)
+            (inbox/(collision+".bin")).write_bytes(b"keep")
+            self.assertEqual(self.request("POST","/v1/uploads/finish",{},token)[0],409)
+            self.assertEqual((inbox/(collision+".bin")).read_bytes(),b"keep")
+            self.assertEqual(self.request("POST","/v1/uploads/start",wrong,token)[0],200)
+            self.assertEqual(self.request("POST","/v1/logout",{},token)[0],200)
+            self.assertEqual(len(list(inbox.iterdir())),2)
+            self.assertEqual(self.request("POST","/v1/uploads/finish",{},token)[0],401)
+    def test_inbox_requires_private_directory(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=pathlib.Path(td);public=root/"public";public.mkdir(mode=0o755)
+            result=subprocess.run([str(self.exe),"127.0.0.1","1",str(self.cert),str(self.key),"--inbox",str(public)],capture_output=True,text=True,timeout=5)
+            self.assertEqual(result.returncode,12)

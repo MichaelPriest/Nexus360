@@ -15,9 +15,10 @@ port="$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); p
 udp_port="$(python3 -c 'import socket; s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM); s.bind(("127.0.0.1",0)); print(s.getsockname()[1]); s.close()')"
 printf 'NEXUS-CATALOG-1\ngame\tABCDEF01\tJogo de teste\ndashboard\tlocal-dash\tPainel local\nplugin\tlocal-plugin\tExtensao local\n' > "$tmp/catalog.tsv"
 mkdir "$tmp/share"
+mkdir -m 700 "$tmp/inbox"
 printf 'abc' > "$tmp/share/test.txt"
 python3 -c 'import sys; open(sys.argv[1],"wb").write(bytes(range(256))*300)' "$tmp/offer.bin"
-"$tmp/nexus-tls" 127.0.0.1 "$port" "$tmp/cert.pem" "$tmp/key.pem" "$udp_port" "$tmp/catalog.tsv" --share "$tmp/share" --offer "$tmp/offer.bin" > "$tmp/ready" &
+"$tmp/nexus-tls" 127.0.0.1 "$port" "$tmp/cert.pem" "$tmp/key.pem" "$udp_port" "$tmp/catalog.tsv" --share "$tmp/share" --offer "$tmp/offer.bin" --inbox "$tmp/inbox" > "$tmp/ready" &
 pid=$!
 for _ in $(seq 1 50); do
   if grep -q '^Mode: cpp-host' "$tmp/ready"; then break; fi
@@ -25,6 +26,7 @@ for _ in $(seq 1 50); do
   sleep .1
 done
 grep -q '^Mode: cpp-host' "$tmp/ready"
+export NEXUS_SMOKE_INBOX="$tmp/inbox"
 export NEXUS_SMOKE_PORT="$port"
 export NEXUS_SMOKE_PIN="$(sed -n 's/^TLS SHA256: //p' "$tmp/ready")"
 export NEXUS_SMOKE_CODE="$(sed -n 's/^Pairing code: //p' "$tmp/ready")"

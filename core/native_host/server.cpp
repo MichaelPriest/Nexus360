@@ -2,6 +2,7 @@
 #include "rpc.h"
 #include "files_posix.h"
 #include "downloads_posix.h"
+#include "uploads_posix.h"
 #include "../../xbox360/plugin/service.h"
 #include "../../xbox360/plugin/probe_socket.h"
 #include <openssl/ssl.h>
@@ -58,7 +59,7 @@ static bool writeAll(SSL* ssl,int fd,unsigned long deadline,const std::string& d
     }
     return offset==data.size();
 }
-static void serve(SSL_CTX* context,int fd,nexus::Sessions& sessions,const nexus_catalog::Catalog& catalog,const nexus_files::Source& files,const nexus_downloads::Source& downloads){
+static void serve(SSL_CTX* context,int fd,nexus::Sessions& sessions,const nexus_catalog::Catalog& catalog,const nexus_files::Source& files,const nexus_downloads::Source& downloads,nexus_uploads::Inbox* uploads){
     const int flags=fcntl(fd,F_GETFL,0);if(flags<0||fcntl(fd,F_SETFL,flags|O_NONBLOCK)<0)return;
     Channel channel(context);if(!channel.ssl||SSL_set_fd(channel.ssl,fd)!=1)return;
     const unsigned long deadline=nowMs()+5000;
@@ -76,7 +77,7 @@ static void serve(SSL_CTX* context,int fd,nexus::Sessions& sessions,const nexus_
         if(data.size()==expected){
             req.body=data.substr(split+4);
             const nexus_status::Snapshot snap;
-            reply=nexus_rpc::handle(sessions,true,nowMs()/1000,req,snap,&catalog,&files,&downloads);
+            reply=nexus_rpc::handle(sessions,true,nowMs()/1000,req,snap,&catalog,&files,&downloads,uploads);
         }
     }
     std::string wire=nexus_rpc::wire(reply);writeAll(channel.ssl,fd,deadline,wire);
@@ -88,13 +89,17 @@ static void serve(SSL_CTX* context,int fd,nexus::Sessions& sessions,const nexus_
 }
 int main(int argc,char** argv){
     // Only local operator configuration can expose a directory.
-    const char* share=0;
+    const char* share=0;const char* inboxPath=0;
+    nexus_uploads::PosixInbox inbox;
     nexus_downloads::PosixOffers downloads;
     std::vector<std::string> offeredPaths;
     while(argc>=7){
         if(std::strcmp(argv[argc-2],"--share")==0){
             if(share)return 2;
             share=argv[argc-1];argc-=2;
+        }else if(std::strcmp(argv[argc-2],"--inbox")==0){
+            if(inboxPath)return 2;
+            inboxPath=argv[argc-1];argc-=2;
         }else if(std::strcmp(argv[argc-2],"--offer")==0){
             offeredPaths.push_back(argv[argc-1]);
             if(offeredPaths.size()>nexus_downloads::MaxOffers)return 11;
@@ -102,13 +107,14 @@ int main(int argc,char** argv){
         }else break;
     }
     nexus_files::PosixShare files;
-    if(argc!=5&&argc!=6&&argc!=7){std::fprintf(stderr,"Usage: nexus-tls IPv4 port cert.pem key.pem [discovery-udp-port [catalog.tsv]] [--share DIRECTORY] [--offer FILE]...\n");return 2;}
+    if(argc!=5&&argc!=6&&argc!=7){std::fprintf(stderr,"Usage: nexus-tls IPv4 port cert.pem key.pem [discovery-udp-port [catalog.tsv]] [--share DIRECTORY] [--offer FILE]... [--inbox DIRECTORY]\n");return 2;}
     char* end=0;const long port=std::strtol(argv[2],&end,10);if(!end||*end||port<1||port>65535)return 2;
     nexus_catalog::Catalog catalog;
     if(argc==7&&!catalog.load(argv[6])){std::fprintf(stderr,"Invalid catalog\n");return 9;}
     if(share&&!files.openLocal(share)){std::fprintf(stderr,"Invalid local share\n");return 10;}
     for(std::vector<std::string>::reverse_iterator it=offeredPaths.rbegin();it!=offeredPaths.rend();++it)
         if(!downloads.addLocal(it->c_str())){std::fprintf(stderr,"Invalid download offer\n");return 11;}
+    if(inboxPath&&!inbox.openLocal(inboxPath)){std::fprintf(stderr,"Invalid private upload inbox\n");return 12;}
     Context context;
     if(!context.ctx||SSL_CTX_set_min_proto_version(context.ctx,TLS1_2_VERSION)!=1||
        SSL_CTX_use_certificate_chain_file(context.ctx,argv[3])!=1||SSL_CTX_use_PrivateKey_file(context.ctx,argv[4],SSL_FILETYPE_PEM)!=1||
@@ -133,11 +139,12 @@ int main(int argc,char** argv){
         closedJson=discoveryJson;closedJson.replace(closedJson.find("true"),4,"false");
     }
     std::signal(SIGTERM,stop);std::signal(SIGINT,stop);std::signal(SIGPIPE,SIG_IGN);
-    std::printf("TLS SHA256: %s\nPairing code: %s\nMode: cpp-host (read-only, no Xbox hardware)\n",fingerprint,code);std::fflush(stdout);nexus::wipe(code,sizeof(code));
+    std::printf("TLS SHA256: %s\nPairing code: %s\nMode: cpp-host (%s, no Xbox hardware)\n",fingerprint,code,inboxPath?"opt-in upload inbox":"read-only");std::fflush(stdout);nexus::wipe(code,sizeof(code));
     while(!stopRequested){
+        inbox.expire(nowMs()/1000);
         if(!discoveryJson.empty()&&!discovery.tick(nowMs(),sessions.canPair(nowMs()/1000)?discoveryJson.c_str():closedJson.c_str()))return 8;
         if(!waitFd(listener.fd,POLLIN,nowMs()+100))continue;
-        Socket peer(accept(listener.fd,0,0));if(peer.fd>=0)serve(context.ctx,peer.fd,sessions,catalog,files,downloads);
+        Socket peer(accept(listener.fd,0,0));if(peer.fd>=0)serve(context.ctx,peer.fd,sessions,catalog,files,downloads,inboxPath?&inbox:0);
     }
     return 0;
 }

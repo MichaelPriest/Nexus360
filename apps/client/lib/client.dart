@@ -188,3 +188,37 @@ Future<File> fetchOffer(NexusClient client, DownloadOffer offer, Directory desti
     rethrow;
   }
 }
+
+/// PC-only, explicitly enabled inbox. No file names or paths are transmitted.
+const uploadMaxBytes = 1024 * 1024;
+const uploadChunkBytes = 1536;
+Future<String> uploadBytes(NexusClient client,List<int> bytes,
+    {void Function(int,int)? progress,bool Function()? cancelled}) async {
+  if(bytes.length>uploadMaxBytes||bytes.any((b)=>b<0||b>255)) {
+    throw const FormatException('Arquivo excede 1 MiB ou conteúdo inválido');
+  }
+  final digest=sha256.convert(bytes).toString();
+  var started=false;
+  try {
+    if(cancelled?.call()==true)throw StateError('Envio cancelado');
+    final start=await client.request('POST','/v1/uploads/start',{'manifest':'$digest-${bytes.length}'});
+    if(start['ok']!=true)throw const FormatException('Servidor não confirmou início');
+    started=true;
+    for(var offset=0;offset<bytes.length;offset+=uploadChunkBytes){
+      if(cancelled?.call()==true)throw StateError('Envio cancelado');
+      final end=offset+uploadChunkBytes<bytes.length?offset+uploadChunkBytes:bytes.length;
+      final data=bytes.sublist(offset,end).map((b)=>b.toRadixString(16).padLeft(2,'0')).join();
+      final reply=await client.request('POST','/v1/uploads/chunk/$offset',{'data':data});
+      if(reply['ok']!=true)throw const FormatException('Bloco não confirmado');
+      progress?.call(end,bytes.length);
+    }
+    if(cancelled?.call()==true)throw StateError('Envio cancelado');
+    final reply=await client.request('POST','/v1/uploads/finish',{});
+    if(reply['stored']!=true||reply['sha256']!=digest)throw const FormatException('Confirmação de envio inválida');
+    started=false;
+    return digest;
+  }catch(_){
+    if(started){try{await client.request('POST','/v1/uploads/abort',{});}catch(_){/* host expires partial */}}
+    rethrow;
+  }
+}

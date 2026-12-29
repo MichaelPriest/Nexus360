@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'client.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:file_selector/file_selector.dart';
 import 'status_view.dart';
 import 'transfer_store.dart';
 
@@ -39,6 +40,8 @@ class _NexusHomeState extends State<NexusHome> {
   String itemFilter='';
   bool busy=false;
   bool downloading=false, cancelDownload=false;
+  bool uploading=false,cancelUpload=false;
+  double? uploadProgress;
   double? downloadProgress;
   final Set<int> selectedOffers={};
   int queueDone=0,queueTotal=0;
@@ -100,6 +103,38 @@ class _NexusHomeState extends State<NexusHome> {
       await processQueue(queue);
     } catch(e) {if(mounted)setState(()=>message='Falha: $e');}
   }
+  Future<void> chooseUpload() => run(() async {
+    final current=client;
+    if(current==null||!capabilities.contains('uploads'))return;
+    final file=await openFile();
+    if(file==null){message='Nenhum arquivo selecionado';return;}
+    final size=await file.length();
+    if(size>uploadMaxBytes)throw const FormatException('Limite experimental de 1 MiB');
+    if(!mounted)return;
+    final confirmed=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
+      title:const Text('Enviar arquivo ao PC?'),
+      content:Text('${file.name} • ${fileSizeLabel(size)}\nDestino: ${current.base.host}. O arquivo será armazenado na caixa de entrada autorizada, sem execução ou instalação.'),
+      actions:[
+        TextButton(onPressed:()=>Navigator.of(ctx).pop(false),child:const Text('Cancelar')),
+        FilledButton(onPressed:()=>Navigator.of(ctx).pop(true),child:const Text('Enviar')),
+      ],
+    ));
+    if(confirmed!=true||!mounted){message='Envio cancelado';return;}
+    final bytes=await file.openRead(0,size+1).fold<List<int>>(<int>[],(acc,chunk){
+      if(acc.length+chunk.length>uploadMaxBytes)throw const FormatException('Arquivo local excede o limite');
+      return acc..addAll(chunk);
+    });
+    if(bytes.length!=size||bytes.length>uploadMaxBytes)throw const FormatException('Arquivo local alterado');
+    if(mounted)setState((){uploading=true;cancelUpload=false;uploadProgress=0;});
+    try{
+      final hash=await uploadBytes(current,bytes,cancelled:()=>cancelUpload||!mounted,
+        progress:(done,total){if(mounted)setState((){
+          uploadProgress=total==0?1:done/total;
+          message='Enviando ${file.name} • ${fileSizeLabel(done)} / ${fileSizeLabel(total)}';
+        });});
+      message='Arquivo recebido e conferido: $hash.bin';
+    }finally{uploading=false;uploadProgress=null;}
+  });
   Future<void> showTransferHistory() async {
     try {
       final store=TransferStore(await getApplicationDocumentsDirectory());
@@ -201,6 +236,8 @@ class _NexusHomeState extends State<NexusHome> {
     return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
       const Text('Visão geral',style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),
       const SizedBox(height:12),
+      if(capabilities.contains('uploads')) Card(child:ListTile(leading:const Icon(Icons.upload_file),title:const Text('Enviar arquivo ao PC'),subtitle:const Text('Caixa de entrada local autorizada • até 1 MiB'),trailing:IconButton(tooltip:'Selecionar arquivo',onPressed:busy?null:chooseUpload,icon:const Icon(Icons.upload)))),
+      if(uploading) ...[LinearProgressIndicator(value:uploadProgress),TextButton(onPressed:cancelUpload?null:()=>setState(()=>cancelUpload=true),child:const Text('Cancelar envio'))],
       if(mode=='xsdk-lab') const Card(child:ListTile(
         leading:Icon(Icons.science_outlined),title:Text('Laboratório XSDK experimental'),
         subtitle:Text('Leitura autenticada. Não comprova hardware homologado ou plugin residente.'))),

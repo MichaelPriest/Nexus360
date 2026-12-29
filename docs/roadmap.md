@@ -48,3 +48,6 @@ Transferência PC → aplicativo via TLS, catálogo local explícito, blocos e h
 
 ### 0.1.7
 Fila sequencial e histórico persistente, retomada local por certificado/digest/tamanho, truncamento de bloco parcial e revalidação integral. Testes Dart e smoke real adicionados; CI 0.1.7 pendente. Sem exportação pública ou upload Xbox.
+
+### 0.1.8
+Envio autenticado a inbox privada opt-in no PC, limite de 1 MiB, hash e publicação atômica sem sobrescrita. Testes host e smoke Flutter adicionados. Adaptador console pendente.
