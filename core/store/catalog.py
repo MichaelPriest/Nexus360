@@ -2,7 +2,7 @@
 import re
 import json
 
-KINDS = frozenset(("xbox360", "xbox", "xbla", "xblig", "dlc", "tu", "homebrew", "emulator", "plugin"))
+KINDS = frozenset(("xbox360", "xbox", "xbla", "xblig", "dlc", "tu", "homebrew", "emulator", "plugin", "port"))
 FORMATS = frozenset(("iso", "god", "xex", "stfs", "archive"))
 ID = re.compile(r"[A-Za-z0-9_-]{1,64}")
 HEX = re.compile(r"[0-9a-fA-F]{64}")
