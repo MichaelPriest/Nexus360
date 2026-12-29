@@ -53,6 +53,15 @@ const demoFiles=NexusPreview(3,{
   TransferRecord('sample-2','diagnostico.bin','abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789',32768,16384,false,null),
 ]);
 
+const demoStore=NexusPreview(7,{
+  'total':2,'next_offset':null,'items':[
+    {'provider_id':'example','item_id':'port-1','title':'Port de demonstração',
+     'kind':'port','state':'requires_assets','installable':false},
+    {'provider_id':'example','item_id':'app-1','title':'Aplicativo de demonstração',
+     'kind':'homebrew','state':'unverified','installable':false},
+  ],
+},{'status','store_discovery'});
+
 void main(){
   final capture=Platform.environment['NEXUS_CAPTURE_PREVIEWS']=='1';
   final fontPath=Platform.environment['NEXUS_PREVIEW_FONT'];
@@ -134,5 +143,11 @@ void main(){
   testWidgets('appearance controls fit on mobile',(tester)=>render(tester,const Size(390,844),'phone-appearance',
     screen:MaterialApp(debugShowCheckedModeBanner:false,theme:nexusTheme(fontFamily:font),
       home:NexusProfilesPage(store:DemoProfileStore(),allowSelect:true,onAccent:(value)async{}))));
+  testWidgets('mobile store discovery is read-only',(tester)=>render(tester,const Size(390,844),'phone-store-discovery',
+    preview:demoStore,interaction:(tester)async{
+      expect(find.text('Nexus Store'),findsOneWidget);
+      expect(find.textContaining('Requer arquivos originais'),findsOneWidget);
+      expect(find.text('Baixar'),findsNothing);
+    }));
   testWidgets('mobile download queue fits 390x844',(tester)=>render(tester,const Size(390,844),'phone-downloads',preview:demoDownloads));
 }

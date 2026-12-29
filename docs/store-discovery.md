@@ -51,6 +51,8 @@ ordena por provedor/título/ID e suporta filtros opcionais. Limites: 16 fontes,
 continua aceitando exclusivamente registros do catálogo validado de pacotes
 (`/v1/store/catalog`), nunca itens de descoberta.
 
-A interface Flutter/Rust ainda não consome essa rota. O próximo passo é expor
-a descoberta e seus estados nos clientes; a execução no Xbox, o Guide e as
-transferências residentes dependem de validação separada em hardware.
+O cliente Flutter inclui a Loja (menu Mais e atalho da visão geral em sessão
+com a capacidade anunciada), com busca, filtros, paginação e estados de
+descoberta somente leitura. A análise, os testes Flutter e a geração do APK
+dependem do CI; a interface Rust/Windows ainda não consome essa rota. Execução
+no Xbox, Guide e transferências residentes dependem de validação em hardware.

@@ -145,7 +145,7 @@ class NexusMobileNav extends StatelessWidget{
         for(final i in primary)Expanded(child:_navItem(context,labels[i],icons[i],selected==i,enabled(i)?()=>onSelect(i):null)),
         Expanded(child:_navItem(context,'Mais',Icons.apps,!primary.contains(selected),()=>showModalBottomSheet<void>(
           context:context,showDragHandle:true,builder:(ctx)=>SafeArea(child:Column(mainAxisSize:MainAxisSize.min,children:[
-            for(final i in [3,4,5])ListTile(leading:Icon(icons[i]),title:Text(labels[i]),enabled:enabled(i),
+            for(final i in List<int>.generate(labels.length,(i)=>i).where((i)=>!primary.contains(i)))ListTile(leading:Icon(icons[i]),title:Text(labels[i]),enabled:enabled(i),
               onTap:enabled(i)?(){Navigator.of(ctx).pop();onSelect(i);}:null),
           ]))))),
       ])));

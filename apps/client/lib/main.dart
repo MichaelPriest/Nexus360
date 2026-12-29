@@ -10,6 +10,7 @@ import 'profiles_ui.dart';
 import 'profile_store.dart';
 import 'file_browser_ui.dart';
 import 'appearance_store.dart';
+import 'store_discovery_ui.dart';
 
 Future<void> main() async{
   WidgetsFlutterBinding.ensureInitialized();
@@ -57,10 +58,10 @@ class NexusHome extends StatefulWidget {
   @override State<NexusHome> createState()=>_NexusHomeState();
 }
 class _NexusHomeState extends State<NexusHome> {
-  static const names = ['Início','Controle','Jogos','Arquivos','Dashboards','Plugins','Downloads'];
+  static const names = ['Início','Controle','Jogos','Arquivos','Dashboards','Plugins','Downloads','Loja'];
   static const icons = [Icons.space_dashboard_outlined,Icons.gamepad_outlined,
-    Icons.grid_view,Icons.folder_open,Icons.layers_outlined,Icons.extension_outlined,Icons.download];
-  static const paths = ['/v1/status','', '/v1/library','/v1/files','/v1/dashboards','/v1/plugins','/v1/downloads'];
+    Icons.grid_view,Icons.folder_open,Icons.layers_outlined,Icons.extension_outlined,Icons.download,Icons.storefront_outlined];
+  static const paths = ['/v1/status','', '/v1/library','/v1/files','/v1/dashboards','/v1/plugins','/v1/downloads',''];
   final host = TextEditingController(text:'127.0.0.1');
   final port = TextEditingController(text:'47360');
   final pin = TextEditingController();
@@ -68,7 +69,7 @@ class _NexusHomeState extends State<NexusHome> {
   NexusClient? client;
   Map<String,dynamic>? data;
   List<DetectedConsole> devices=[];
-  static const sectionCaps = ['status','input','library','files','dashboards','plugins','downloads'];
+  static const sectionCaps = ['status','input','library','files','dashboards','plugins','downloads','store_discovery'];
   Set<String> capabilities = {};
   String mode = '';
   int index=0;
@@ -396,6 +397,12 @@ class _NexusHomeState extends State<NexusHome> {
         const Divider(height:1),
         ListTile(leading:Icon(Icons.language,color:nexusAccent(context)),title:const Text('Idioma'),subtitle:Text(statusValue('language_id',value['language_id']))),
       ])),
+      if(capabilities.contains('store_discovery'))...[
+        const SizedBox(height:12),
+        NexusPanel(child:ListTile(leading:const Icon(Icons.storefront_outlined),
+          title:const Text('Nexus Store'),subtitle:const Text('Consultar ports e homebrew'),
+          trailing:const Icon(Icons.chevron_right),onTap:canNavigate(7)?()=>navigate(7):null)),
+      ],
       if(capabilities.contains('uploads'))NexusPanel(child:ListTile(leading:const Icon(Icons.upload_file),
         title:const Text('Enviar arquivo ao PC'),subtitle:const Text('Caixa de entrada autorizada • até 1 MiB'),
         trailing:IconButton(tooltip:'Selecionar arquivo',onPressed:busy||isPreview?null:chooseUpload,icon:const Icon(Icons.upload)))),
@@ -405,7 +412,8 @@ class _NexusHomeState extends State<NexusHome> {
   }
   @override Widget build(BuildContext context)=>LayoutBuilder(builder:(context,c){
     final wide=c.maxWidth>=760;
-    final content=!connected?pairing():index==1?controller():details();
+    final content=!connected?pairing():index==1?controller():index==7?
+       NexusDiscoveryView(client:client,previewData:isPreview?data:null):details();
     final compact=c.maxWidth<1060;
     return Scaffold(
       appBar:AppBar(
@@ -413,7 +421,7 @@ class _NexusHomeState extends State<NexusHome> {
         actions:[
           IconButton(tooltip:'Dispositivos e configurações',onPressed:busy||isPreview||openingProfiles?null:showProfiles,icon:const Icon(Icons.settings_outlined)),
           IconButton(tooltip:'Histórico de transferências',onPressed:busy||isPreview?null:showTransferHistory,icon:const Icon(Icons.history)),
-          if(client!=null)IconButton(tooltip:'Atualizar',onPressed:busy?null:()=>navigate(index),icon:const Icon(Icons.refresh)),
+          if(client!=null&&index!=7)IconButton(tooltip:'Atualizar',onPressed:busy?null:()=>navigate(index),icon:const Icon(Icons.refresh)),
           if(client!=null)IconButton(tooltip:'Desconectar',onPressed:busy?null:()=>run(() async {
             final old=client!;client=null;data=null;index=0;capabilities={};mode='';await old.logout();message='Desconectado';
           }),icon:const Icon(Icons.logout)),

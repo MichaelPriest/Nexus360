@@ -83,8 +83,14 @@ class NexusClient {
           sha256.convert(cert.der).toString() == pin;
   }
   Future<Map<String, dynamic>> request(String method, String path,
-      [Map<String, dynamic>? data]) async {
-    final req = await _http.openUrl(method, base.replace(path: path))
+      [Map<String, dynamic>? data]) => _request(method, base.replace(path: path), data);
+
+  Future<Map<String, dynamic>> requestQuery(String path, Map<String, String> query) =>
+      _request('GET', base.replace(path: path, queryParameters: query), null);
+
+  Future<Map<String, dynamic>> _request(String method, Uri uri,
+      Map<String, dynamic>? data) async {
+    final req = await _http.openUrl(method, uri)
         .timeout(const Duration(seconds: 8));
     req.followRedirects = false;
     req.headers.contentType = ContentType.json;
