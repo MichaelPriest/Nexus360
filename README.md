@@ -18,7 +18,7 @@ g++ -std=c++03 -Wall -Wextra -Werror xbox360/plugin/test_core.cpp -o /tmp/nexus-
 ```
 OpenSSL precisa estar instalado. Por padrão só loopback. Para um celular na mesma rede confiável, execute com `--bind 0.0.0.0`, informe o IP LAN do PC e restrinja as portas TCP 47360 e UDP 47361 à LAN. Nunca exponha à internet. Confira a impressão digital no terminal antes de digitar o código. Reinicie o simulador para novo pareamento; a identidade muda a cada execução.
 
-Com Flutter instalado:
+Com Flutter 3.50.4 instalado (versão fixada no CI):
 ```sh
 bash scripts/prepare_flutter.sh
 cd build/flutter
