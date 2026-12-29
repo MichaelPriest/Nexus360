@@ -33,11 +33,21 @@ As duas capturas complementares abaixo foram obtidas na 0.2.3, após correção 
 
 <img src="docs/images/flutter-0.2.3/phone-pairing.png" alt="Celular — pareamento" width="280"> <img src="docs/images/flutter-0.2.3/phone-downloads.png" alt="Celular — downloads de demonstração" width="280">
 
-### Agenda de consoles (0.2.5)
+### Agenda de consoles (0.2.6)
 
-<img src="docs/images/flutter-0.2.5/phone-profiles.png" alt="Captura de teste da agenda de consoles com IPs de exemplo" width="280">
+<img src="docs/images/flutter-0.2.6/phone-profiles.png" alt="Captura de teste da agenda de consoles com IPs de exemplo" width="280">
 
-Captura original do [CI 52431558080](https://github.com/MichaelPriest/Nexus360/actions/runs/52431558080), com perfis fictícios e endereços reservados para documentação. A faixa de debug pertence ao aplicativo de teste isolado, não à tela principal do aplicativo.
+Captura original do [CI 52506947820](https://github.com/MichaelPriest/Nexus360/actions/runs/52506947820), com perfis fictícios e endereços reservados para documentação.
+
+### Arquivos e detalhes de jogos (0.2.6)
+
+![Desktop — dois painéis, metadados do PC e histórico privado](docs/images/flutter-0.2.6/desktop-files.png)
+
+<img src="docs/images/flutter-0.2.6/phone-files.png" alt="Celular — painéis empilhados" width="280">
+
+![Tablet — detalhes do jogo informado pelo proprietário](docs/images/flutter-0.2.6/tablet-game-details.png)
+
+As três capturas usam fixtures identificados, sem conexão, acesso a arquivos reais ou comandos no Xbox.
 
 ## O que existe
 - Referência LAN em Python: descoberta UDP, HTTPS com certificado efêmero e pin SHA-256, pareamento de uso único, sessão temporária, consultas de módulos simulados e pulso de botão simulado.
@@ -133,4 +143,4 @@ Perfis locais de nome, IP e porta (até 32), com inclusão, edição, remoção 
 Camada Material separada para feedback de toque na lista e proteção contra abertura repetida da tela de configurações. Host, análise Flutter e 22 testes aprovados, oito capturas geradas, smoke LAN e APK concluídos no [CI 52431558080](https://github.com/MichaelPriest/Nexus360/actions/runs/52431558080).
 
 ## 0.2.6 — Arquivos e detalhes de jogos
-Dois painéis responsivos: metadados da pasta autorizada do PC e histórico privado de transferências do aplicativo. Seleção mostra nome, tipo, tamanho ou SHA-256 registrado; sem navegação em subpastas, cópia direta, abertura, instalação ou exclusão. Biblioteca abre detalhes de manifesto (nome e ID), sem execução/capas externas. Três novos testes visuais; CI pendente.
+Dois painéis responsivos: metadados da pasta autorizada do PC e histórico privado de transferências do aplicativo. Seleção mostra nome, tipo, tamanho ou SHA-256 registrado; sem navegação em subpastas, cópia direta, abertura, instalação ou exclusão. Biblioteca abre detalhes de manifesto (nome e ID), sem execução/capas externas. Análise Flutter e 25 testes aprovados; onze capturas geradas, três novas layouts/ações revisadas. APK em CI.
