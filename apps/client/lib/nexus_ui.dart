@@ -123,7 +123,7 @@ class NexusSidebar extends StatelessWidget{
               Icon(icons[i],size:21,color:color),
               if(!compact)...[const SizedBox(width:12),Expanded(child:Text(labels[i],style:TextStyle(
                 color:color,fontSize:14,fontWeight:selected==i?FontWeight.w700:FontWeight.w500)))],
-            ])))));
+            ]))))));
   }
 
 }

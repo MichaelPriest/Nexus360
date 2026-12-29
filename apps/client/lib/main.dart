@@ -5,6 +5,7 @@ import 'package:file_selector/file_selector.dart';
 import 'status_view.dart';
 import 'transfer_store.dart';
 import 'nexus_ui.dart';
+import 'inventory_ui.dart';
 
 void main() => runApp(const NexusApp());
 // Explicit fixture used by UI screenshot tests only; never used by main().
@@ -44,6 +45,7 @@ class _NexusHomeState extends State<NexusHome> {
   String mode = '';
   int index=0;
   String itemFilter='';
+  bool libraryGrid=true;
   bool busy=false;
   bool downloading=false, cancelDownload=false;
   bool uploading=false,cancelUpload=false;
@@ -213,39 +215,49 @@ class _NexusHomeState extends State<NexusHome> {
       Expanded(child:intro),const SizedBox(width:16),Expanded(child:form)
     ]):Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[intro,const SizedBox(height:16),form]);
   });
-  Widget pulseButton(String b,String label,{Color? accent})=>SizedBox(width:70,height:58,
-    child:OutlinedButton(style:OutlinedButton.styleFrom(foregroundColor:accent??nexusWhite),
+  Widget pulseButton(String b,String label,{Color? accent,double size=58})=>SizedBox(width:64,height:size,
+    child:OutlinedButton(style:OutlinedButton.styleFrom(foregroundColor:accent??nexusWhite,padding:EdgeInsets.zero),
       onPressed:busy||client==null||!capabilities.contains('input')?null:()=>run(() async {
         final r=await client!.request('POST','/v1/input',{'button':b});
         message='${r['mode']}: ${r['accepted']}';
       }),child:Text(label,style:const TextStyle(fontWeight:FontWeight.w800,fontSize:17))));
-  Widget controller()=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-    const NexusHeading('Controle remoto','Pulsos somente no simulador. Nenhuma injeção de entrada no Xbox foi validada.'),
-    const SizedBox(height:18),
-    NexusPanel(child:Column(children:[
-      Wrap(spacing:10,runSpacing:10,alignment:WrapAlignment.center,children:[
-        pulseButton('lb','LB'),pulseButton('lt','LT'),pulseButton('rt','RT'),pulseButton('rb','RB'),
-      ]),
-      const SizedBox(height:24),
-      Wrap(spacing:28,runSpacing:24,alignment:WrapAlignment.center,children:[
-        Column(mainAxisSize:MainAxisSize.min,children:[
-          pulseButton('up','↑'),Row(mainAxisSize:MainAxisSize.min,children:[
-            pulseButton('left','←'),const SizedBox(width:70,height:58),pulseButton('right','→')]),
-          pulseButton('down','↓'),
+  Widget controller()=>LayoutBuilder(builder:(context,c){
+    final screen=MediaQuery.sizeOf(context);
+    final landscape=screen.width>screen.height;
+    final size=landscape?48.0:58.0;
+    Widget button(String key,String text,{Color? accent})=>pulseButton(key,text,accent:accent,size:size);
+    Widget cluster(String top,String left,String right,String bottom,List<String> labels,{List<Color>? colors}){
+      return Column(mainAxisSize:MainAxisSize.min,children:[
+        button(top,labels[0],accent:colors?[0]),
+        Row(mainAxisSize:MainAxisSize.min,children:[
+          button(left,labels[1],accent:colors?[1]),SizedBox(width:44,height:size),
+          button(right,labels[2],accent:colors?[2]),
         ]),
-        Column(mainAxisSize:MainAxisSize.min,children:[
-          pulseButton('y','Y',accent:const Color(0xffffdb65)),Row(mainAxisSize:MainAxisSize.min,children:[
-            pulseButton('x','X',accent:const Color(0xff7cc6ff)),const SizedBox(width:70,height:58),
-            pulseButton('b','B',accent:const Color(0xffff9990))]),
-          pulseButton('a','A',accent:nexusLime),
+        button(bottom,labels[3],accent:colors?[3]),
+      ]);
+    }
+    final dpad=cluster('up','left','right','down',['↑','←','→','↓']);
+    final actions=cluster('y','x','b','a',['Y','X','B','A'],
+      colors:const [Color(0xffffdb65),Color(0xff7cc6ff),Color(0xffff9990),nexusLime]);
+    final system=Wrap(spacing:8,runSpacing:8,alignment:WrapAlignment.center,children:[
+      button('back','◁'),button('guide','N'),button('start','▷'),
+    ]);
+    return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+      if(landscape && screen.height<500)const Text('Controle remoto · simulador',style:TextStyle(fontSize:18,fontWeight:FontWeight.w800))
+      else const NexusHeading('Controle remoto','Pulsos somente no simulador; nenhum controle do Xbox validado.'),
+      const SizedBox(height:8),
+      NexusPanel(padding:const EdgeInsets.all(12),child:Column(children:[
+        Wrap(spacing:8,runSpacing:8,alignment:WrapAlignment.center,children:[
+          button('lb','LB'),button('lt','LT'),button('rt','RT'),button('rb','RB'),
         ]),
-      ]),
-      const SizedBox(height:24),
-      Wrap(spacing:10,runSpacing:10,alignment:WrapAlignment.center,children:[
-        pulseButton('back','◁'),pulseButton('guide','N'),pulseButton('start','▷'),
-      ]),
-    ])),
-  ]);
+        SizedBox(height:landscape?12:20),
+        Wrap(spacing:20,runSpacing:16,alignment:WrapAlignment.center,crossAxisAlignment:WrapCrossAlignment.center,children:[
+          dpad,if(landscape && c.maxWidth>=680)system,actions,
+        ]),
+        if(!landscape || c.maxWidth<680)...[const SizedBox(height:16),system],
+      ])),
+    ]);
+  });
   Widget details() {
     final value=data;
     if(value==null) return const Center(child:Text('Selecione ou atualize a seção.'));
@@ -269,19 +281,23 @@ class _NexusHomeState extends State<NexusHome> {
       if(offers) const Card(child:ListTile(leading:Icon(Icons.download_outlined),
         title:Text('Arquivos oferecidos pelo operador do PC'),
         subtitle:Text('Selecione as ofertas. Retomada por identidade e SHA-256; sem instalação ou assinatura verificada.'))),
+      if(offers)NexusTransferSummary(available:items.length,selected:selectedOffers.length,
+        done:queueDone,total:queueTotal,running:downloading,progress:downloadProgress),
+      if(offers)const SizedBox(height:10),
       if(offers)Row(children:[
         Expanded(child:FilledButton(onPressed:busy||isPreview||selectedOffers.isEmpty?null:()=>startSelected(items),child:Text('Baixar selecionados (${selectedOffers.length})'))),
         IconButton(tooltip:'Histórico',onPressed:busy||isPreview?null:showTransferHistory,icon:const Icon(Icons.history)),
       ]),
       if(downloading) ...[
-        LinearProgressIndicator(value:downloadProgress),
-        Text('Fila: $queueDone de $queueTotal concluídos'),
         TextButton(onPressed:cancelDownload?null:()=>setState(()=>cancelDownload=true),child:const Text('Pausar fila')),
       ],
       if(value['truncated']==true) const Text('Listagem limitada. Nem todos os itens são exibidos.'),
       TextField(key:ValueKey(index), onChanged:(v)=>setState(()=>itemFilter=v),
         decoration:const InputDecoration(prefixIcon:Icon(Icons.search),hintText:'Buscar por nome ou ID',border:OutlineInputBorder())),
       const SizedBox(height:12),
+      if(index==2 && manifest)NexusLibrary(items:filtered,grid:libraryGrid,
+        onLayout:(value)=>setState(()=>libraryGrid=value))
+      else ...[
       Text('${filtered.length} de ${items.length} itens'),
       if(filtered.isEmpty) const Text('Nenhum item encontrado.'),
       for(final item in filtered) Padding(padding:const EdgeInsets.only(bottom:10),child:NexusPanel(padding:const EdgeInsets.all(4),child:ListTile(leading:Icon(localShare && item is Map ? (item['kind']=='directory'?Icons.folder_outlined:Icons.insert_drive_file_outlined):icons[index]),
@@ -289,6 +305,7 @@ class _NexusHomeState extends State<NexusHome> {
         subtitle:offers && item is Map?Text(fileSizeLabel(item['size_bytes'])):
           localShare && item is Map?Text(item['kind']=='directory'?'Pasta':fileSizeLabel(item['size_bytes'])):item is Map && item['id']!=null?Text('ID: ${item['id']}'):null,
         trailing:offers && item is Map && item['id'] is int?Checkbox(value:selectedOffers.contains(item['id']),onChanged:busy||isPreview?null:(checked)=>setState((){if(checked==true){selectedOffers.add(item['id'] as int);}else{selectedOffers.remove(item['id']);}})):null)))
+      ],
     ]);
     }
     return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[

@@ -40,7 +40,7 @@ void main(){
       await loader.load();font='NexusCapture';
     }
   });
-  Future<void> render(WidgetTester tester,Size size,String filename,{NexusPreview? preview}) async {
+  Future<void> render(WidgetTester tester,Size size,String filename,{NexusPreview? preview,Future<void> Function(WidgetTester)? interaction}) async {
     tester.view.devicePixelRatio=1.0;
     tester.view.physicalSize=size;
     addTearDown(tester.view.resetPhysicalSize);
@@ -49,6 +49,7 @@ void main(){
     await tester.pumpWidget(RepaintBoundary(key:key,child:NexusApp(preview:preview,previewFontFamily:font)));
     await tester.pumpAndSettle();
     expect(tester.takeException(),isNull);
+    if(interaction!=null){await interaction(tester);expect(tester.takeException(),isNull);}
     if(capture){
       await tester.runAsync(()async{
         final boundary=key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
@@ -66,6 +67,16 @@ void main(){
   testWidgets('mobile pairing fits 390x844',(tester)=>render(tester,const Size(390,844),'phone-pairing'));
   testWidgets('mobile controls fit 390x844',(tester)=>render(tester,const Size(390,844),'phone-control',
     preview:const NexusPreview(1,{},demoCaps)));
+  testWidgets('landscape control fits 844x390',(tester)=>render(tester,const Size(844,390),'landscape-control',
+    preview:const NexusPreview(1,{},demoCaps)));
+  testWidgets('library toggles locally, without network',(tester) async {
+    await render(tester,const Size(1024,768),'tablet-library-list',preview:demoLibrary,interaction:(tester) async{
+      expect(find.text('Grade'),findsOneWidget);
+      await tester.tap(find.text('Lista'));
+      await tester.pumpAndSettle();
+      expect(find.text('Projeto de corrida'),findsOneWidget);
+    });
+  });
   testWidgets('tablet library fits 1024x768',(tester)=>render(tester,const Size(1024,768),'tablet-library',preview:demoLibrary));
   testWidgets('desktop dashboard fits 1440x960',(tester)=>render(tester,const Size(1440,960),'desktop-overview',preview:demoOverview));
   testWidgets('mobile download queue fits 390x844',(tester)=>render(tester,const Size(390,844),'phone-downloads',preview:demoDownloads));

@@ -54,3 +54,6 @@ Envio autenticado a inbox privada opt-in no PC, limite de 1 MiB, hash e publica�
 
 ### 0.2.0 — Marco da interface
 Tema Nexus360, navegação responsiva, painéis e conceitos visuais no README. Testes de widgets e captura automatizada no CI pendentes; o marco de prova nativa continua independente do número de versão do app.
+
+### 0.2.1
+Correção da análise Flutter; grade/lista de jogos, controle paisagem e cartões de progresso da fila. Testes de orientação e alternância de biblioteca adicionados; CI pendente.

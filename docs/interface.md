@@ -11,6 +11,9 @@ Identidade própria: fundo #091510, superfícies #11231C, contornos #19332A, des
 
 ## Verificação
 
-`apps/client/test/visual_preview_test.dart` exercita cinco layouts em 390×844, 1024×768 e 1440×960. As capturas são opcionais e executadas no GitHub Actions, com dados fictícios identificados. O modo de prévia não inicia conexões nem executa comandos. O artefato se chama Nexus360-Flutter-UI-Previews. São capturas de widgets, não fotos de dispositivo físico.
+`apps/client/test/visual_preview_test.dart` exercita sete cenários de captura em 390×844, 844×390, 1024×768 e 1440×960. As capturas são opcionais e executadas no GitHub Actions, com dados fictícios identificados. O modo de prévia não inicia conexões nem executa comandos. O artefato se chama Nexus360-Flutter-UI-Previews. São capturas de widgets, não fotos de dispositivo físico.
 
 As duas imagens JPEG do README são artes conceituais originais, não capturas nem demonstração de compatibilidade. Os alvos desktop e iOS não foram compilados nesta etapa. A compilação Android e os testes visuais aguardam CI; nenhuma compatibilidade de dashboard ou console é declarada.
+
+## 0.2.1
+Biblioteca em grade ou lista (alternância local durante a sessão), com placeholder gráfico sem capas licenciadas. Controle em paisagem reorganiza os botões existentes; não adiciona comandos. Resumo de transferências usa a fila já implementada. Corrigido erro sintático do CI 0.2.0; novos testes e APK aguardam o CI.
