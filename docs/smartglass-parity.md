@@ -15,7 +15,7 @@ O objetivo é equivalência funcional local, sem depender de serviços legados o
 | Busca e lançamento de mídia/jogos | Catálogo e biblioteca para consulta | Lançamento autorizado e integração local |
 | Browser, gestos, zoom e transferência de URL | Pendente | Adaptador opcional e seguro |
 | Segunda tela contextual (mapas, estatísticas, conteúdo) | Pendente | API extensível por título; somente integrações autorizadas |
-| Perfil, conquistas, amigos, mensagens | Perfil e totais de conquistas sintéticos no Flutter; CI pendente. Amigos e mensagens pendentes | Windows, adaptador nativo e equivalentes locais; sem prometer Xbox Live |
+| Perfil, conquistas, amigos, mensagens | Perfil e totais de conquistas sintéticos no Flutter; CI aprovado. Amigos e mensagens pendentes | Windows, adaptador nativo e equivalentes locais; sem prometer Xbox Live |
 | Windows | Rust/Tauri experimental; teclado, mídia e atividades com CI aprovado | Validar CI e Windows físico |
 | Guide, loja e downloads em segundo plano | Extensões Nexus360 em laboratório | Validação física e integração residente |
 
