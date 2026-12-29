@@ -4,7 +4,7 @@ import ssl
 from urllib.parse import urlsplit
 from core.store.transfer import write_response
 
-def download(staging, job_id, url, allowed_hosts, total, validator=None, cancelled=lambda: False):
+def download(staging, job_id, url, allowed_hosts, total, validator=None, cancelled=lambda: False, bandwidth=None, gaming=lambda: False):
     u = urlsplit(url)
     if (u.scheme != "https" or not u.hostname or u.hostname not in allowed_hosts
             or u.username is not None or u.password is not None or u.fragment
@@ -33,6 +33,6 @@ def download(staging, job_id, url, allowed_hosts, total, validator=None, cancell
             if key in normalized and key in ("content-length", "content-range", "etag", "content-encoding"):
                 raise ValueError("ambiguous response headers")
             normalized[key] = value
-        return write_response(staging, job_id, response, response.status, normalized, total, validator, cancelled)
+        return write_response(staging, job_id, response, response.status, normalized, total, validator, cancelled, bandwidth, gaming)
     finally:
         conn.close()
