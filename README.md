@@ -2,7 +2,7 @@
 
 Companion independente para consoles Xbox 360 modificados, inspirado na ideia de segunda tela. Não é afiliado à Microsoft, nem depende do Infinity360 ou da Xbox Live.
 
-**0.1.2 — prévia de desenvolvimento, não instalável no console.**
+**0.1.3 — prévia de desenvolvimento, não instalável no console como plugin.**
 
 ## O que existe
 - Referência LAN em Python: descoberta UDP, HTTPS com certificado efêmero e pin SHA-256, pareamento de uso único, sessão temporária, consultas de módulos simulados e pulso de botão simulado.
@@ -56,6 +56,9 @@ python3 xbox360/installer/plan_launch_ini.py launch.ini --output launch.preview.
 
 ### XEX experimental por XSDK
 Workflow separado [.github/workflows/xsdk-probe.yml](.github/workflows/xsdk-probe.yml), com SDK aberto xenosworks fixado no commit usado para builds independentes. O alvo NexusProbe.xex é um título de diagnóstico de 60 s, não um plugin residente. O pacote inclui licenças e hashes. Não há dependência de código ou binários do Infinity360. A compatibilidade XSDK/Xenia/hardware é pendente até resultados de build e teste.
+ 
+### Candidato a laboratório autenticado no Xbox
+Em [xbox360/xsdk-lab](xbox360/xsdk-lab/README.md) existe um segundo alvo foreground, NexusLab.xex, fonte ainda não compilada. Usa a variante Mbed TLS 3.6.7 do XSDK, identidade efêmera gerada num PC e status de rede, armazenamento, idioma e presença de controles via APIs proporcionadas pelo SDK. Sem controle de jogos, serial, perfis ou arquivos. Workflow depende do cache do primeiro build XSDK: atualizar build-request.txt depois do cache estar disponível. Não instala nem substitui o plugin residente.
  
 Veja [arquitetura e protocolo](docs/protocol.md), [roadmap e compatibilidade](docs/roadmap.md) e [plugin](xbox360/plugin/README.md).
 

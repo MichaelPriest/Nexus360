@@ -5,7 +5,7 @@
 | 0.1 | Repositório, protocolo de referência, UI adaptativa e política C++ | inicial |
 | 0.1.1 | Núcleo C++ de sessões/roteamento, sonda UDP, prévia de instalador | em validação de host |
 | 0.1.2 | TLS/HTTP C++ em Linux, descoberta do serviço, testes de integração Dart | laboratório |
-| 0.1.3 (experimento) | XEX de diagnóstico standalone XSDK aberto; build e execução em hardware | workflow inicial |
+| 0.1.3 (experimento) | XEX de diagnóstico standalone e laboratório XSDK autenticado, metadados de consulta | workflow da sonda em execução; laboratório fonte não compilada |
 | 0.2 | Prova nativa XDK: entrada/saída, lifecycle, Winsock, TLS e autenticação local | fonte diagnóstica inicial; XDK e hardware pendentes |
 | 0.3 | Monitoramento e leitura de title ID, biblioteca, armazenamento | pendente |
 | 0.4 | Controle dashboard, teclado, perfis, arquivos com escopos | pendente |

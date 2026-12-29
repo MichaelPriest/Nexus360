@@ -1,9 +1,18 @@
+import 'package:nexus360/status_view.dart';
 import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexus360/main.dart';
 import 'package:nexus360/client.dart';
 
 void main() {
+  test('status uses real units and marks missing data', () {
+    expect(statusLabel('storage_bytes'), 'Armazenamento total');
+    expect(statusValue('storage_bytes',1073741824), '1.0 GiB');
+    expect(statusValue('storage_free_bytes',null), 'Não disponível');
+    expect(statusValue('language_id',9), 'Português');
+    expect(statusValue('network_link',true), 'Ativo');
+    expect(statusValue('hardware_verified',false), 'Ainda não');
+  });
   test('capabilities do not invent hardware control', () {
     expect(capabilitiesOf({'mode':'cpp-host','capabilities':['status','logout']}), {'status','logout'});
     expect(capabilitiesOf({'mode':'unknown'}).contains('input'), false);

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'client.dart';
+import 'status_view.dart';
 
 void main() => runApp(const NexusApp());
 class NexusApp extends StatelessWidget {
@@ -103,11 +104,14 @@ class _NexusHomeState extends State<NexusHome> {
     return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
       const Text('Visão geral',style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),
       const SizedBox(height:12),
+      if(mode=='xsdk-lab') const Card(child:ListTile(
+        leading:Icon(Icons.science_outlined),title:Text('Laboratório XSDK experimental'),
+        subtitle:Text('Leitura autenticada. Não comprova hardware homologado ou plugin residente.'))),
       if(mode=='cpp-host') const Card(child:ListTile(
         leading:Icon(Icons.science_outlined),title:Text('Laboratório C++'),
         subtitle:Text('Conexão TLS de consulta. Nenhum hardware Xbox verificado.'))),
       for(final entry in value.entries.where((e)=>e.key!='capabilities')) Card(child:ListTile(
-        title:Text(entry.key),subtitle:Text(entry.value?.toString()??'Não disponível')))
+        title:Text(statusLabel(entry.key)),subtitle:Text(statusValue(entry.key,entry.value))))
     ]);
   }
   @override Widget build(BuildContext context) => LayoutBuilder(builder:(context,c){

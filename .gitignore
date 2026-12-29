@@ -8,3 +8,9 @@ build/
 *.pem
 *.key
 local.properties
+
+# Never commit laboratory identity material
+**/nexus-key.pem
+**/nexus-cert.pem
+**/nexus-seed.bin
+**/nexus-seed.used

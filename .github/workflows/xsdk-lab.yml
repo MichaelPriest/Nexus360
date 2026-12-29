@@ -1,0 +1,72 @@
+name: Nexus360 XSDK authenticated lab
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/nexus-core, main]
+    paths: ['xbox360/xsdk-lab/build-request.txt']
+permissions:
+  contents: read
+concurrency:
+  group: xsdk-lab-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  xsdk-lab:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      XSDK_COMMIT: 74dfcca8d21c5fe83b59079ef0e032e62994c1a2
+      TLS_COMMIT: 591b04adbec4bc5582649601f4407506a610162b
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore compiler from completed probe workflow (never rebuild concurrently)
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/xsdk-gcc
+          key: nexus-xsdk-gcc-74dfcca8-ubuntu2404-v1
+          fail-on-cache-miss: true
+      - name: Install dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y build-essential curl python3 cmake ninja-build git glslang-tools
+      - name: Pin independent open source SDK and TLS port
+        run: |
+          git clone https://github.com/xenosworks/xsdk.git "$HOME/xsdk"
+          git -C "$HOME/xsdk" checkout "$XSDK_COMMIT"
+          test "$(git -C "$HOME/xsdk" rev-parse HEAD)" = "$XSDK_COMMIT"
+          git clone https://github.com/xenosworks/mbedtls-xenon.git "$HOME/mbedtls-xenon"
+          git -C "$HOME/mbedtls-xenon" checkout "$TLS_COMMIT"
+          git -C "$HOME/mbedtls-xenon" submodule update --init --recursive
+          test "$(git -C "$HOME/mbedtls-xenon" rev-parse HEAD)" = "$TLS_COMMIT"
+      - name: Build XSDK runtime
+        run: |
+          cd "$HOME/xsdk"
+          make -j4 build/libxsdk.a
+      - name: Cross-build authenticated lab
+        run: |
+          cmake -S xbox360/xsdk-lab -B "$RUNNER_TEMP/nexus-lab" -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE="$HOME/xsdk/cmake/xsdk.cmake" \
+            -DXSDK_TOOLCHAIN="$HOME/xsdk-gcc" -DNEXUS_MBEDTLS_SOURCE="$HOME/mbedtls-xenon" \
+            -DCMAKE_BUILD_TYPE=Release
+          cmake --build "$RUNNER_TEMP/nexus-lab" --parallel 2 --target NexusLab
+      - name: Verify XEX header and stage without identity material
+        run: |
+          stage="$RUNNER_TEMP/nexus-lab-package"
+          mkdir -p "$stage"
+          cp "$RUNNER_TEMP/nexus-lab/NexusLab.xex" "$stage/"
+          cp LICENSE "$stage/Nexus360-LICENSE.txt"
+          cp "$HOME/xsdk/LICENSE" "$stage/XSDK-LICENSE.txt"
+          cp "$HOME/xsdk/THIRD_PARTY_NOTICES.md" "$stage/XSDK-THIRD-PARTY.md"
+          cp "$HOME/mbedtls-xenon/LICENSE" "$stage/MBEDTLS-LICENSE.txt"
+          cp xbox360/xsdk-lab/README.md xbox360/xsdk-lab/provision.py "$stage/"
+          cd "$stage"
+          python3 -c 'from pathlib import Path; b=Path("NexusLab.xex").read_bytes(); assert len(b)>4096 and b[:4]==b"XEX2"'
+          printf '%s\n' "$GITHUB_SHA" > BUILD-COMMIT.txt
+          printf '%s\n' "$XSDK_COMMIT" > XSDK-COMMIT.txt
+          printf '%s\n' "$TLS_COMMIT" > TLS-COMMIT.txt
+          sha256sum NexusLab.xex > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Nexus360-XSDK-Lab-Experimental
+          path: ${{ runner.temp }}/nexus-lab-package/
+          if-no-files-found: error
+          retention-days: 14

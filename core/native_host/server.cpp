@@ -1,5 +1,5 @@
 // Linux laboratory TLS integration for the C++ plugin core. NOT an Xbox binary.
-#include "http.h"
+#include "rpc.h"
 #include "../../xbox360/plugin/service.h"
 #include "../../xbox360/plugin/probe_socket.h"
 #include <openssl/ssl.h>
@@ -56,10 +56,6 @@ static bool writeAll(SSL* ssl,int fd,unsigned long deadline,const std::string& d
     }
     return offset==data.size();
 }
-static std::string response(int status,const std::string& body){
-    const char* reason=status==200?"OK":status==400?"Bad Request":status==401?"Unauthorized":status==403?"Forbidden":status==404?"Not Found":"Not Implemented";
-    std::ostringstream s;s<<"HTTP/1.1 "<<status<<" "<<reason<<"\r\nContent-Type: application/json\r\nCache-Control: no-store\r\nConnection: close\r\nContent-Length: "<<body.size()<<"\r\n\r\n"<<body;return s.str();
-}
 static void serve(SSL_CTX* context,int fd,nexus::Sessions& sessions){
     const int flags=fcntl(fd,F_GETFL,0);if(flags<0||fcntl(fd,F_SETFL,flags|O_NONBLOCK)<0)return;
     Channel channel(context);if(!channel.ssl||SSL_set_fd(channel.ssl,fd)!=1)return;
@@ -71,39 +67,21 @@ static void serve(SSL_CTX* context,int fd,nexus::Sessions& sessions){
         if(data.size()>=nexus_http::MaxHead||!readChunk(channel.ssl,fd,deadline,data))return;
     }
     nexus_http::Request req;
-    int status=400;std::string body="{\"error\":\"invalid_request\"}";
+    nexus_rpc::Reply reply(400,"{\"error\":\"invalid_request\"}");
     if(nexus_http::parseHead(data.substr(0,split+4),req)){
         const std::string::size_type expected=split+4+req.length;
         while(data.size()<expected)if(!readChunk(channel.ssl,fd,deadline,data))return;
         if(data.size()==expected){
             req.body=data.substr(split+4);
-            using namespace nexus;
-            const Route r=route(req.method.c_str(),req.path.c_str());
-            const Seconds now=nowMs()/1000;
-            if(r==PairRoute){
-                std::string code;char token[Sessions::TokenLength+1];
-                // Malformed pair also consumes an attempt (if local window open).
-                const bool parsed=nexus_http::singleField(req.body,"code",code);
-                if(sessions.pair(true,now,parsed?code.c_str():0,parsed?code.size():0,token)){
-                    status=200;body=std::string("{\"token\":\"")+token+"\",\"expires_in\":3600}";
-                }else{status=403;body="{\"error\":\"pairing_denied\"}";}
-                wipe(token,sizeof(token));if(!code.empty())wipe(&code[0],code.size());
-            }else if(!sessions.authorize(true,now,req.token.c_str(),req.token.size(),ReadOnly)){
-                status=401;body="{\"error\":\"unauthorized\"}";
-            }else if(r==UnknownRoute){status=404;body="{\"error\":\"not_found\"}";}
-            else if(r==StatusRoute){
-                status=200;body="{\"mode\":\"cpp-host\",\"dashboard\":null,\"title\":null,\"cpu_c\":null,\"gpu_c\":null,\"storage_bytes\":null,\"capabilities\":[\"status\",\"logout\"],\"hardware_verified\":false}";
-            }else if(r==LogoutRoute&&nexus_http::emptyObject(req.body)){
-                sessions.revoke(true,req.token.c_str(),req.token.size());status=200;body="{\"ok\":true}";
-            }else if(r==LogoutRoute){status=400;}
-            else{status=501;body="{\"error\":\"unsupported\"}";}
+            const nexus_status::Snapshot snap;
+            reply=nexus_rpc::handle(sessions,true,nowMs()/1000,req,snap);
         }
     }
-    std::string wire=response(status,body);writeAll(channel.ssl,fd,deadline,wire);
+    std::string wire=nexus_rpc::wire(reply);writeAll(channel.ssl,fd,deadline,wire);
     if(!req.token.empty())nexus::wipe(&req.token[0],req.token.size());
     if(!req.body.empty())nexus::wipe(&req.body[0],req.body.size());
     if(!data.empty())nexus::wipe(&data[0],data.size());
-    if(!body.empty())nexus::wipe(&body[0],body.size());
+    if(!reply.body.empty())nexus::wipe(&reply.body[0],reply.body.size());
     if(!wire.empty())nexus::wipe(&wire[0],wire.size());
 }
 int main(int argc,char** argv){
