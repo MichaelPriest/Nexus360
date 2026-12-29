@@ -70,4 +70,4 @@ Menu Mais > Atividades ou navegação lateral; mostra eventos sintéticos, conta
 
 
 ### Central de atividades Windows
-A seção Atividades utiliza o mesmo feed sintético, contador local e atualização periódica enquanto visível. O teste Chromium verifica ausência de capacidade, marcação de leitura e atualização sem duplicação; a captura windows-activity.png aguarda CI. Não há notificações do Xbox real.
+A seção Atividades utiliza o mesmo feed sintético, contador local e atualização periódica enquanto visível. O teste Chromium verifica ausência de capacidade, marcação de leitura e atualização sem duplicação; a [captura windows-activity.png](images/desktop-activity/windows-activity.png), 1440×900, foi obtida no job visual aprovado do CI 52618671498, commit 7150711, com IPC simulado. Não há notificações do Xbox real.
