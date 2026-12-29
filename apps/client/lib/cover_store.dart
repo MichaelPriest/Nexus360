@@ -64,9 +64,12 @@ class CoverStore{
     final f=file(id);
     await ensureFolder();
     if(!await regular(f)){
-      var count=0;
+      var count=0,examined=0;
       await for(final entry in folder.list(followLinks:false)){
-        if(++count>=maxCovers)throw const FormatException('Limite de capas locais atingido');
+        if(++examined>128)throw const FormatException('Pasta de capas excede limite');
+        if(entry is File&&entry.path.endsWith('.png')&&++count>=maxCovers){
+          throw const FormatException('Limite de capas locais atingido');
+        }
       }
     }
     final normalized=await normalize(bytes);

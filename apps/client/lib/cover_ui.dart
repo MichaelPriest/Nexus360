@@ -57,7 +57,7 @@ class _NexusGameDetailsState extends State<NexusGameDetails>{
     catch(_){if(mounted)setState(()=>status='Não foi possível remover a capa.');}
     finally{if(mounted)setState(()=>working=false);}
   }
-  @override Widget build(BuildContext context)=>AlertDialog(
+  @override Widget build(BuildContext context)=>PopScope(canPop:!working,child:AlertDialog(
     title:Text(widget.name),
     content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
       NexusCover(artwork:artwork,height:160),
@@ -79,5 +79,5 @@ class _NexusGameDetailsState extends State<NexusGameDetails>{
       if(status!=null)Text(status!,style:const TextStyle(color:nexusMuted)),
     ])),
     actions:[TextButton(onPressed:working?null:()=>Navigator.pop(context),child:const Text('Fechar'))],
-  );
+  ));
 }

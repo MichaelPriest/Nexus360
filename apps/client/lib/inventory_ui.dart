@@ -33,7 +33,7 @@ class _NexusLibraryState extends State<NexusLibrary>{
     final id=identifier(item);
     final local=store==null?null:await store!;
     if(!context.mounted)return;
-    await showDialog<void>(context:context,builder:(ctx)=>NexusGameDetails(name:name(item),id:id,store:local));
+    await showDialog<void>(context:context,barrierDismissible:false,builder:(ctx)=>NexusGameDetails(name:name(item),id:id,store:local));
     if(mounted)setState(()=>cache.remove(id));
   }
   @override Widget build(BuildContext context)=>Column(

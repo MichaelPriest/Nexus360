@@ -2,7 +2,7 @@
 
 Companion independente para consoles Xbox 360 modificados, inspirado na ideia de segunda tela. Não é afiliado à Microsoft, nem depende do Infinity360 ou da Xbox Live.
 
-**0.2.7 — prévia de desenvolvimento da interface; plugin residente ainda não validado.**
+**0.2.8 — prévia de desenvolvimento da interface; plugin residente ainda não validado.**
 
 ## Identidade visual
 
@@ -146,4 +146,7 @@ Camada Material separada para feedback de toque na lista e proteção contra abe
 Dois painéis responsivos: metadados da pasta autorizada do PC e histórico privado de transferências do aplicativo. Seleção mostra nome, tipo, tamanho ou SHA-256 registrado; sem navegação em subpastas, cópia direta, abertura, instalação ou exclusão. Biblioteca abre detalhes de manifesto (nome e ID), sem execução/capas externas. Análise Flutter e 25 testes aprovados; onze capturas geradas, três novas layouts/ações revisadas. APK aprovado no [CI 52506947820](https://github.com/MichaelPriest/Nexus360/actions/runs/52506947820).
 
 ## 0.2.7 — Personalização local
-Três cores de destaque do tema escuro (Lima, Azul, Âmbar) gravadas localmente. Capas escolhidas pelo proprietário na ficha de jogos com ID hexadecimal válido, PNG/JPEG estático até 4 MiB, dimensões limitadas e conversão para miniatura PNG de até 320×440. Até 48 capas guardadas na área privada; sem busca remota, envio ao Xbox ou instalação. Testes e APK aguardam CI.
+Três cores de destaque do tema escuro (Lima, Azul, Âmbar) gravadas localmente. Capas escolhidas pelo proprietário na ficha de jogos com ID hexadecimal válido, PNG/JPEG estático até 4 MiB, dimensões limitadas e conversão para miniatura PNG de até 320×440. Até 48 capas guardadas na área privada; sem busca remota, envio ao Xbox ou instalação. CI 0.2.7 passou no host, porém análise Flutter interrompida por aviso de variável não utilizada; corrigido na 0.2.8.
+
+## 0.2.8 — Refinamento de importação
+Contagem de capas válidas e varredura limitada a 128 entradas, bloqueio de fechamento durante importação, correção do aviso de análise. Novo CI pendente.
