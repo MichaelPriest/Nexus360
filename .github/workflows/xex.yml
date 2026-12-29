@@ -1,0 +1,18 @@
+name: Native XEX (authorized self-hosted XDK)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  xex:
+    if: github.ref == 'refs/heads/main' && vars.NEXUS_XDK_READY == 'true'
+    runs-on: [self-hosted, Windows, xdk]
+    steps:
+      - uses: actions/checkout@v4
+      - shell: powershell
+        run: ./scripts/build-xex.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NexusConnect-xex
+          path: xbox360/plugin/out/NexusConnect.xex
+          if-no-files-found: error

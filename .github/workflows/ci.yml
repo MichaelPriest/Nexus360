@@ -1,0 +1,42 @@
+name: Nexus CI
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  host:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s tests -v
+      - run: g++ -std=c++03 -Wall -Wextra -Werror xbox360/plugin/test_core.cpp -o /tmp/nexus-core && /tmp/nexus-core
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: bash scripts/prepare_flutter.sh
+      - working-directory: build/flutter
+        run: flutter pub get
+      - working-directory: build/flutter
+        run: flutter analyze
+      - working-directory: build/flutter
+        run: flutter test
+      - working-directory: build/flutter
+        run: flutter build apk --debug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Nexus360-preview-debug
+          path: build/flutter/build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error

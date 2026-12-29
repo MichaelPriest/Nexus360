@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.dart_tool/
+build/
+.flutter-plugins*
+*.xex
+*.apk
+*.pem
+*.key
+local.properties

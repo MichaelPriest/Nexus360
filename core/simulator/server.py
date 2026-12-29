@@ -1,0 +1,128 @@
+"""Local-only reference server. No Xbox hardware access; no production credentials."""
+import argparse, hashlib, hmac, json, secrets, socket, ssl, subprocess, tempfile, threading, time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+DISCOVERY = b"NEXUS360_DISCOVER_V1"
+MAX_BODY = 4096
+BUTTONS = {"up","down","left","right","a","b","x","y","lb","rb","lt","rt","start","back","guide"}
+READ = {
+    "/v1/status": {"mode":"simulator","dashboard":"Simulador","title":None,"cpu_c":None,"gpu_c":None,"storage_bytes":None},
+    "/v1/library": {"items":[{"name":"Exemplo homebrew","id":"demo"}]},
+    "/v1/files": {"items":[{"name":"demo","kind":"directory"}],"read_only":True},
+    "/v1/dashboards": {"items":[]},
+    "/v1/plugins": {"items":[]},
+    "/v1/downloads": {"items":[]},
+}
+class State:
+    def __init__(self):
+        self.code = secrets.token_hex(16)
+        self.deadline = time.monotonic()+300
+        self.attempts = 0
+        self.tokens = {}
+        self.lock = threading.Lock()
+        self.last_button = None
+    def pair(self, code):
+        with self.lock:
+            if self.attempts >= 5 or time.monotonic() > self.deadline: return None
+            self.attempts += 1
+            if not isinstance(code,str) or not hmac.compare_digest(code.encode(),self.code.encode()): return None
+            token = secrets.token_urlsafe(32)
+            self.tokens[token] = time.monotonic()+3600
+            self.deadline = 0
+            return token
+    def auth(self, token):
+        with self.lock:
+            return self.tokens.get(token,0)>time.monotonic()
+class Handler(BaseHTTPRequestHandler):
+    server_version = "NexusReference/0.1"
+    def setup(self):
+        self.request.settimeout(5)
+        super().setup()
+    def log_message(self,*args): pass
+    def reply(self,status,data):
+        b=json.dumps(data).encode()
+        self.send_response(status)
+        self.send_header("Content-Type","application/json")
+        self.send_header("Content-Length",str(len(b)))
+        self.send_header("Cache-Control","no-store")
+        self.end_headers()
+        self.wfile.write(b)
+    def authorized(self):
+        h=self.headers.get("Authorization","")
+        return h.startswith("Bearer ") and self.server.state.auth(h[7:])
+    def do_GET(self):
+        if not self.authorized(): return self.reply(401,{"error":"unauthorized"})
+        if self.path not in READ: return self.reply(404,{"error":"not_found"})
+        return self.reply(200,READ[self.path])
+    def do_POST(self):
+        if self.path not in ("/v1/pair","/v1/input","/v1/logout"): return self.reply(404,{"error":"not_found"})
+        if self.path!="/v1/pair" and not self.authorized(): return self.reply(401,{"error":"unauthorized"})
+        try:
+            n=int(self.headers.get("Content-Length","0"))
+            if not 0<n<=MAX_BODY: raise ValueError()
+            data=json.loads(self.rfile.read(n))
+            if not isinstance(data,dict): raise ValueError()
+        except (ValueError,UnicodeError): return self.reply(400,{"error":"invalid_body"})
+        if self.path=="/v1/pair":
+            token=self.server.state.pair(data.get("code"))
+            return self.reply(200,{"token":token,"expires_in":3600}) if token else self.reply(403,{"error":"pairing_denied"})
+        if self.path=="/v1/logout":
+            with self.server.state.lock: self.server.state.tokens.pop(self.headers["Authorization"][7:],None)
+            return self.reply(200,{"ok":True})
+        button=data.get("button")
+        if not isinstance(button,str) or button not in BUTTONS: return self.reply(400,{"error":"invalid_button"})
+        with self.server.state.lock: self.server.state.last_button=button
+        return self.reply(200,{"mode":"simulator","accepted":button})
+class Server(ThreadingHTTPServer):
+    daemon_threads=True
+    def __init__(self,addr,state,ctx):
+        super().__init__(addr,Handler)
+        self.state=state
+        self.ctx=ctx
+        self.slots=threading.BoundedSemaphore(8)
+    def process_request(self,request,address):
+        if not self.slots.acquire(False):
+            request.close(); return
+        try: super().process_request(request,address)
+        except BaseException:
+            self.slots.release(); raise
+    def handle_error(self,request,address):
+        # A client rejecting the certificate may close during handshake/read.
+        import sys
+        if not isinstance(sys.exc_info()[1], (OSError, ssl.SSLError)):
+            super().handle_error(request,address)
+    def process_request_thread(self,request,address):
+        try:
+            request.settimeout(5)
+            with self.ctx.wrap_socket(request,server_side=True) as wrapped:
+                super().process_request_thread(wrapped,address)
+        except (OSError,ssl.SSLError): request.close()
+        finally: self.slots.release()
+def certificate(directory):
+    cert=Path(directory)/"cert.pem"; key=Path(directory)/"key.pem"
+    subprocess.run(["openssl","req","-x509","-newkey","rsa:2048","-nodes","-days","1","-subj","/CN=Nexus360 simulator","-keyout",str(key),"-out",str(cert)],check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+    fingerprint=hashlib.sha256(ssl.PEM_cert_to_DER_cert(cert.read_text())).hexdigest()
+    ctx=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    ctx.minimum_version=ssl.TLSVersion.TLSv1_2
+    ctx.load_cert_chain(cert,key)
+    return ctx,fingerprint
+def discovery(bind,port,https_port):
+    with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as sock:
+        sock.bind((bind,port))
+        while True:
+            data,addr=sock.recvfrom(256)
+            if data==DISCOVERY:
+                sock.sendto(json.dumps({"protocol":1,"name":"Nexus360 Simulator","mode":"simulator","port":https_port}).encode(),addr)
+def main():
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--bind",default="127.0.0.1")
+    parser.add_argument("--port",type=int,default=47360)
+    args=parser.parse_args()
+    with tempfile.TemporaryDirectory() as d:
+        ctx,fp=certificate(d); state=State()
+        with Server((args.bind,args.port),state,ctx) as srv:
+            threading.Thread(target=discovery,args=(args.bind,47361,args.port),daemon=True).start()
+            print(f"SIMULATOR ONLY | TLS SHA256: {fp}\nPairing code (5 min, 5 tries): {state.code}",flush=True)
+            srv.serve_forever()
+if __name__=="__main__": main()

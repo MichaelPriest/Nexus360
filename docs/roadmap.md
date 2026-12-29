@@ -1,0 +1,32 @@
+# Roadmap e critérios de aceite
+
+| Fase | Entregas | Estado |
+| --- | --- | --- |
+| 0.1 | Repositório, protocolo de referência, UI adaptativa e política C++ | inicial |
+| 0.2 | Prova nativa XDK: entrada/saída, lifecycle, Winsock, TLS e autenticação local | pendente |
+| 0.3 | Monitoramento e leitura de title ID, biblioteca, armazenamento | pendente |
+| 0.4 | Controle dashboard, teclado, perfis, arquivos com escopos | pendente |
+| 0.5 | Gerenciar dashboards, launch.ini, plugins, downloads autorizados e rollback | pendente |
+| 1.0 | Hardware real, testes de compatibilidade e distribuição assinada | pendente |
+| 1.x | Conquistas locais, avatar, saves, mídia, notificações, múltiplos consoles | pendente |
+| 2.x | Segunda tela e adaptadores por jogo, capturas, controle avançado | pesquisa |
+| 3.x | Remote Play e gravação | pesquisa, sem promessa |
+
+## Plugin
+Objetivo: serviço residente NexusConnect.xex, agnóstico de dashboard, carregado por DashLaunch em slot livre. Nunca sobrescrever launch.ini; instalador deverá oferecer backup verificado, detecção de slot, desinstalação e instruções de recuperação. Antes de adicionar hooks validar assinatura/versionamento do kernel, descarregamento seguro, coexistência com outros plugins e recuperação de falhas. Desativar recursos não reconhecidos. Não distribuir XDK ou arquivos proprietários.
+Metas de investigação: memória < 4 MiB e CPU ociosa < 1%, medir em hardware (não resultados).
+
+## Matriz obrigatória (nenhuma linha certificada)
+| Ambiente | Status |
+| --- | --- |
+| Aurora | não testado |
+| FSD 3 | não testado |
+| NXE / Metro | não testado |
+| XeXMenu | não testado |
+| Infinity360 | não testado, integração opcional |
+| Jogos em execução | não testado |
+| Xenia | não testado, não substitui console |
+| Xbox 360 retail sem modificação | fora do escopo inicial |
+| RGH/JTAG | alvo, não testado |
+
+Testar boot/reboot, troca de dashboard, jogo, retorno à dash, coexistência de plugins, uso de CPU/RAM e rede, autenticação inválida, perda de rede, reconexão, falhas do HDD, vários dispositivos, revogação, recuperação e rollback. Não liberar XEX até validar hardware. App Flutter Android primeiro; iOS e desktop depois. Navegador exigirá gateway seguro por falta de sockets UDP no browser. Custo operacional LAN sem servidor obrigatório; distribuição iOS e runners privados podem ter custos externos.
