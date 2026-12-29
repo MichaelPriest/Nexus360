@@ -6,11 +6,21 @@ on:
     paths:
       - 'apps/desktop/**'
       - 'core/rust/**'
+      - 'scripts/smoke-rust-client.py'
+      - 'scripts/smoke-rust-native.sh'
+      - 'core/native_host/**'
+      - 'xbox360/plugin/**'
+      - 'core/simulator/**'
       - '.github/workflows/desktop-rust.yml'
   pull_request:
     paths:
       - 'apps/desktop/**'
       - 'core/rust/**'
+      - 'scripts/smoke-rust-client.py'
+      - 'scripts/smoke-rust-native.sh'
+      - 'core/native_host/**'
+      - 'xbox360/plugin/**'
+      - 'core/simulator/**'
       - '.github/workflows/desktop-rust.yml'
 permissions:
   contents: read
@@ -18,6 +28,16 @@ concurrency:
   group: nexus-desktop-rust-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  tls-lab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup default stable
+      - run: cargo test --locked --manifest-path core/rust/Cargo.toml
+      - run: python3 scripts/smoke-rust-client.py
+      - run: pkg-config --exists openssl || (sudo apt-get update && sudo apt-get install -y libssl-dev pkg-config openssl)
+      - run: bash scripts/smoke-rust-native.sh
   windows:
     runs-on: windows-2022
     timeout-minutes: 35
@@ -31,7 +51,7 @@ jobs:
       - name: Rust toolchain
         run: rustup default stable
       - name: Test core including real loopback discovery
-        run: cargo test --manifest-path core/rust/Cargo.toml
+        run: cargo test --locked --manifest-path core/rust/Cargo.toml
       - name: Install locked frontend dependencies
         working-directory: apps/desktop
         run: npm ci --no-audit --no-fund
@@ -40,7 +60,7 @@ jobs:
         run: npm run build
       - name: Compile native desktop executable without installer
         working-directory: apps/desktop
-        run: npm run tauri build -- --no-bundle
+        run: npm run tauri build -- --no-bundle -- --locked
       - name: Stage unsigned experimental executable
         shell: pwsh
         run: |

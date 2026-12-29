@@ -2,7 +2,7 @@
 
 O aplicativo Windows agora tem implementação própria em Rust + Tauri 2 + React/TypeScript. O objetivo é acesso direto ao NexusConnect.xex via LAN. Não é necessária nuvem, servidor web externo ou telefone. Tauri utiliza a WebView2 do Windows; os comandos nativos são Rust. A base Flutter anterior continua disponível como referência, mas não será o produto desktop principal.
 
-## Implementação inicial (desktop 0.1.0)
+## Implementação inicial (desktop 0.1.0 — histórico)
 
 - `core/rust`: biblioteca Rust com descoberta UDP v1, janela de dois segundos, limite de pacotes/respostas, parsing estrito, IP obtido do remetente, deduplicação e validação de endereços numéricos. Testes de parsing, destino e UDP loopback.
 - `apps/desktop`: interface React/TypeScript, anúncio explicitamente não autenticado, busca executada no processo Rust, validação manual sem conexão e indicação de ausência de sessão. Sem APIs de shell, filesystem ou HTTP expostas à WebView.
@@ -15,7 +15,7 @@ O aplicativo Windows agora tem implementação própria em Rust + Tauri 2 + Reac
 Requer Node.js 22 (versão recente), Rust estável, Visual Studio com C++ para desktop, Windows SDK e WebView2. Partindo da raiz:
 
 ```powershell
-cargo test --manifest-path core/rust/Cargo.toml
+cargo test --locked --manifest-path core/rust/Cargo.toml
 Set-Location apps/desktop
 npm ci
 npm run build
@@ -23,7 +23,7 @@ npm run tauri dev
 npm run tauri build -- --no-bundle
 ```
 
-Consulte [Tauri](https://v2.tauri.app/start/prerequisites/). O [workflow Rust Desktop](../.github/workflows/desktop-rust.yml) executa testes e build de EXE sem instalador. O npm lock está no repositório; os locks Cargo iniciais serão obtidos do CI para revisão. O EXE experimental necessita WebView2 e não tem assinatura ou teste de execução física confirmado.
+Consulte [Tauri](https://v2.tauri.app/start/prerequisites/). O [workflow Rust Desktop](../.github/workflows/desktop-rust.yml) executa testes e build de EXE sem instalador. O npm lock e os locks Cargo estão no repositório a partir da 0.1.1. O EXE experimental necessita WebView2 e não tem assinatura ou teste de execução física confirmado.
 
 O [workflow Flutter de referência](../.github/workflows/windows.yml) permanece manual; [build anterior](https://github.com/MichaelPriest/Nexus360/actions/runs/52510851072) concluído.
 
@@ -36,4 +36,10 @@ O [workflow Flutter de referência](../.github/workflows/windows.yml) permanece 
 5. Repetir com hardware Xbox e dashboard específicos. Sem afirmar compatibilidade até testar.
 6. Instalador, assinatura e atualização verificada; Linux e macOS como alvos posteriores.
 
-Estado inicial: frontend TypeScript/Vite compilado localmente; Rust e build nativo aguardam o CI. A interface não representa uma sessão autenticada.
+Estado 0.1.0: testes e [build EXE aprovados no CI](https://github.com/MichaelPriest/Nexus360/actions/runs/52514535105); execução física Windows não verificada.
+
+## 0.1.1 — sessão de laboratório
+
+Cliente Rust com TLS 1.2/1.3, pin SHA-256 exato do certificado DER conferido fora de banda e assinatura de handshake verificada pelo Rustls. O pin é a única âncora de identidade: não há validação CA/nome/expiração, apropriado apenas para a identidade efêmera de laboratório; sem fallback, proxy ou redirects. O fornecedor Ring apresenta aviso de depreciação por não oferecer algoritmos pós-quânticos; revisão criptográfica de produção permanece pendente. IP privado/loopback, corpo de resposta limitado, timeout, sessão única em memória, não persistida. Se revogação remota falhar, a sessão local é descartada e a UI informa falha; encerramento abrupto deixa a expiração remota como proteção. Somente pareamento, status e logout.
+
+Oito testes Rust e testes reais contra simulador Python e host C++ passaram localmente; React typecheck/build passou. Os locks Cargo estão no repo, o CI usa --locked. UI física e plugin Xbox não testados. FFI e gerenciamento avançado permanecem planejados.

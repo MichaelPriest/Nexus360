@@ -39,3 +39,6 @@ Preservar custo operacional zero na rede local: nenhuma conta obrigatória, assi
 ## Decisão arquitetural: desktop Rust
 
 Aprovada a migração Desktop para Rust + Tauri + React/TypeScript. O Flutter móvel e o plugin C/C++ são preservados. O primeiro núcleo Rust implementa descoberta UDP limitada e validação numérica de endereço; não contém TLS, sessão ou comandos. A próxima etapa é portar HTTPS com pin SHA-256, validar segurança e paridade, e só depois conectar via FFI. Nenhuma dependência de Infinity360.
+
+### Desktop 0.1.1
+O núcleo Rust agora oferece sessão TLS experimental com pin SHA-256 fora de banda, status somente leitura e logout. Testado localmente com Python e C++ host; não transmite comandos de controle. Flutter móvel ainda usa seu cliente Dart; FFI não integrado. O primeiro EXE Rust 0.1.0 foi compilado no CI.

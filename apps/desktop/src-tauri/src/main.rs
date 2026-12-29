@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use nexus_core::DetectedConsole;
+use nexus_core::{DetectedConsole, session::{Session, StatusSummary}};
+use std::sync::{Arc, Mutex};
 use std::sync::atomic::{AtomicBool, Ordering};
 
 #[derive(Default)]
@@ -29,10 +30,52 @@ fn validate_endpoint(host: String, port: u16) -> Result<String, String> {
     nexus_core::endpoint(&host, port).map_err(str::to_string)
 }
 
+#[derive(Default)]
+struct SessionState(Arc<Mutex<Option<Session>>>);
+
+#[tauri::command]
+async fn pair_console(state: tauri::State<'_, SessionState>, host: String, port: u16, fingerprint: String, code: String) -> Result<StatusSummary, String> {
+    let state = Arc::clone(&state.0);
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut slot = state.try_lock().map_err(|_| "Outra operação está em andamento.")?;
+        if slot.is_some() { return Err("Desconecte a sessão atual primeiro.".into()); }
+        let session = Session::pair(&host, port, &fingerprint, &code)?;
+        match session.status() {
+            Ok(status) => { *slot = Some(session); Ok(status) }
+            Err(error) => { let _ = session.logout(); Err(error) }
+        }
+    }).await.map_err(|_| "Falha na tarefa de pareamento.".to_string())?
+}
+
+#[tauri::command]
+async fn refresh_status(state: tauri::State<'_, SessionState>) -> Result<StatusSummary, String> {
+    let state = Arc::clone(&state.0);
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut slot = state.try_lock().map_err(|_| "Outra operação está em andamento.")?;
+        let result = slot.as_ref().ok_or("Nenhuma sessão ativa.")?.status();
+        if result.is_err() {
+            if let Some(session) = slot.take() { let _ = session.logout(); }
+        }
+        result
+    }).await.map_err(|_| "Falha na consulta de status.".to_string())?
+}
+
+#[tauri::command]
+async fn disconnect_console(state: tauri::State<'_, SessionState>) -> Result<(), String> {
+    let state = Arc::clone(&state.0);
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut slot = state.try_lock().map_err(|_| "Outra operação está em andamento.")?;
+        if let Some(session) = slot.take() {
+            session.logout().map_err(|_| "Sessão local encerrada; não foi possível confirmar a revogação remota.".to_string())
+        } else { Ok(()) }
+    }).await.map_err(|_| "Falha ao encerrar a sessão.".to_string())?
+}
+
 fn main() {
     tauri::Builder::default()
         .manage(DiscoveryGate::default())
-        .invoke_handler(tauri::generate_handler![discover_consoles, validate_endpoint])
+        .manage(SessionState::default())
+        .invoke_handler(tauri::generate_handler![discover_consoles, validate_endpoint, pair_console, refresh_status, disconnect_console])
         .run(tauri::generate_context!())
         .expect("Nexus360 desktop startup failed");
 }

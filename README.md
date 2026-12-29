@@ -8,7 +8,7 @@ Companion independente para consoles Xbox 360 modificados, inspirado na ideia de
 
 - **NexusConnect.xex:** plugin residente C/C++ para Xbox 360 modificado, agnóstico de dashboard como meta, ainda não validado.
 - **Nexus360 Mobile:** aplicativo Flutter para Android, iOS, celulares e tablets. APK Android de debug validado no CI.
-- **Nexus360 Desktop:** aplicativo Windows x64 em Rust + Tauri + React, com núcleo Rust e fluxo de build próprio. Referência inicial Flutter compilada; novo desktop experimental em validação. Linux/macOS são alvos posteriores.
+- **Nexus360 Desktop:** aplicativo Windows x64 em Rust + Tauri + React, com núcleo Rust e fluxo de build próprio. Referência inicial Flutter e primeiro desktop Rust 0.1.0 compilados; 0.1.1 em validação Windows. Linux/macOS são alvos posteriores.
 
 Todos se comunicam diretamente por LAN, sem exigir Infinity360, Xbox Live, computador intermediário ou nuvem. Essa é a arquitetura alvo; a comunicação com o plugin residente não está comprovada. [Arquitetura](docs/architecture.md) · [Windows](docs/windows.md).
 
@@ -170,3 +170,7 @@ Contagem de capas válidas e varredura limitada a 128 entradas, bloqueio de fech
 ## Desktop Rust 0.1.0 — transição arquitetural
 
 Cliente Windows separado, React/TypeScript com Tauri e descoberta LAN no núcleo Rust. Validação local de endereço IP e porta, resultados UDP não autenticados, sem pareamento ou operação do console. Frontend passou no typecheck/build local; testes Rust e EXE dependem do CI. Flutter móvel e código Xbox preservados. [Guia desktop](docs/windows.md).
+
+## Desktop Rust 0.1.1 — pareamento de laboratório e monitor
+
+TLS com pin SHA-256 exato informado fora de banda, sem CA/proxy/redirecionamento, IP privado/loopback, prazo de requisição e resposta limitada. Código e token de sessão não persistidos. Monitor somente leitura e logout; nenhuma operação privilegiada ou controle. 8 testes Rust, smoke HTTPS com simulador Python e host C++ e frontend aprovados localmente. Locks Cargo incluídos; CI Windows 0.1.1 pendente. Primeiro [EXE experimental 0.1.0](https://github.com/MichaelPriest/Nexus360/actions/runs/52514535105/artifacts/18142525852) compilado, não executado em Windows físico. O plugin residente e compatibilidade de dashboards continuam sem validação.
