@@ -1,0 +1,60 @@
+name: Nexus360 Rust Desktop
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/nexus-core, main]
+    paths:
+      - 'apps/desktop/**'
+      - 'core/rust/**'
+      - '.github/workflows/desktop-rust.yml'
+  pull_request:
+    paths:
+      - 'apps/desktop/**'
+      - 'core/rust/**'
+      - '.github/workflows/desktop-rust.yml'
+permissions:
+  contents: read
+concurrency:
+  group: nexus-desktop-rust-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: apps/desktop/package-lock.json
+      - name: Rust toolchain
+        run: rustup default stable
+      - name: Test core including real loopback discovery
+        run: cargo test --manifest-path core/rust/Cargo.toml
+      - name: Install locked frontend dependencies
+        working-directory: apps/desktop
+        run: npm ci --no-audit --no-fund
+      - name: Build and typecheck React UI
+        working-directory: apps/desktop
+        run: npm run build
+      - name: Compile native desktop executable without installer
+        working-directory: apps/desktop
+        run: npm run tauri build -- --no-bundle
+      - name: Stage unsigned experimental executable
+        shell: pwsh
+        run: |
+          $exe = 'apps/desktop/src-tauri/target/release/nexus360-desktop.exe'
+          if (-not (Test-Path $exe)) { throw 'Missing desktop executable' }
+          $stage = 'build/desktop-rust'
+          New-Item -ItemType Directory -Force $stage | Out-Null
+          Copy-Item -Path @($exe, 'LICENSE') -Destination $stage
+          Copy-Item apps/desktop/src-tauri/Cargo.lock (Join-Path $stage 'desktop-Cargo.lock')
+          Copy-Item core/rust/Cargo.lock (Join-Path $stage 'core-Cargo.lock')
+          Set-Content (Join-Path $stage 'BUILD-COMMIT.txt') $env:GITHUB_SHA
+          Get-FileHash (Join-Path $stage 'nexus360-desktop.exe') -Algorithm SHA256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Nexus360-Rust-Windows-x64-experimental
+          path: build/desktop-rust/
+          if-no-files-found: error

@@ -1,30 +1,39 @@
-# Nexus360 Desktop — Windows
+# Nexus360 Desktop — Rust / Tauri / React
 
-Aplicativo desktop nativo baseado no cliente Flutter comum, não um site empacotado e não apenas um simulador. O destino final é comunicar diretamente com NexusConnect.xex na LAN. Enquanto o plugin residente não estiver validado, use somente os serviços de laboratório explicitamente identificados.
+O aplicativo Windows agora tem implementação própria em Rust + Tauri 2 + React/TypeScript. O objetivo é acesso direto ao NexusConnect.xex via LAN. Não é necessária nuvem, servidor web externo ou telefone. Tauri utiliza a WebView2 do Windows; os comandos nativos são Rust. A base Flutter anterior continua disponível como referência, mas não será o produto desktop principal.
 
-## Desenvolvimento
+## Implementação inicial (desktop 0.1.0)
 
-Em Windows, com Flutter 3.50.4, Visual Studio com ferramentas C++ para desktop e Windows SDK instalados, partindo da raiz do repositório em PowerShell:
+- `core/rust`: biblioteca Rust com descoberta UDP v1, janela de dois segundos, limite de pacotes/respostas, parsing estrito, IP obtido do remetente, deduplicação e validação de endereços numéricos. Testes de parsing, destino e UDP loopback.
+- `apps/desktop`: interface React/TypeScript, anúncio explicitamente não autenticado, busca executada no processo Rust, validação manual sem conexão e indicação de ausência de sessão. Sem APIs de shell, filesystem ou HTTP expostas à WebView.
+- `apps/desktop/src-tauri`: janela e dois comandos IPC, CSP local, sem plugins de recursos privilegiados, sem carregamento de conteúdo remoto.
+- Sem TLS, credenciais, pareamento, monitoramento, controle ou transferência na implementação Rust atual. O Flutter móvel e plugin C/C++ não foram alterados.
+- FFI para reutilizar o núcleo no Flutter, SQLite, instalação e updates são etapas posteriores.
+
+## Desenvolvimento Windows
+
+Requer Node.js 22 (versão recente), Rust estável, Visual Studio com C++ para desktop, Windows SDK e WebView2. Partindo da raiz:
 
 ```powershell
-./scripts/prepare_windows.ps1
-Set-Location build/flutter-windows
-flutter pub get
-flutter analyze
-flutter test
-flutter run -d windows
-# Build de distribuição experimental:
-flutter build windows --release
+cargo test --manifest-path core/rust/Cargo.toml
+Set-Location apps/desktop
+npm ci
+npm run build
+npm run tauri dev
+npm run tauri build -- --no-bundle
 ```
 
-O script exige destino novo. A pasta gerada fica fora do versionamento. O [workflow Windows](../.github/workflows/windows.yml) usa o mesmo cliente e executa análise, testes e build; o pacote inclui a pasta completa de release, não apenas o EXE. Não remova DLLs nem a pasta data. O runtime Visual C++ pode ser necessário. Em caso de firewall, use IP manual e rede local confiável; não desabilite o firewall nem exponha a porta na internet.
+Consulte [Tauri](https://v2.tauri.app/start/prerequisites/). O [workflow Rust Desktop](../.github/workflows/desktop-rust.yml) executa testes e build de EXE sem instalador. O npm lock está no repositório; os locks Cargo iniciais serão obtidos do CI para revisão. O EXE experimental necessita WebView2 e não tem assinatura ou teste de execução física confirmado.
 
-## Aceite específico
+O [workflow Flutter de referência](../.github/workflows/windows.yml) permanece manual; [build anterior](https://github.com/MichaelPriest/Nexus360/actions/runs/52510851072) concluído.
 
-- Build Windows x64 e widget tests no runner.
-- Executar EXE em Windows 10/11 x64, verificar recursos e escala, teclado/mouse e seletor de arquivos.
-- Descoberta/IP manual, confirmação da identidade, pareamento, reconexão, revogação e transferências com laboratório.
-- Repetir com NexusConnect em Xbox físico: status, biblioteca, controle e recursos administrativos, conforme capacidades autorizadas.
-- Só então publicar os resultados por versão de Windows, console e dashboard; investigar instalador, atualização assinada e rollback.
+## Critérios de aceite
 
-Estado inicial: workflow e documentação adicionados; não há build ou execução Windows confirmados nesta etapa.
+1. Testes de Rust e build Windows em CI; revisão dos locks Cargo.
+2. Executar EXE e validar WebView, IPC, descoberta e acessibilidade em Windows 10/11.
+3. Implementar TLS com pin verificado fora de banda e pareamento; testes de falhas, limites, identidade e revogação.
+4. Monitoramento e capacidades; arquivos, biblioteca, dashboards e plugins somente com autorização e testes.
+5. Repetir com hardware Xbox e dashboard específicos. Sem afirmar compatibilidade até testar.
+6. Instalador, assinatura e atualização verificada; Linux e macOS como alvos posteriores.
+
+Estado inicial: frontend TypeScript/Vite compilado localmente; Rust e build nativo aguardam o CI. A interface não representa uma sessão autenticada.

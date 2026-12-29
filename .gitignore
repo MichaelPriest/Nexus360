@@ -17,3 +17,9 @@ local.properties
 
 # Private owner inventory
 **/nexus-catalog.tsv
+
+# Rust/Tauri generated output
+**/target/
+**/node_modules/
+apps/desktop/dist/
+apps/desktop/src-tauri/gen/

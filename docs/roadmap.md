@@ -77,6 +77,9 @@ Correção da análise e limites de importação de capas. Sucesso no host, aná
 
 1. NexusConnect.xex residente: lifecycle, TLS, consentimento local, APIs Xbox e testes de coexistência e dashboards. Bloqueador do produto final.
 2. Nexus360 Mobile: Android (CI APK aprovado), iOS posterior.
-3. Nexus360 Desktop: Windows x64 autônomo, CI próprio configurado, build e execução pendentes. Testes específicos em [Windows](windows.md).
+3. Nexus360 Desktop: Windows x64 autônomo em Rust/Tauri/React. Build Flutter de referência confirmado; novo CI Rust em validação. Testes específicos em [Windows](windows.md).
 
 Ver [arquitetura do produto](architecture.md).
+
+### Desktop Rust 0.1.0
+Núcleo Rust separado e UI Tauri/React: descoberta UDP limitada e validação numérica sem conexão. Testes Rust de parsing, destino e UDP loopback no CI; UI compilada localmente. Próximas etapas: lock Cargo revisado, TLS com pin, pareamento, capacidades, monitor, transferências e FFI Flutter. Não altera o plugin residente nem anuncia compatibilidade de hardware.
