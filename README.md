@@ -270,3 +270,13 @@ Ative `--player-demo` no simulador Python para anunciar `player_simulated`. A no
 ![Perfil fictício no Desktop, janela ampla](docs/images/desktop-player/windows-player.png)
 
 [Captura compacta](docs/images/desktop-player/windows-player-compact.png) · [Artefato visual](https://github.com/MichaelPriest/Nexus360/actions/runs/52621154217/artifacts/18185888864).
+
+### Integração Guide — modelo de apresentação residente
+
+Ponte C++03 para a futura cena Nexus360: snapshots de até oito downloads,
+revisões de frame, uma ação local pendente e revalidação pelo worker.
+Compatibilidade desabilitada por padrão até evidências de build, cena,
+lifecycle, coexistência, visibilidade do Guide e consentimento local.
+Testes C++03 de host passaram; CI pendente. Não instala hooks, não
+altera o Guide nativo, não gera XEX e não comprova downloads durante jogo.
+[Contrato e critérios](docs/xbox-guide-validation.md).

@@ -96,3 +96,6 @@ Download unitário verificado, progressos/cancelamento e recibos em memória. 16
 ## Nexus Store — expansão do escopo
 
 Ver [arquitetura e critérios de aceite](nexus-store.md). Priorizar catálogo e simulador, interfaces mobile/desktop, serviço residente e validação de downloads durante jogos. Estado: especificação inicial; hardware e integrações externas pendentes.
+
+### Guide: ponte de apresentação
+Modelo de painel C++03 com gate de evidências, snapshots por valor, mailbox de uma ação e validação no worker. Testes host locais aprovados; CI e integração XUI/hardware pendentes. Nenhuma extensão residente liberada.

@@ -32,3 +32,13 @@ foi testado com dados reais no PC, incluindo recuperação do offset após
 recriar o serviço. Não é código XDK instalável. O protocolo remoto do
 NexusConnect continua sem anunciar essa fila; migração para I/O e rede Xbox,
 persistência integral da fila e validação física são próximas etapas.
+
+### Ponte de apresentação do Guide
+
+O modelo C++03 `core/guide/guide_panel.h` adiciona frames revisados por
+valor, validação de evidências locais, mailbox de uma ação e verificação
+worker-side do estado da fila. Fecha por padrão sem confirmação de build,
+cena, lifecycle, ausência de conflito, Guide visível e consentimento.
+Testado no host em `test_core.cpp`; não é um hook, cena XUI ou XEX executável.
+O adaptador real deverá serializar eventos sem bloquear em I/O e invalidar
+o painel em transições e unload. Veja [contrato](../../docs/xbox-guide-validation.md).

@@ -99,3 +99,39 @@ sobrescrita, troca de staging após verificação, symlinks, cancelamento,
 recuperação de arquivo completo e recusa de raiz não privada. O backend ainda
 precisa de adaptadores de I/O, hash, publicação e rede específicos do Xbox.
 Sem alterações no Guide visual ou capturas novas nesta etapa.
+
+## Modelo de apresentação e mailbox do Guide (host)
+
+`core/guide/guide_panel.h` é a nova ponte portátil entre a futura cena
+original do Nexus360 e o worker. Não chama APIs do sistema, não instala
+hooks e não apresenta uma cena real no Xbox. O adaptador de plataforma
+deve fornecer evidências de build exato testado, cena nativa testada,
+lifecycle testado, ausência de conflito, Guide nativo visível e consentimento
+local. Todas começam falsas; nenhuma é inferida do número do kernel nem
+aceita de um cliente remoto.
+
+- Frames por valor, até oito linhas e uma solicitação pendente, sem alocação
+  dinâmica, I/O ou espera ativa. IDs, nomes, progresso, estados, duplicidade
+  e limites são conferidos antes de publicar; o futuro renderer deverá também
+  validar a conversão do texto para a codificação nativa. Frame inválido
+  fecha o painel.
+- Revisão monotônica identifica cada frame; um índice de uma tela antiga
+  não pode escolher outro trabalho. Ações de pausa, retomada e cancelamento
+  exigem o mesmo frame e estado permitido. Worker confere novamente o
+  estado real e posta à fila existente; a fila revalida no processamento.
+- Fechar o Guide, trocar de título, unload, revogar consentimento ou
+  detectar conflito exige fechar/inutilizar a cena e limpar solicitações
+  ainda não aceitas pelo worker. Ações já aceitas pelo worker continuam
+  na fila; fechar a interface não cancela automaticamente os downloads.
+- O adaptador deve serializar todos os métodos (sem manter lock durante I/O),
+  atualizar evidências em toda interação e chamar close nas transições.
+  O modelo não comprova que o runtime chamou essas operações.
+- `test_core.cpp` usa evidências e backend fictícios: bloqueios independentes,
+  cópia de snapshots, revisão obsoleta, backpressure, revogação, reabertura,
+  mudança concorrente de estado e snapshots inválidos. Teste local C++03
+  aprovado. CI pendente. Nenhum novo XEX ou screenshot nativo foi gerado.
+
+Próximo bloqueador: adaptador de eventos e renderer XUI original, vinculado a
+uma versão de hardware/SDK validada, e medição de coexistência com outras
+extensões sem alterar o Guide original. Nenhuma capacidade nova anunciada
+pelo NexusConnect residente.
