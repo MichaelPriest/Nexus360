@@ -107,13 +107,16 @@ def certificate(directory):
     ctx.minimum_version=ssl.TLSVersion.TLSv1_2
     ctx.load_cert_chain(cert,key)
     return ctx,fingerprint
+def discovery_reply(data,https_port):
+    if data != DISCOVERY: return None
+    return json.dumps({"protocol":1,"name":"Nexus360 Simulator","mode":"simulator","port":https_port}).encode()
 def discovery(bind,port,https_port):
     with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as sock:
         sock.bind((bind,port))
         while True:
             data,addr=sock.recvfrom(256)
-            if data==DISCOVERY:
-                sock.sendto(json.dumps({"protocol":1,"name":"Nexus360 Simulator","mode":"simulator","port":https_port}).encode(),addr)
+            reply=discovery_reply(data,https_port)
+            if reply is not None: sock.sendto(reply,addr)
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--bind",default="127.0.0.1")

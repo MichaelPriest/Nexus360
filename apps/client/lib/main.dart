@@ -113,6 +113,6 @@ class _NexusHomeState extends State<NexusHome> {
         ]))])),
       bottomNavigationBar:wide?null:SafeArea(child:SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:[
         for(int i=0;i<names.length;i++) Padding(padding:const EdgeInsets.symmetric(horizontal:5),child:TextButton.icon(onPressed:busy?null:()=>navigate(i),icon:Icon(icons[i]),label:Text(names[i]),style:index==i?TextButton.styleFrom(backgroundColor:Theme.of(context).colorScheme.secondaryContainer):null))
-      ])))));
+      ]))));
   });
 }
