@@ -181,3 +181,5 @@ mod tests {
 pub mod session;
 
 pub mod inventory;
+
+pub mod transfer;

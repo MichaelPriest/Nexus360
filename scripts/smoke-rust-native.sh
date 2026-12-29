@@ -16,7 +16,7 @@ udp_port="$(python3 -c 'import socket; s=socket.socket(socket.AF_INET,socket.SOC
 printf 'NEXUS-CATALOG-1\ngame\tABCDEF01\tJogo de teste\ndashboard\tlocal-dash\tPainel local\nplugin\tlocal-plugin\tExtensao local\n' > "$tmp/catalog.tsv"
 mkdir "$tmp/share"
 printf 'abc' > "$tmp/share/test.txt"
-printf 'abc' > "$tmp/offer.bin"
+python3 -c 'import sys; open(sys.argv[1],"wb").write(bytes(range(256))*2500)' "$tmp/offer.bin"
 "$tmp/nexus-tls" 127.0.0.1 "$port" "$tmp/cert.pem" "$tmp/key.pem" "$udp_port" "$tmp/catalog.tsv" --share "$tmp/share" --offer "$tmp/offer.bin" > "$tmp/ready" &
 pid=$!
 for _ in $(seq 1 50); do

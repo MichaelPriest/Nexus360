@@ -89,3 +89,6 @@ O EXE 0.1.0 foi compilado. 0.1.1 acrescenta sessão TLS, status de laboratório,
 
 ### Desktop Rust 0.1.2
 Leitura autenticada de biblioteca, arquivos, dashboards, plugins e índice de ofertas. 12 testes Rust, smoke Python/C++ com capacidades omitidas verificadas e UI compilada. CI Windows pendente. Próximos: transferências verificadas com confirmação local e FFI, sem confundir laboratório e plugin residente.
+
+### Desktop Rust 0.1.3
+Download unitário verificado, progressos/cancelamento e recibos em memória. 16 testes Rust, smoke Python/C++ com 640000 bytes reais de laboratório e UI compilada. Windows CI pendente. Próxima etapa: fila e retomada com integridade, histórico persistente, integração FFI; prioridade independente do plugin residente Xbox.

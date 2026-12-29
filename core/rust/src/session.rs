@@ -12,6 +12,8 @@ use sha2::{Digest, Sha256};
 use std::{io::Read, net::IpAddr, sync::Arc, time::{Duration, Instant}};
 use zeroize::Zeroizing;
 use crate::inventory::{self, Inventory, Section};
+use crate::transfer::{self, OfferSelection, Progress, Receipt};
+use std::{path::Path, sync::atomic::AtomicBool};
 
 const MAX_RESPONSE: usize = 256 * 1024;
 
@@ -162,6 +164,22 @@ impl Session {
         }
         let result = request(&self.client, &self.base, Method::GET, section.path(), Some(self.token.as_str()), None)?;
         inventory::parse(section, &status.mode, result)
+    }
+    /// Download only an exact, freshly advertised local offer after explicit selection.
+    pub fn download_offer(&self, offer: &OfferSelection, folder: &Path, cancel: &AtomicBool,
+        progress: impl FnMut(Progress)->Result<(),String>) -> Result<Receipt,String> {
+        offer.validate()?;
+        let listing=self.inventory(Section::Downloads)?;
+        let id=offer.id.to_string();
+        if listing.source!="local_offers" || !listing.items.iter().any(|x|x.id.as_deref()==Some(id.as_str()) && x.name==offer.name && x.size_bytes==Some(offer.size_bytes) && x.sha256.as_deref()==Some(offer.sha256.as_str())) {
+            return Err("A oferta não está mais disponível ou mudou. Atualize a lista.".into());
+        }
+        transfer::receive(offer,folder,cancel,|offset,expected|{
+            if Instant::now()>=self.expires { return Err("Sessão expirada.".into()); }
+            let route=format!("/v1/downloads/{}/{}",offer.id,offset);
+            let raw=request(&self.client,&self.base,Method::GET,&route,Some(self.token.as_str()),None)?;
+            transfer::decode_chunk(raw,offer.id,offset,expected)
+        },progress)
     }
     /// Consumes local session regardless of the remote reply.
     pub fn logout(self) -> Result<(), String> {

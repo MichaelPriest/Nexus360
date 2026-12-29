@@ -52,3 +52,6 @@ Descoberta não autenticada; TLS com pin do certificado DER conferido fora de ba
 
 ### Cliente Rust desktop 0.1.2
 O status autenticado anuncia capacidades explícitas; o simulador passou a publicar as mesmas capacidades que já possuía. O cliente Rust só permite cinco rotas GET de inventário, rechecando status em cada leitura. Nenhuma rota arbitrária ou nome de arquivo entra na URL. Listas tipadas limitadas; metadados não autorizam instalação, execução ou transferência.
+
+### Cliente Rust desktop 0.1.3
+Download exclusivo por oferta anunciada de local_offers, com rechecagem autenticada de status e índice, confirmação do usuário e comparação de id/nome/tamanho/digest. GET /v1/downloads/{id}/{offset} gerado somente com inteiros validados; blocos de 32768 bytes, validação de campos e SHA-256 integral. Área privada, nome pelo digest, sem sobrescrita, cancelamento e limites. Sem uploads ou instalação.

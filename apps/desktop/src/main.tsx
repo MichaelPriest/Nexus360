@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { invoke } from '@tauri-apps/api/core';
+import { invoke, Channel } from '@tauri-apps/api/core';
 import './style.css';
 
 type Device = {
@@ -10,6 +10,8 @@ type Section = 'library'|'files'|'dashboards'|'plugins'|'downloads';
 type Screen = 'connection' | 'about' | Section;
 type InventoryItem = {id:string|null; name:string; kind:string|null; size_bytes:number|null; sha256:string|null};
 type Inventory = {section:Section; source:string; truncated:boolean; items:InventoryItem[]};
+type TransferProgress={received:number;total:number};
+type Receipt={name:string;sha256:string;size_bytes:number;local_path:string};
 const sections: {id:Section; label:string; icon:string; desc:string}[] = [
   {id:'library', label:'Biblioteca', icon:'▦',desc:'Jogos informados pelo proprietário'},
   {id:'files',label:'Arquivos',icon:'▤',desc:'Metadados da pasta autorizada'},
@@ -42,14 +44,37 @@ function App() {
   const [sort, setSort] = useState<'asc'|'desc'>('asc');
   const [inventoryBusy, setInventoryBusy] = useState(false);
   const [inventoryError, setInventoryError] = useState('');
+  const [offer, setOffer] = useState<InventoryItem|null>(null);
+  const [transfer, setTransfer] = useState<TransferProgress|null>(null);
+  const [cancelling,setCancelling]=useState(false);
+  const [receipts,setReceipts]=useState<Receipt[]>([]);
+  const [transferError,setTransferError]=useState('');
+  async function startDownload() {
+    if(!offer?.id || !offer.sha256 || offer.size_bytes===null || transfer!==null ||
+       inventory?.source!=='local_offers' || !status?.capabilities.includes('downloads')) return;
+    const selected=offer; const total=offer.size_bytes;
+    setOffer(null);setTransferError('');setCancelling(false);
+    setTransfer({received:0,total});
+    const channel=new Channel<TransferProgress>();
+    channel.onmessage=p=>setTransfer(p);
+    try {
+      const receipt=await invoke<Receipt>('download_offer',{offer:{id:Number(selected.id),name:selected.name,size_bytes:selected.size_bytes,sha256:selected.sha256},progress:channel});
+      setReceipts(old=>[receipt,...old].slice(0,32));
+    } catch(err) {setTransferError(typeof err==='string'?err:'Falha na transferência.');}
+    finally {channel.onmessage=()=>{};setTransfer(null);setCancelling(false);}
+  }
+  async function cancelDownload() {
+    setCancelling(true);
+    try {await invoke('cancel_transfer');} catch(err) {setTransferError(typeof err==='string'?err:'Falha ao solicitar cancelamento.');setCancelling(false);}
+  }
   async function openInventory(section:Section) {
-    if (!status?.capabilities.includes(section) || operation || inventoryBusy) return;
-    setScreen(section); setInventory(null); setInventoryError(''); setQuery(''); setInventoryBusy(true);
+    if (!status?.capabilities.includes(section) || operation || inventoryBusy || transfer!==null) return;
+    setScreen(section);setOffer(null); setInventory(null); setInventoryError(''); setQuery(''); setInventoryBusy(true);
     try { setInventory(await invoke<Inventory>('read_inventory', {section})); }
     catch(err) { setInventoryError(typeof err==='string'?err:'Falha na consulta do inventário.'); }
     finally { setInventoryBusy(false); }
   }
-  function goTo(screen:Screen) { setScreen(screen); setInventory(null); setInventoryError(''); }
+  function goTo(screen:Screen) { setOffer(null);setScreen(screen); setInventory(null); setInventoryError(''); }
   const selectedSection=sections.find(s=>s.id===screen);
   const filtered=inventory?.items.filter(x=>[x.name,x.id??'',x.kind??''].some(v=>v.toLocaleLowerCase('pt-BR').includes(query.toLocaleLowerCase('pt-BR').trim()))).sort((a,b)=>(sort==='asc'?1:-1)*a.name.localeCompare(b.name,'pt-BR'))??[];
   const locked = busy || validating || operation || status !== null;
@@ -103,11 +128,11 @@ function App() {
         <div className="brand"><span className="mark" aria-hidden="true">N</span><span>NEXUS<span className="accent">360</span><small>DESKTOP</small></span></div>
         <div className="nav-label">Dispositivo</div>
         <nav aria-label="Menu principal">
-          <button className={screen === 'connection' ? 'active' : ''} disabled={inventoryBusy||operation} onClick={()=>goTo('connection')} aria-current={screen==='connection'?'page':undefined}><span aria-hidden="true">◉</span> Conexão</button>
-          {sections.map(s=><button key={s.id} disabled={!status?.capabilities.includes(s.id)||operation||inventoryBusy} className={screen===s.id?'active':''} onClick={()=>void openInventory(s.id)} aria-current={screen===s.id?'page':undefined}><span aria-hidden="true">{s.icon}</span> {s.label}</button>)}
-          <button className={screen === 'about' ? 'active' : ''} disabled={inventoryBusy||operation} onClick={()=>goTo('about')} aria-current={screen==='about'?'page':undefined}><span aria-hidden="true">ⓘ</span> Sobre o projeto</button>
+          <button className={screen === 'connection' ? 'active' : ''} disabled={inventoryBusy||operation||transfer!==null} onClick={()=>goTo('connection')} aria-current={screen==='connection'?'page':undefined}><span aria-hidden="true">◉</span> Conexão</button>
+          {sections.map(s=><button key={s.id} disabled={!status?.capabilities.includes(s.id)||operation||inventoryBusy||transfer!==null} className={screen===s.id?'active':''} onClick={()=>void openInventory(s.id)} aria-current={screen===s.id?'page':undefined}><span aria-hidden="true">{s.icon}</span> {s.label}</button>)}
+          <button className={screen === 'about' ? 'active' : ''} disabled={inventoryBusy||operation||transfer!==null} onClick={()=>goTo('about')} aria-current={screen==='about'?'page':undefined}><span aria-hidden="true">ⓘ</span> Sobre o projeto</button>
         </nav>
-        <div className="aside-bottom">Nexus360 · Rede local<br/>Desktop 0.1.2 experimental</div>
+        <div className="aside-bottom">Nexus360 · Rede local<br/>Desktop 0.1.3 experimental</div>
       </aside>
       <main>
         <header><span>Central do Xbox 360</span><span className={status ? "status online" : "status"}><i/> {status ? "Sessão de laboratório" : "Sem sessão"}</span></header>
@@ -148,9 +173,15 @@ function App() {
           </section>}
           {error && <div className="error" role="alert">{error}</div>}
         </div> : selectedSection ? <div className="content">
-          <div className="heading"><div><h1>{selectedSection.label}</h1><p>{selectedSection.desc}</p></div><button className="primary" disabled={inventoryBusy||!status?.capabilities.includes(selectedSection.id)} onClick={()=>void openInventory(selectedSection.id)}>{inventoryBusy?'Consultando…':'Atualizar'}</button></div>
-          <div className="notice"><strong>Somente leitura · hardware não homologado</strong><p>Consultas autenticadas, sem execução de jogos, instalação, alteração, abertura ou transferência de arquivos.</p></div>
+          <div className="heading"><div><h1>{selectedSection.label}</h1><p>{selectedSection.desc}</p></div><button className="primary" disabled={inventoryBusy||transfer!==null||!status?.capabilities.includes(selectedSection.id)} onClick={()=>void openInventory(selectedSection.id)}>{inventoryBusy?'Consultando…':'Atualizar'}</button></div>
+          <div className="notice"><strong>Somente leitura · hardware não homologado</strong><p>{selectedSection.id==="downloads"?"Ofertas autorizadas do laboratório; download para pasta privada com verificação SHA-256. Não instala ou executa arquivos.":"Consultas autenticadas, sem execução de jogos, instalação, alteração ou abertura dos arquivos listados."}</p></div>
           {inventoryError && <div className="error" role="alert">{inventoryError}</div>}
+          {selectedSection.id==='downloads' && <>
+            {offer && <section className="panel"><h2>Confirmar download local</h2><p>{offer.name} · {byteLabel(offer.size_bytes)}. O arquivo será salvo como dados .bin na pasta privada do Nexus360. Não será executado.</p><code className="hash">{offer.sha256}</code><div className="actions download-actions"><button onClick={()=>setOffer(null)}>Voltar</button><button className="primary" onClick={()=>void startDownload()}>Confirmar download</button></div></section>}
+            {transfer && <section className="panel" role="status"><div className="panel-head"><h2>Transferência em andamento</h2><button disabled={cancelling} onClick={()=>void cancelDownload()}>{cancelling?'Cancelamento solicitado…':'Cancelar'}</button></div><progress max={transfer.total||1} value={transfer.received}/><p>{byteLabel(transfer.received)} de {byteLabel(transfer.total)} · {transfer.received===transfer.total?'Verificando integridade e publicação':'Recebendo blocos'}</p></section>}
+            {transferError && <div className="error" role="alert">{transferError}</div>}
+            {receipts.length>0 && <section className="panel"><h2>Concluídos nesta execução</h2>{receipts.map((r,i)=><div className="inventory-row" key={r.sha256+i}><div className="device-text"><strong>{r.name}</strong><small>{byteLabel(r.size_bytes)} · SHA-256 conferido</small><code className="hash">{r.local_path}</code></div></div>)}</section>}
+          </>}
           {inventoryBusy && <section className="panel" role="status">Consultando serviço autenticado…</section>}
           {inventory && <section className="panel">
             <div className="panel-head"><h2>{sourceLabel(inventory.source)}</h2><span className="count">{inventory.items.length}</span></div>
@@ -161,6 +192,7 @@ function App() {
               <div className="device-mark" aria-hidden="true">{item.kind==='directory'?'▣':selectedSection.icon}</div>
               <div className="device-text"><strong>{item.name}</strong><small>{item.id ? 'ID '+item.id : item.kind==='directory'?'Pasta':'Arquivo'}{item.sha256?' · SHA-256 informado':''}</small>{item.sha256 && <code className="hash">{item.sha256}</code>}</div>
               {item.size_bytes!==null&&<span className="size">{byteLabel(item.size_bytes)}</span>}
+              {selectedSection.id==='downloads'&&inventory.source==='local_offers'&&<button disabled={transfer!==null||offer!==null} onClick={()=>{setOffer(item);setTransferError('');}}>Baixar</button>}
             </div>)}
             </div>
           </section>}

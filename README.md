@@ -178,3 +178,7 @@ TLS com pin SHA-256 exato informado fora de banda, sem CA/proxy/redirecionamento
 ## Desktop Rust 0.1.2 — inventários autenticados
 
 Cinco módulos somente leitura: biblioteca, arquivos, dashboards, plugins e ofertas de download. A cada consulta, o núcleo revalida as capacidades por status autenticado e solicita apenas rotas fixas. Campos normalizados e limites de itens, IDs, tipos, tamanhos e SHA-256; pesquisa/ordenação local na interface. Simulador anuncia explicitamente suas capacidades. Sem ler conteúdo de arquivo, transferência, instalação, execução, ou controle. Dados do PC/simulador não provam inventário Xbox. 12 testes Rust locais e smoke TLS Python/C++ com verificação negativa de capacidade aprovados; frontend compilado. Novo Windows CI pendente.
+
+## Desktop Rust 0.1.3 — transferência verificada
+
+Uma oferta local por vez, selecionada explicitamente; índice autenticado é conferido novamente antes da leitura em blocos de 32 KiB (até 32 MiB por oferta). Validação de ID, offset, tamanho, hex e SHA-256 integral (inclusive releitura local). Gravação temporária e publicação sem sobrescrever, nome final pelo digest + .bin na pasta privada de dados da aplicação, cota de 512 MiB e 128 entradas. Progresso, cancelamento cooperativo e recibos desta execução. 16 testes Rust, smoke TLS Python/C++ com 640000 bytes em blocos, oferta alterada, cancelamento e não sobrescrita, frontend compilado. CI Windows 0.1.3 pendente. Sem retomada, fila, histórico persistente, envio ou execução. Não testado no Xbox.

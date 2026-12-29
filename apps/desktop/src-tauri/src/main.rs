@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use nexus_core::{DetectedConsole, session::{Session, StatusSummary}, inventory::{Inventory, Section}};
+use nexus_core::{DetectedConsole, session::{Session, StatusSummary}, inventory::{Inventory, Section}, transfer::{OfferSelection, Progress, Receipt}};
+use tauri::{Manager, ipc::Channel};
 use std::sync::{Arc, Mutex};
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -80,11 +81,48 @@ async fn read_inventory(state: tauri::State<'_, SessionState>, section: Section)
     }).await.map_err(|_| "Falha na consulta do inventário.".to_string())?
 }
 
+#[derive(Default)]
+struct TransferGate(Arc<Mutex<Option<Arc<AtomicBool>>>>);
+struct TransferReset(Arc<Mutex<Option<Arc<AtomicBool>>>>);
+impl Drop for TransferReset {
+    fn drop(&mut self) {
+        if let Ok(mut active)=self.0.lock() { *active=None; }
+    }
+}
+
+#[tauri::command]
+async fn download_offer(app: tauri::AppHandle, state: tauri::State<'_, SessionState>,
+    gate: tauri::State<'_, TransferGate>, offer: OfferSelection, progress: Channel<Progress>) -> Result<Receipt,String> {
+    let folder=app.path().app_local_data_dir().map_err(|_| "Pasta de dados local indisponível.")?.join("verified-downloads");
+    let cancel=Arc::new(AtomicBool::new(false));
+    {
+        let mut active=gate.0.lock().map_err(|_| "Central de transferências indisponível.")?;
+        if active.is_some() { return Err("Já existe uma transferência ativa.".into()); }
+        *active=Some(Arc::clone(&cancel));
+    }
+    let reset=TransferReset(Arc::clone(&gate.0));
+    let state=Arc::clone(&state.0);
+    tauri::async_runtime::spawn_blocking(move || {
+        let _reset=reset;
+        let slot=state.try_lock().map_err(|_| "Outra operação está em andamento.")?;
+        slot.as_ref().ok_or("Nenhuma sessão ativa.")?.download_offer(&offer,&folder,&cancel,|p| {
+            progress.send(p).map_err(|_| "Canal de progresso encerrado.".to_string())
+        })
+    }).await.map_err(|_| "Falha na tarefa de download.".to_string())?
+}
+#[tauri::command]
+fn cancel_transfer(gate: tauri::State<'_, TransferGate>) -> Result<(),String> {
+    let active=gate.0.lock().map_err(|_| "Central de transferências indisponível.")?;
+    if let Some(flag)=active.as_ref() { flag.store(true,Ordering::Release); }
+    Ok(())
+}
+
 fn main() {
     tauri::Builder::default()
         .manage(DiscoveryGate::default())
         .manage(SessionState::default())
-        .invoke_handler(tauri::generate_handler![discover_consoles, validate_endpoint, pair_console, refresh_status, disconnect_console, read_inventory])
+        .manage(TransferGate::default())
+        .invoke_handler(tauri::generate_handler![discover_consoles, validate_endpoint, pair_console, refresh_status, disconnect_console, read_inventory, download_offer, cancel_transfer])
         .run(tauri::generate_context!())
         .expect("Nexus360 desktop startup failed");
 }

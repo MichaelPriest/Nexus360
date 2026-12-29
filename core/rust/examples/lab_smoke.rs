@@ -1,5 +1,7 @@
 // Only invoked by the simulator test harness; no real credentials or console.
-use nexus_core::{session::Session, inventory::Section};
+use nexus_core::{session::Session, inventory::Section, transfer::OfferSelection};
+use sha2::{Digest,Sha256};
+use std::sync::atomic::{AtomicBool,Ordering};
 fn main() {
     let port = std::env::var("NEXUS_TEST_PORT").unwrap().parse().unwrap();
     let pin = std::env::var("NEXUS_TEST_PIN").unwrap();
@@ -27,8 +29,26 @@ fn main() {
                 Section::Library => assert_eq!(list.items[0].id.as_deref(), Some("ABCDEF01")),
                 Section::Files => assert_eq!(list.items[0].size_bytes, Some(3)),
                 Section::Downloads => {
-                    assert_eq!(list.items[0].size_bytes, Some(3));
-                    assert_eq!(list.items[0].sha256.as_deref(), Some("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"));
+                    let payload:Vec<u8>=(0..=255).cycle().take(640000).collect();
+                    let digest=format!("{:x}",Sha256::digest(&payload));
+                    assert_eq!(list.items[0].size_bytes, Some(payload.len() as u64));
+                    assert_eq!(list.items[0].sha256.as_deref(), Some(digest.as_str()));
+                    let offer=OfferSelection{id:1,name:list.items[0].name.clone(),size_bytes:payload.len() as u64,sha256:digest};
+                    let folder=tempfile::tempdir().unwrap();
+                    let flag=AtomicBool::new(false);
+                    let mut changed=offer.clone();changed.name="changed.bin".into();
+                    assert!(session.download_offer(&changed,folder.path(),&flag,|_|Ok(())).is_err());
+                    assert!(session.download_offer(&offer,folder.path(),&flag,|p|{
+                        if p.received>0 {flag.store(true,Ordering::Release);}
+                        Ok(())
+                    }).is_err());
+                    assert_eq!(std::fs::read_dir(folder.path()).unwrap().count(),0);
+                    flag.store(false,Ordering::Release);
+                    let receipt=session.download_offer(&offer,folder.path(),&flag,|_|Ok(())).expect("verified multi-block download");
+                    assert_eq!(std::fs::read(&receipt.local_path).unwrap(),payload);
+                    assert!(session.download_offer(&offer,folder.path(),&flag,|_|Ok(())).is_err());
+                    assert_eq!(std::fs::read(&receipt.local_path).unwrap(),payload);
+                    println!("Rust lab: changed offer and cancelled transfer rejected; 640000 bytes verified; no overwrite");
                 }
                 _ => ()
             }
