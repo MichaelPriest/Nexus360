@@ -13,3 +13,14 @@ Configurar uma estação Windows com instalação licenciada do XDK e projeto de
 Testes a executar: compilação e inspeção XEX, carregamento por loader diagnóstico, Start/Stop, duração do shutdown, UDP local e troca de título; medir estabilidade e recursos. Com esses resultados, implementar TLS revisado, geração criptográfica de sessão, armazenamento protegido, consentimento local e um lifecycle compatível com DashLaunch. Não usar flags de bypass de segurança de rede.
 
 Não há suporte certificado para qualquer dashboard. O artefato host não é um XEX.
+
+
+## Fila residente — modelo C++03 (host)
+
+Coordenador de downloads autorizados, snapshots de fila para o Guide,
+comandos assíncronos e ponte tipada autenticada com escopo específico estão
+em [core/guide](../../core/guide) e `resident_download_api.h`. A política
+reduz orçamento durante jogo opt-in e adia verificação/publicação para o
+dashboard. Testes de host não comprovam execução no console.
+O diagnóstico XDK continua inalterado: não anuncia essa capacidade e não
+faz transferências. Veja [contrato e critérios de validação](../../docs/xbox-guide-validation.md).

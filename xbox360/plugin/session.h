@@ -4,7 +4,7 @@
 namespace nexus {
 // Clock is supplied by the platform (monotonic seconds); no wall clock or weak RNG.
 typedef unsigned long Seconds;
-enum Scope { ReadOnly=1, Control=2, Files=4, Admin=8 };
+enum Scope { ReadOnly=1, Control=2, Files=4, Admin=8, DownloadControl=16 };
 class Entropy {
 public:
     virtual ~Entropy() {}
@@ -52,8 +52,9 @@ public:
     // Called only from a trusted LOCAL UI; never an RPC or UDP message.
     bool openLocal(Seconds now,unsigned int scopes,char (&display)[CodeLength+1]) {
         closeWindow();wipe(display,sizeof(display));
-        // Only read/control scopes are currently implemented. File/admin grants are disabled.
-        if (!(scopes & ReadOnly) || (scopes & ~(ReadOnly|Control))) return false;
+        // Read/control and explicit download-control consent for the host model.
+        // File/admin grants stay disabled; native download transport is not enabled.
+        if (!(scopes & ReadOnly) || (scopes & ~(ReadOnly|Control|DownloadControl))) return false;
         unsigned char bytes[16];
         if(!entropy_.fill(bytes,sizeof(bytes))){wipe(bytes,sizeof(bytes));return false;}
         hex(bytes,sizeof(bytes),code_);wipe(bytes,sizeof(bytes));
@@ -87,7 +88,7 @@ public:
         closeWindow();return true;
     }
     bool authorize(bool verifiedTls,Seconds now,const char* token,unsigned int n,unsigned int scope) {
-        if(!verifiedTls||!token||n!=TokenLength||!scope||(scope&~(ReadOnly|Control)))return false;
+        if(!verifiedTls||!token||n!=TokenLength||!scope||(scope&~(ReadOnly|Control|DownloadControl)))return false;
         bool found=false;
         for(unsigned int i=0;i<MaxSessions;++i){
             Entry& e=entries_[i];

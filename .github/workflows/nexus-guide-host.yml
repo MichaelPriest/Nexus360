@@ -4,11 +4,17 @@ on:
     branches: [feat/nexus-core, main]
     paths:
       - 'core/guide/**'
+      - 'xbox360/plugin/resident_download_api.h'
+      - 'xbox360/plugin/session.h'
+      - 'xbox360/plugin/core.h'
       - 'tests/guide_*_test.cpp'
       - '.github/workflows/nexus-guide-host.yml'
   pull_request:
     paths:
       - 'core/guide/**'
+      - 'xbox360/plugin/resident_download_api.h'
+      - 'xbox360/plugin/session.h'
+      - 'xbox360/plugin/core.h'
       - 'tests/guide_*_test.cpp'
       - '.github/workflows/nexus-guide-host.yml'
   workflow_dispatch:

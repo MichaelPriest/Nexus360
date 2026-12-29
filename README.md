@@ -191,3 +191,11 @@ originais. A rota autenticada é separada dos pacotes autorizados da fila de
 downloads. [Configuração e limites](docs/store-discovery.md). Tela de consulta
 Flutter com CI aprovado; tela Rust/Windows implementada, validação CI pendente.
 Testes no Xbox 360 permanecem pendentes.
+
+## NexusConnect — coordenador de fila residente (prova de host)
+
+Fila C++03 de até oito trabalhos com política de atividade, ritmo limitado,
+snapshots para Guide e ações de pausa/retomada/cancelamento revalidadas.
+Há ponte tipada com autorização independente de controle remoto; sem
+transporte nativo, persistência ou backend Xbox nesta etapa.
+[Validação e limites do Guide](docs/xbox-guide-validation.md).
