@@ -91,6 +91,22 @@ fn main() {
         assert!(session.companion_media(MediaCommand::Play).is_err());
         assert!(session.companion_text("Olá").is_err());
     }
+    if expected == "simulator" {
+        assert!(status.activity_simulated);
+        let page = session.activity(0).expect("authenticated activity");
+        let count = if denied.is_empty() { 6 } else { 0 };
+        assert_eq!(page.items.len(),count);
+        assert!(!page.gap);
+        assert_eq!(page.next_cursor,count as u64);
+        assert!(session.activity(page.next_cursor).unwrap().items.is_empty());
+        if count > 0 {
+            assert_eq!(page.items.last().unwrap().kind,nexus_core::activity::EventKind::KeyboardSubmitted);
+        }
+        assert!(session.activity(nexus_core::activity::MAX_CURSOR+1).is_err());
+    } else {
+        assert!(!status.activity_simulated);
+        assert!(session.activity(0).is_err());
+    }
     session.logout().expect("logout");
     println!("Rust lab: wrong pin rejected; pinned pairing/status/inventory/logout passed");
 }

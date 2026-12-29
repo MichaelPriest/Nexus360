@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use nexus_core::{DetectedConsole, session::{Session, StatusSummary}, inventory::{Inventory, Section}, store_discovery::{DiscoveryPage, DiscoveryQuery}, transfer::{OfferSelection, Progress, Receipt}};
+use nexus_core::activity::ActivityPage;
 use nexus_core::companion::{MediaCommand, Snapshot};
 use tauri::{Manager, ipc::Channel};
 use std::sync::{Arc, Mutex};
@@ -92,6 +93,15 @@ async fn read_store_discovery(state: tauri::State<'_, SessionState>, query: Disc
 }
 
 #[tauri::command]
+async fn read_activity(state: tauri::State<'_, SessionState>, after: u64) -> Result<ActivityPage, String> {
+    let state = Arc::clone(&state.0);
+    tauri::async_runtime::spawn_blocking(move || {
+        let slot = state.try_lock().map_err(|_| "Outra operação está em andamento.")?;
+        slot.as_ref().ok_or("Nenhuma sessão ativa.")?.activity(after)
+    }).await.map_err(|_| "Falha na consulta de atividades.".to_string())?
+}
+
+#[tauri::command]
 async fn read_companion(state: tauri::State<'_, SessionState>) -> Result<Snapshot, String> {
     let state = Arc::clone(&state.0);
     tauri::async_runtime::spawn_blocking(move || {
@@ -157,7 +167,7 @@ fn main() {
         .manage(DiscoveryGate::default())
         .manage(SessionState::default())
         .manage(TransferGate::default())
-        .invoke_handler(tauri::generate_handler![discover_consoles, validate_endpoint, pair_console, refresh_status, disconnect_console, read_inventory, read_store_discovery, read_companion, companion_media, companion_text, download_offer, cancel_transfer])
+        .invoke_handler(tauri::generate_handler![discover_consoles, validate_endpoint, pair_console, refresh_status, disconnect_console, read_inventory, read_store_discovery, read_activity, read_companion, companion_media, companion_text, download_offer, cancel_transfer])
         .run(tauri::generate_context!())
         .expect("Nexus360 desktop startup failed");
 }

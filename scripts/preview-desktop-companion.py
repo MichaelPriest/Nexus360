@@ -18,7 +18,13 @@ MOCK = """
       case 'validate_endpoint': return '127.0.0.1:47360';
       case 'pair_console': return {mode:'simulator',endpoint:'127.0.0.1:47360',
         dashboard:'Simulador',title:null,cpu_c:null,gpu_c:null,storage_bytes:null,
-        capabilities:[],store_discovery:false,companion_controls_simulated:capability};
+        capabilities:[],store_discovery:false,companion_controls_simulated:capability,activity_simulated:capability};
+      case 'read_activity': {
+        if(!capability)throw Error('unannounced');
+        const items=['input_received','media_changed','keyboard_submitted','download_changed']
+          .map((kind,i)=>({sequence:i+1,kind})).filter(e=>e.sequence>args.after);
+        return {mode:'simulator',items,next_cursor:items.length?items[items.length-1].sequence:args.after,gap:false};
+      }
       case 'read_companion': if(!capability) throw Error('unannounced'); return structuredClone(state);
       case 'companion_media':
         if(!capability) throw Error('unannounced');
@@ -69,6 +75,7 @@ def main():
             page = browser.new_page(viewport={"width":1440,"height":900})
             connect(page,False)
             expect(page.get_by_role("button",name="Segunda tela")).to_be_disabled()
+            expect(page.get_by_role("button",name="Atividades")).to_be_disabled()
             page.close()
             page = browser.new_page(viewport={"width":1440,"height":900},device_scale_factor=1)
             connect(page,True)
@@ -95,6 +102,16 @@ def main():
             expect(page.get_by_role("heading",name="Teclado remoto")).to_be_visible()
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             page.screenshot(path=OUTPUT/"windows-companion-compact.png",animations="disabled",full_page=True)
+            page.set_viewport_size({"width":1440,"height":900})
+            page.get_by_role("button",name="Atividades").click()
+            expect(page.get_by_text("4 não lidas",exact=True)).to_be_visible()
+            expect(page.get_by_text("Fila simulada atualizada",exact=True)).to_be_visible()
+            page.screenshot(path=OUTPUT/"windows-activity.png",animations="disabled")
+            page.get_by_role("button",name="Marcar como lidas").click()
+            expect(page.get_by_text("0 não lidas",exact=True)).to_be_visible()
+            page.get_by_role("button",name="Atualizar",exact=True).click()
+            expect(page.get_by_text("0 não lidas",exact=True)).to_be_visible()
+            expect(page.get_by_text("Fila simulada atualizada",exact=True)).to_have_count(1)
             browser.close()
     finally:
         server.terminate()

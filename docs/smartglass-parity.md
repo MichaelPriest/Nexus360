@@ -9,7 +9,7 @@ O objetivo é equivalência funcional local, sem depender de serviços legados o
 | --- | --- | --- |
 | Conexão e pareamento | HTTPS/UDP de laboratório | Plugin residente e consentimento local |
 | Navegação de dashboard | Botões no simulador | Adaptador nativo por dashboard |
-| Atividade atual e recente | Status, inventário e feed sintético Flutter (CI pendente) | Histórico local e eventos nativos |
+| Atividade atual e recente | Status, inventário e feed sintético Flutter (CI aprovado) e Windows (CI pendente) | Histórico local e eventos nativos |
 | Teclado remoto | Opt-in Python + Flutter e Rust/Tauri (CI aprovado) | Foco real, consentimento e integração XDK |
 | Controle de mídia | Estado sintético Python + Flutter e Rust/Tauri (CI aprovado) | Adaptador de player e confirmação de estado |
 | Busca e lançamento de mídia/jogos | Catálogo e biblioteca para consulta | Lançamento autorizado e integração local |
@@ -23,7 +23,7 @@ SmartGlass para Xbox 360 não substituía o controle durante gameplay. Recursos 
 
 ## Prioridade de implementação
 1. Segunda tela de laboratório, mídia e teclado com capacidades explícitas (esta revisão).
-2. Cliente Windows com o mesmo contrato (CI aprovado); feed de atividades Flutter em validação.
+2. Cliente Windows com o mesmo contrato (CI aprovado); feed de atividades Flutter aprovado e Windows em validação.
 3. Adaptadores nativos de dashboard, mídia e teclado, com confirmação em hardware.
 4. Integrações por título, navegação por gestos, perfis e equivalentes locais.
 5. Validação de Guide, downloads concorrentes, compatibilidade e regressões em consoles reais.

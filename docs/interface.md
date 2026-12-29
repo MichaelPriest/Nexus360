@@ -67,3 +67,7 @@ A nova seção **Segunda tela**, no menu Mais do celular e na navegação latera
 
 ## Central de atividades Flutter
 Menu Mais > Atividades ou navegação lateral; mostra eventos sintéticos, contador de não lidas, marcação local e aviso de lacunas. Atualização por consulta autenticada a cada oito segundos enquanto a tela está aberta e em primeiro plano; falhas suspendem atualização automática até nova ação. Histórico/leituras não persistidos e não são notificações nativas. [Captura phone-activity.png](images/flutter-activity/phone-activity.png) aprovada no CI 52615344804, commit e776445, 390×844, dados fictícios. As capturas Windows da segunda tela (IPC simulado) aprovadas no CI 52591502823 estão em [janela ampla](images/desktop-companion/windows-companion.png) e [janela compacta](images/desktop-companion/windows-companion-compact.png).
+
+
+### Central de atividades Windows
+A seção Atividades utiliza o mesmo feed sintético, contador local e atualização periódica enquanto visível. O teste Chromium verifica ausência de capacidade, marcação de leitura e atualização sem duplicação; a captura windows-activity.png aguarda CI. Não há notificações do Xbox real.

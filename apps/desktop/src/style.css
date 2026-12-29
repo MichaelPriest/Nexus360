@@ -16,3 +16,5 @@
 .companion-timing{font-variant-numeric:tabular-nums;font-size:12px}.companion-controls{justify-content:center;margin-top:16px}.companion-controls button{min-width:45px;font-size:18px}
 .companion-keyboard{margin-top:18px;display:grid;gap:10px}.companion-keyboard button{justify-self:start}
 @media(max-width:1000px){.companion-grid{grid-template-columns:1fr}}
+
+.activity-list{display:grid;gap:8px;margin-top:18px}.activity-row{display:flex;align-items:center;gap:15px;padding:15px;background:#0d1e16;border:1px solid #294737;border-radius:9px}.activity-row p{font-size:12px;margin:3px 0 0}.activity-dot{width:10px;height:10px;flex:none;border-radius:50%;border:1px solid #8ca397}.activity-dot.unread{background:#b8f36c;border-color:#b8f36c}

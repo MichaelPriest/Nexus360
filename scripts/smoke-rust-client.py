@@ -71,6 +71,10 @@ def run(denied):
                         assert companion_routes.count("/v1/companion/text") == 1
                         assert companion_routes.count("/v1/companion") == 7
                         assert "Olá" not in str(state.companion.__dict__)
+                    events = [urlsplit(p) for p in server.paths if urlsplit(p).path == "/v1/activity"]
+                    assert len(events) == 2
+                    assert parse_qs(events[0].query) == {"after":["0"],"limit":["50"]}
+                    assert parse_qs(events[1].query) == {"after":["0" if denied else "6"],"limit":["50"]}
                     print("Verified server: one pair request, expected routes only, no remaining session.")
                 finally:
                     server.shutdown()

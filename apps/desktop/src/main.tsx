@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { invoke, Channel } from '@tauri-apps/api/core';
 import './style.css';
@@ -7,7 +7,7 @@ type Device = {
   host: string; port: number; name: string; mode: string; pairing_available: boolean;
 };
 type Section = 'library'|'files'|'dashboards'|'plugins'|'downloads';
-type Screen = 'connection' | 'about' | 'store' | 'companion' | Section;
+type Screen = 'connection' | 'about' | 'store' | 'companion' | 'activity' | Section;
 type StoreFilters = {query:string; kind:string; provider:string};
 type StoreItem = {provider_id:string;item_id:string;title:string;kind:string;state:string;installable:false};
 type StorePage = {items:StoreItem[];total:number;offset:number;next_offset:number|null};
@@ -27,11 +27,15 @@ const sections: {id:Section; label:string; icon:string; desc:string}[] = [
 ];
 const byteLabel = (bytes:number|null) => bytes===null?'—':bytes<1024?bytes+' B':bytes<1048576?(bytes/1024).toFixed(1)+' KiB':(bytes/1048576).toFixed(1)+' MiB';
 const sourceLabel = (source:string) => ({owner_manifest:'Manifesto do proprietário',local_share:'Pasta autorizada do PC',local_offers:'Ofertas do PC',simulator:'Dados fictícios do simulador'}[source]??'Origem indisponível');
-type Status = { mode:string; endpoint:string; dashboard:string|null; title:string|null; cpu_c:number|null; gpu_c:number|null; storage_bytes:number|null; capabilities:Section[];store_discovery:boolean; companion_controls_simulated:boolean };
+type Status = { mode:string; endpoint:string; dashboard:string|null; title:string|null; cpu_c:number|null; gpu_c:number|null; storage_bytes:number|null; capabilities:Section[];store_discovery:boolean; companion_controls_simulated:boolean; activity_simulated:boolean };
 type MediaCommand = 'play'|'pause'|'stop'|'forward'|'rewind';
 type CompanionSnapshot = {mode:'simulator';keyboard_open:boolean;media:{
   state:'playing'|'paused'|'stopped';position_seconds:number;duration_seconds:number;
 }};
+const activityLabels={input_received:'Comando de controle recebido',media_changed:'Comando de mídia recebido',
+  keyboard_submitted:'Texto de teste recebido',download_changed:'Fila simulada atualizada'};
+type ActivityEvent={sequence:number;kind:keyof typeof activityLabels};
+type ActivityPage={mode:'simulator';items:ActivityEvent[];next_cursor:number;gap:boolean};
 const mediaLabels={playing:'Reproduzindo',paused:'Pausado',stopped:'Parado'};
 const mediaActions:{command:MediaCommand;label:string;icon:string}[]=[
   {command:'rewind',label:'Voltar 15 s',icon:'⏮'},
@@ -111,6 +115,36 @@ function App() {
   const [cancelling,setCancelling]=useState(false);
   const [receipts,setReceipts]=useState<Receipt[]>([]);
   const [transferError,setTransferError]=useState('');
+  const [activityEvents,setActivityEvents]=useState<ActivityEvent[]>([]);
+  const [activityCursor,setActivityCursor]=useState(0);
+  const [readThrough,setReadThrough]=useState(0);
+  const [activityGap,setActivityGap]=useState(false);
+  const [activityFailed,setActivityFailed]=useState(false);
+  const activityEnabled=status?.mode==='simulator'&&status.activity_simulated;
+  const unread=activityEvents.filter(event=>event.sequence>readThrough).length;
+  async function loadActivity(reset=false) {
+    if(!activityEnabled||operation||inventoryBusy||transfer!==null)return;
+    const after=reset?0:activityCursor;
+    clearCompanion();setScreen('activity');setInventory(null);setStorePage(null);setOffer(null);
+    setInventoryError('');setActivityFailed(false);setInventoryBusy(true);
+    if(reset){setActivityEvents([]);setActivityCursor(0);setReadThrough(0);setActivityGap(false);}
+    try{
+      const page=await invoke<ActivityPage>('read_activity',{after});
+      setActivityEvents(old=>[...(reset?[]:old),...page.items].slice(-128));
+      setActivityCursor(page.next_cursor);setActivityGap(old=>(!reset&&old)||page.gap);
+    }catch{setActivityFailed(true);}
+    finally{setInventoryBusy(false);}
+  }
+  useEffect(()=>{
+    if(screen!=='activity'){
+      setActivityEvents([]);setActivityCursor(0);setReadThrough(0);setActivityGap(false);setActivityFailed(false);
+    }
+  },[screen]);
+  useEffect(()=>{
+    if(screen!=='activity'||!activityEnabled||inventoryBusy||operation||transfer!==null||activityFailed)return;
+    const timer=window.setInterval(()=>{if(document.visibilityState==='visible')void loadActivity();},8000);
+    return ()=>window.clearInterval(timer);
+  },[screen,activityEnabled,inventoryBusy,operation,transfer,activityFailed,activityCursor]);
   async function startDownload() {
     if(!offer?.id || !offer.sha256 || offer.size_bytes===null || transfer!==null ||
        inventory?.source!=='local_offers' || !status?.capabilities.includes('downloads')) return;
@@ -196,6 +230,8 @@ function App() {
             onClick={openStore} aria-current={screen==='store'?'page':undefined}><span aria-hidden="true">▧</span> Nexus Store</button>
           <button className={screen==='companion'?'active':''} disabled={!companionEnabled||operation||inventoryBusy||transfer!==null}
             onClick={()=>void runCompanion()} aria-current={screen==='companion'?'page':undefined}><span aria-hidden="true">▣</span> Segunda tela</button>
+          <button className={screen==='activity'?'active':''} disabled={!activityEnabled||operation||inventoryBusy||transfer!==null}
+            onClick={()=>void loadActivity(screen!=='activity')} aria-current={screen==='activity'?'page':undefined}><span aria-hidden="true">≡</span> Atividades</button>
           <button className={screen === 'about'  ? 'active' : ''} disabled={inventoryBusy||operation||transfer!==null} onClick={()=>goTo('about')} aria-current={screen==='about'?'page':undefined}><span aria-hidden="true">ⓘ</span> Sobre o projeto</button>
         </nav>
         <div className="aside-bottom">Nexus360 · Rede local<br/>Desktop 0.1.3 experimental</div>
@@ -216,7 +252,7 @@ function App() {
               <div><small>Armazenamento</small><strong>{status.storage_bytes===null?'Não disponível':(status.storage_bytes/1073741824).toFixed(1)+' GiB'}</strong></div>
             </div>
           </section>}
-          {status && <section className="panel"><h2>Recursos anunciados</h2><p>{(status.capabilities.length||status.store_discovery||companionEnabled) ? 'Consultas disponíveis nesta sessão: selecione no menu.' : 'O serviço não anunciou inventários adicionais.'}</p><div className="caps">{sections.map(s=><span key={s.id} className={status.capabilities.includes(s.id)?'enabled':''}>{s.label}</span>)}<span className={status.store_discovery?'enabled':''}>Nexus Store</span><span className={companionEnabled?'enabled':''}>Segunda tela</span></div></section>}
+          {status && <section className="panel"><h2>Recursos anunciados</h2><p>{(status.capabilities.length||status.store_discovery||companionEnabled||activityEnabled) ? 'Consultas disponíveis nesta sessão: selecione no menu.' : 'O serviço não anunciou inventários adicionais.'}</p><div className="caps">{sections.map(s=><span key={s.id} className={status.capabilities.includes(s.id)?'enabled':''}>{s.label}</span>)}<span className={status.store_discovery?'enabled':''}>Nexus Store</span><span className={companionEnabled?'enabled':''}>Segunda tela</span><span className={activityEnabled?'enabled':''}>Atividades</span></div></section>}
           <section className="panel">
             <div className="panel-head"><h2>Dispositivos encontrados</h2><span className="count">{devices.length}</span></div>
             <div aria-live="polite">
@@ -297,6 +333,23 @@ function App() {
               {companionNotice&&<p className="result" role="status">{companionNotice}</p>}
             </section>
           </div>}
+        </div> : screen==='activity' ? <div className="content">
+          <div className="heading"><div><h1>Atividades</h1><p>Histórico temporário do simulador</p></div>
+            <button disabled={!activityEnabled||inventoryBusy} onClick={()=>void loadActivity()}>Atualizar</button></div>
+          <div className="notice"><strong>Eventos de laboratório</strong><p>Não são notificações reais do Xbox. A consulta automática funciona com a tela aberta e visível.</p></div>
+          <section className="panel">
+            <div className="panel-head"><h2>{unread} não lidas</h2><button disabled={unread===0||inventoryBusy}
+              onClick={()=>setReadThrough(activityCursor)}>Marcar como lidas</button></div>
+            {inventoryBusy&&<p role="status">Consultando serviço autenticado…</p>}
+            {activityFailed&&<div className="error" role="alert">Não foi possível atualizar. Reconecte ou reinicie a consulta.
+              <div className="actions"><button disabled={inventoryBusy} onClick={()=>void loadActivity(true)}>Reiniciar consulta</button></div></div>}
+            {activityGap&&<p className="warning">Parte dos eventos anteriores não está mais disponível.</p>}
+            {!inventoryBusy&&!activityFailed&&activityEvents.length===0&&<p>Nenhuma atividade recebida.</p>}
+            <div className="activity-list">{[...activityEvents].reverse().map(event=><div className="activity-row" key={event.sequence}>
+              <span className={event.sequence>readThrough?'activity-dot unread':'activity-dot'} aria-label={event.sequence>readThrough?'Não lida':'Lida'}/>
+              <div><strong>{activityLabels[event.kind]}</strong><p>Evento {event.sequence} · Simulação</p></div>
+            </div>)}</div>
+          </section>
         </div> : selectedSection ? <div className="content">
           <div className="heading"><div><h1>{selectedSection.label}</h1><p>{selectedSection.desc}</p></div><button className="primary" disabled={inventoryBusy||transfer!==null||!status?.capabilities.includes(selectedSection.id)} onClick={()=>void openInventory(selectedSection.id)}>{inventoryBusy?'Consultando…':'Atualizar'}</button></div>
           <div className="notice"><strong>Somente leitura · hardware não homologado</strong><p>{selectedSection.id==="downloads"?"Ofertas autorizadas do laboratório; download para pasta privada com verificação SHA-256. Não instala ou executa arquivos.":"Consultas autenticadas, sem execução de jogos, instalação, alteração ou abertura dos arquivos listados."}</p></div>

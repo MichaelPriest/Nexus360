@@ -187,3 +187,5 @@ pub mod transfer;
 pub mod store_discovery;
 
 pub mod companion;
+
+pub mod activity;
