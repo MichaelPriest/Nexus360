@@ -366,3 +366,17 @@ de referências do runtime original. Nova política de término do worker
 sem auto-unload, com gate de attach repetido e diff de SDK verificado,
 está em CI. A carga e a liberação pelo loader ainda não são autorizadas.
 Nenhuma alteração visual.
+
+### Comunidade e diagnóstico do loader
+
+[Revisão contínua de projetos](docs/community-watch.md) com CI que compara
+heads públicos em cada push sem executar dependências externas. XSDK
+permanece no pin revisado; bibliotecas de rede e projetos de loja estão
+em avaliação. O [importador offline de inventário](scripts/review_module_inventory.py)
+compara a listagem verbose de módulos do ModuleLoader com o XEX real,
+sem instalar ou invocar o utilitário. O formato de listagem é parcial,
+não substitui mapa de reservas nem autoriza carga/unload.
+[Variante residente corrigida aprovada](https://github.com/MichaelPriest/Nexus360/actions/runs/52751559120/artifacts/18241831031),
+16 KiB, SHA-256 8972177fc1885dbaf38af9c1d6259c86beb807cb0ea1584448712b4484846146.
+Main integrada em c4ba6b0. Hardware e loader permanecem bloqueados.
+Sem mudanças visuais.

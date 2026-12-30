@@ -1,0 +1,35 @@
+# Revisão contínua da comunidade Xbox 360
+
+Última revisão: 30/12/2026. Cada ciclo de desenvolvimento deve pesquisar
+novas iniciativas, revisar mudanças nos projetos monitorados e registrar
+o motivo de adoção ou rejeição. O [registro](../release/community-watch.json)
+fixa os heads observados, não versões aprovadas de dependências.
+
+O [CI Community Watch](../.github/workflows/community-watch.yml) consulta
+somente metadados públicos dos commits em cada push das branches main e
+feat/nexus-core (ou manualmente). HEAD novo é review-required; falha de
+consulta é lookup-failed, nunca "sem mudanças". O relatório não aprova
+licença, segurança, hardware nem muda pins, instala ou executa código
+externo. A pesquisa humana continua necessária para novos repositórios
+fora desta lista. Sem agendamento independente ou serviços pagos.
+
+## Decisões desta revisão
+
+| Projeto | Revisão observada | Uso decidido |
+| --- | --- | --- |
+| [XSDK](https://github.com/xenosworks/xsdk/tree/6fc921789543ca47eb869419dfef9fac35912999) | 6fc92178, igual ao pin atual | Manter. API de plugins ainda não comprovada fisicamente para NexusConnect. |
+| [ModuleLoader](https://github.com/ClementDreptin/ModuleLoader/tree/5d30106be7a2049cd5d4584d4a208b6366ef5667) | 5d30106b | Aproveitar somente o formato de inventário verbose. Apache-2.0; requer XDK/Neighborhood autorizados para uso do utilitário original. A descarga original redefine load_count, incompatível com nossa política. |
+| [curl-xenon](https://github.com/xenosworks/curl-xenon/tree/a6b70bd06820e1c625f47fe0e592e08c5daaa6b4) | a6b70bd0 | Candidato HTTP/HTTPS para títulos e transferências; não comprova sockets residentes. |
+| [mbedtls-xenon](https://github.com/xenosworks/mbedtls-xenon/tree/591b04adbec4bc5582649601f4407506a610162b) | 591b04ad | Avaliar integração criptográfica residente após ownership e rede. O laboratório TLS permanece separado. |
+| [PPLoader](https://github.com/proferabg/pploader/tree/3568d92d3327b397ec64997568de4cb9ae80b631) | 3568d92d | Referência de outro modelo de carregamento; não incorporar instalador, hooks ou alterações de boot; escopo RGH/JTAG permanece. |
+| [Omni360](https://github.com/JustGillin/omni360/tree/602c9802da583726269abecbe3c2c6477b2df778) | 602c9802, 0.47.1-beta | Referência de arquitetura e UX, AGPL-3.0. Não copiar código sem revisão da licença; não importar credenciais, links de distribuição não autorizada ou conteúdo protegido. |
+| [GODSend-360](https://github.com/ghostyshell/GODSend-360/tree/5390c553a98ed7d7e76be0997768a32bdc0483ec) | 5390c553, referência 2.14.5 | Avaliar interop com biblioteca local e conversão de arquivos autorizados; não integrar fontes de downloads não autorizados. |
+
+## Regra de adoção
+
+Pin reproduzível, licença e atribuição, comportamento verificado no
+ambiente pretendido (título não equivale a residente), regressão e
+verificação de integridade. Para módulos, preservar ownership de
+referências e nunca iniciar automaticamente sem teste físico. Para
+catálogo, aceitar somente homebrew, ports autorizados e dados/arquivos
+cuja distribuição é permitida; nenhuma integração ativa nesta revisão.

@@ -120,3 +120,30 @@ no assembly ligado. O preflight diferencia explicitamente o build
 legado e a variante worker-exit-no-self-unload-v1. A validação estrutural
 não certifica que ExTerminateThread tenha o comportamento esperado no
 console.
+
+## Listagem de módulos da comunidade — importação offline
+
+O projeto [ModuleLoader](https://github.com/ClementDreptin/ModuleLoader/blob/5d30106be7a2049cd5d4584d4a208b6366ef5667/src/Modules.c)
+fornece uma listagem verbose (opção de listagem -S). A ferramenta original
+depende de um ambiente XDK/Neighborhood autorizado e, para outros
+comandos, pode depender de XDRPC. O Nexus360 não instala, executa, conecta
+ou envia comandos a essa ferramenta. Não utilizar suas rotinas de
+load/unload para o NexusConnect; seu código de unload redefine load_count.
+
+Se já houver uma captura textual da listagem verbose, o script
+[review_module_inventory.py](../scripts/review_module_inventory.py)
+reconhece os campos do formato fixado, inclusive redirecionamento UTF-16
+com BOM do Windows PowerShell, e cruza os intervalos com um pacote XEX
+verificado. Exemplo exclusivamente offline:
+
+```powershell
+python scripts/review_module_inventory.py C:\Nexus360\resident-review --build SHA_COMPLETO_DO_RUN --listing inventario.txt --output inventario-revisado.json
+```
+
+Recusa resultados truncados, erros misturados à saída, duplicatas,
+endereços fora de 32 bits e intervalos inválidos/ambíguos. O resultado
+contém hash da captura e do XEX e os nomes das colisões. Sem colisão
+relatada não significa base livre. O inventário não inclui reservas
+nem certifica a origem física; não pode ser convertido automaticamente
+em mapa completo e nunca autoriza carregamento. Testes locais usam
+capturas artificiais, não um Xbox.

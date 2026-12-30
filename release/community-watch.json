@@ -1,0 +1,12 @@
+{
+  "reviewed_utc_date": "2026-12-30",
+  "sources": [
+    {"repo": "xenosworks/xsdk", "branch": "main", "reviewed": "6fc921789543ca47eb869419dfef9fac35912999"},
+    {"repo": "ClementDreptin/ModuleLoader", "branch": "main", "reviewed": "5d30106be7a2049cd5d4584d4a208b6366ef5667"},
+    {"repo": "xenosworks/curl-xenon", "branch": "xenon", "reviewed": "a6b70bd06820e1c625f47fe0e592e08c5daaa6b4"},
+    {"repo": "xenosworks/mbedtls-xenon", "branch": "xenon", "reviewed": "591b04adbec4bc5582649601f4407506a610162b"},
+    {"repo": "proferabg/pploader", "branch": "main", "reviewed": "3568d92d3327b397ec64997568de4cb9ae80b631"},
+    {"repo": "JustGillin/omni360", "branch": "master", "reviewed": "602c9802da583726269abecbe3c2c6477b2df778"},
+    {"repo": "ghostyshell/GODSend-360", "branch": "main", "reviewed": "5390c553a98ed7d7e76be0997768a32bdc0483ec"}
+  ]
+}

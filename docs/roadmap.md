@@ -116,7 +116,7 @@ A versão definitiva exige evidências, não apenas a extensão XEX:
 - [x] Pacote Alpha 1 foreground integrado com diagnóstico LAN.
 - [x] Identificar XSDK aberto com helper dedicado a system DLL.
 - [x] Primeiro cross-build do candidato residente e inspeção dos binários.
-- [ ] Cross-build da variante sem auto-unload e sem escrita em load_count.
+- [x] Cross-build da variante sem auto-unload e sem escrita em load_count (CI 52751559120).
 - [ ] Revisar ownership de módulo, base, unload e loader de teste.
 - [ ] Confirmar carga e saída no Xbox físico, sem boot automático.
 - [ ] Confirmar permanência na troca de jogo/dashboard; validar rede de sistema.
@@ -130,3 +130,6 @@ a documentação completa de riscos está em [xsdk-resident](../xbox360/xsdk-res
 Preflight offline de manifesto, mapa de intervalos e logs implementado;
 [critérios de revisão do loader](resident-preflight.md). Não é um loader nem
 autorização de instalação.
+
+Monitoramento de projetos externos e importação offline de inventário parcial
+implementados; ver [revisão da comunidade](community-watch.md).

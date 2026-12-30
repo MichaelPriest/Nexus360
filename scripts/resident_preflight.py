@@ -93,7 +93,12 @@ def check_map(snapshot, image):
     timestamp = snapshot["captured_utc"]
     require(isinstance(timestamp, str) and re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]{1,6})?Z", timestamp), "UTC capture timestamp required")
     dt.datetime.fromisoformat(timestamp[:-1] + "+00:00")
-    modules = snapshot["modules"]
+    result = inspect_intervals(snapshot["modules"], image)
+    return {"captured_utc": timestamp, **result,
+            "scope": "snapshot completeness, authenticity, current mappings and loader safety unverified"}
+
+
+def inspect_intervals(modules, image):
     require(isinstance(modules, list) and 0 < len(modules) <= 4096, "empty or oversized map")
     start, end = int(image["base"], 16), int(image["image_end_exclusive"], 16)
     require(start == BASE and start < end <= start + 0x20000, "invalid candidate range")
@@ -115,10 +120,9 @@ def check_map(snapshot, image):
     collisions = [name for lo, hi, name in intervals if lo < end and start < hi]
     candidate_match = any(lo == start and hi == end and name.casefold() == "nexusconnect.xex"
                           for lo, hi, name in intervals)
-    return {"captured_utc": timestamp, "entries": len(intervals), "collisions": collisions,
+    return {"entries": len(intervals), "collisions": collisions,
             "candidate_name_and_range_match": candidate_match,
-            "observation": "collision-in-snapshot" if collisions else "no-overlap-in-supplied-snapshot",
-            "scope": "snapshot completeness, authenticity, current mappings and loader safety unverified"}
+            "observation": "collision-in-snapshot" if collisions else "no-overlap-in-supplied-snapshot"}
 
 
 def compare_observations(before, during, after):

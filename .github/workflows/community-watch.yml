@@ -1,0 +1,34 @@
+name: Nexus360 community watch
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/nexus-core, main]
+permissions:
+  contents: read
+jobs:
+  watch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test comparison policy
+        run: python3 -m unittest discover -s tests -p test_community_watch.py -v
+      - name: Observe public repository heads (no dependency installs)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 scripts/community_watch.py release/community-watch.json "$RUNNER_TEMP/community-watch.json" | tee "$RUNNER_TEMP/community-watch.txt"
+          {
+            echo "## Community head observations"
+            echo 'Changes require manual review. No upstream code was downloaded or executed.'
+            echo '~~~'
+            cat "$RUNNER_TEMP/community-watch.txt"
+            echo '~~~'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Nexus360-community-watch
+          path: ${{ runner.temp }}/community-watch.json
+          if-no-files-found: error
+          retention-days: 14
