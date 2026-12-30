@@ -1,0 +1,89 @@
+# NexusConnect — verificação offline e coleta de evidências
+
+**Nenhuma autorização de instalação ou de carga.** O CI de system DLL
+gera um binário para revisão. O utilitário não conecta ao Xbox, não
+enumera processos remotamente, não carrega XEX, não modifica launch.ini e
+não prova mapas completos, o estado atual da memória ou descarregamento.
+O primeiro ensaio físico só poderá ser planejado após auditoria do runtime
+e do loader; não tente gerar os mapas durante/after executando o candidato
+atual sem essa etapa.
+
+## Inspeção local de um artefato existente
+
+Use o artefato aprovado do workflow experimental (se e quando disponível),
+extraído em diretório separado. Confirme no GitHub o run e o SHA do commit,
+e o pin do XSDK. Com Python 3.9+ no PC, a partir do repositório:
+
+```powershell
+python scripts/resident_preflight.py C:\Nexus360\resident-review --build SHA_COMPLETO_DO_RUN --map mapa-antes.json --output revisao.json
+```
+
+Substitua o caminho e SHA pelos valores reais. O script revalida os quatro
+arquivos listados no manifesto, identidade declarada da fonte e SDK, e
+estrutura XEX inclusive hashes de cabeçalho e das páginas. O manifesto
+não é uma assinatura e a conferência de identidade do run é independente.
+
+## Formato do mapa
+
+O mapa deve vir de um mecanismo de inspeção de XEX previamente validado,
+com inventário de módulos carregados e reservas conhecidas. Nenhum
+coletor de mapa físico foi homologado. Não converta exemplos do SDK em
+mapas de seu próprio console. A estrutura do JSON é:
+
+- schema: nexus-module-map-v1
+- kernel: 2.0.17559.0 (único kernel previsto para a investigação inicial)
+- captured_utc: instante ISO 8601 no formato UTC, terminado por Z
+- scope: all-loaded-modules-and-known-reservations
+- modules: lista não vazia de registros com name, base (hexadecimal
+  0x seguido de oito dígitos), size_bytes (inteiro positivo)
+
+O utilitário usa intervalos semiabertos, recusa entradas duplicadas,
+sobrepostas, incompletas, fora do espaço de 32 bits e kernel divergente.
+Uma ausência de sobreposição significa somente que os dados fornecidos
+não relatam colisões. Não é certificado de endereço livre. O mapa pode
+ficar desatualizado imediatamente.
+
+## Evidência de lifecycle (somente após autorização de ensaio separado)
+
+Se houver posteriormente três mapas reais (antes, durante e depois), passe
+também --during mapa-durante.json e --after mapa-depois.json. O relatório
+compara o intervalo exato do candidato, o nome NexusConnect.xex e a ordem
+dos horários declarados. Aparição e desaparecimento são consistência de
+registros, não prova de identidade ou unload.
+
+Opcionalmente, --log resident.log verifica uma captura nova e íntegra do
+texto do diagnóstico: BEGIN, 24 heartbeats na ordem, retorno ou erro de
+delay, sem misturar execuções. O logger do SDK não inclui horário por
+linha, portanto não se infere duração, origem ou troca de título pelo
+texto. Correlacionar posteriormente com observação física, SHA e mapas.
+
+Exit code 0: relatório estrutural sem inconsistências detectadas;
+1: inconsistência/colisão/falha de log; 2: entrada ou saída rejeitada.
+Todos os relatórios incluem installation_authorized=false. Arquivos
+existentes não são sobrescritos. Não há transmissão de dados.
+
+## Auditoria de ownership do SDK
+
+Fonte fixada:
+https://github.com/xenosworks/xsdk/blob/6fc921789543ca47eb869419dfef9fac35912999/src/plugin.c
+
+O entrypoint cria uma thread de sistema, usa globals para o handle e
+inicializa um lock. Ao retornar de plugin_main, o runtime interpreta o
+handle como uma entrada do loader, redefine load_count para 1 quando a
+base corresponde e chama XexUnloadImageAndExitThread. Isso pode invalidar
+a suposição de que outros consumidores possuam referências independentes.
+A igualdade da base não prova exclusividade. A função também é executada
+após o carregamento; não protege contra colisão anterior à entrada.
+
+A aprovação de um loader controlado deve exigir:
+
+- exclusividade de carga e ausência de outro NexusConnect ativo;
+- verificação imediatamente anterior à carga de layout/endereço/kernel;
+- contrato comprovado de referência adquirida, retenção durante execução,
+  teardown e liberação sem redefinir referências de terceiros;
+- saída após falha de criação, falha de logging e erro de delay;
+- coleta independente de mapa e estado após retorno;
+- recuperação sem persistência automática e sem alteração da NAND.
+
+Não existe ainda implementação verificada desses contratos na plataforma.
+Não habilitar rede, hooks, autoload ou downloads enquanto estiverem abertos.

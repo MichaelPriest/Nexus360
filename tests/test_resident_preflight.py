@@ -1,0 +1,97 @@
+import hashlib
+import json
+import pathlib
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
+import resident_preflight as pre
+from test_resident_xex import fixture
+
+
+class Preflight(unittest.TestCase):
+    def setUp(self):
+        self.image = pre.inspect(fixture())
+
+    def snapshot(self, modules):
+        return {"schema": "nexus-module-map-v1", "kernel": "2.0.17559.0",
+                "captured_utc": "2026-12-30T12:00:00Z",
+                "scope": "all-loaded-modules-and-known-reservations", "modules": modules}
+
+    def row(self, name, base, size):
+        return {"name": name, "base": f"0x{base:08x}", "size_bytes": size}
+
+    def test_collision_boundaries(self):
+        base = pre.BASE
+        rows = [self.row("left", base - 4096, 4096), self.row("right", base + 8192, 4096)]
+        self.assertEqual(pre.check_map(self.snapshot(rows), self.image)["collisions"], [])
+        rows = [self.row("collision", base - 4096, 4097)]
+        self.assertEqual(pre.check_map(self.snapshot(rows), self.image)["collisions"], ["collision"])
+        self.assertEqual(pre.check_map(self.snapshot([self.row("inside", base + 8191, 1)]), self.image)["collisions"], ["inside"])
+
+    def test_reject_incomplete_or_ambiguous_maps(self):
+        base = pre.BASE
+        row = self.row("one", base, 4096)
+        good = self.snapshot([row])
+        for snapshot in (good | {"kernel": "2.0.12345.0"}, good | {"scope": "partial"},
+                         good | {"captured_utc": "unknown"}, self.snapshot([]),
+                         self.snapshot([row, row]),
+                         self.snapshot([row, self.row("two", base+1, 4096)]),
+                         self.snapshot([self.row("bad", 0xfffffffe, 4)]),
+                         self.snapshot([row | {"size_bytes": True}])):
+            with self.subTest(snapshot=snapshot), self.assertRaises(ValueError):
+                pre.check_map(snapshot, self.image)
+
+    def test_ordered_map_observations(self):
+        base = pre.BASE
+        baseline = self.snapshot([self.row("system", base-4096, 4096)])
+        during = self.snapshot([self.row("NexusConnect.xex", base, 8192)]) | {
+            "captured_utc": "2026-12-30T12:00:10Z"}
+        after = baseline | {"captured_utc": "2026-12-30T12:02:30Z"}
+        a, b, c = (pre.check_map(s, self.image) for s in (baseline, during, after))
+        self.assertEqual(pre.compare_observations(a, b, c)["observation"],
+                         "consistent-with-appearance-and-disappearance")
+        self.assertEqual(pre.compare_observations(a, b, b | {"captured_utc": c["captured_utc"]})["observation"],
+                         "inconsistent-map-observations")
+        with self.assertRaises(ValueError):
+            pre.compare_observations(a, c, b)
+
+    def test_log_sequence(self):
+        begin = b"NexusConnect diagnostic BEGIN\n"
+        ticks = b"".join(f"NexusConnect heartbeat {i}\n".encode() for i in range(1, 25))
+        end = b"NexusConnect returning; 24 ticks; unload NOT verified\n"
+        self.assertEqual(pre.check_log(begin + ticks + end)["observation"], "complete-return-log")
+        self.assertEqual(pre.check_log(begin + ticks)["observation"], "incomplete-log")
+        failed = begin + b"NexusConnect delay failed after 0 ticks\nNexusConnect returning; 0 ticks; unload NOT verified\n"
+        self.assertEqual(pre.check_log(failed)["observation"], "delay-failure")
+        for data in (b"", begin+end, begin+ticks+end+begin, begin+b"NexusConnect heartbeat 2\n",
+                     begin+b"NexusConnect heartbeat 1\nNexusConnect heartbeat 1\n", begin+b"other\n"):
+            with self.subTest(data=data[:100]), self.assertRaises(ValueError):
+                pre.check_log(data)
+
+    def test_package_manifest(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            build = "a" * 40
+            files = {"NexusConnect.xex": bytes(fixture()), "NexusConnect.elf": b"synthetic fixture",
+                     "STRUCTURE.json": json.dumps(self.image).encode(), "DISASSEMBLY.txt": b"synthetic fixture"}
+            for name, data in files.items():
+                (root / name).write_bytes(data)
+            manifest = "".join(f"{hashlib.sha256(data).hexdigest()}  {name}\n" for name, data in files.items())
+            (root/"SHA256SUMS.txt").write_text(manifest)
+            (root/"BUILD-COMMIT.txt").write_text(build)
+            (root/"XSDK-COMMIT.txt").write_text(pre.SDK_COMMIT)
+            self.assertEqual(pre.verify_package(root, build)["sha256"], self.image["sha256"])
+            with self.assertRaises(ValueError):
+                pre.verify_package(root, "b"*40)
+            (root/"NexusConnect.elf").write_bytes(b"changed")
+            with self.assertRaises(ValueError):
+                pre.verify_package(root, build)
+            (root/"SHA256SUMS.txt").write_text(manifest+f"{'0'*64}  ../other\n")
+            with self.assertRaises(ValueError):
+                pre.verify_package(root, build)
+
+
+if __name__ == "__main__":
+    unittest.main()

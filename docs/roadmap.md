@@ -108,7 +108,7 @@ foreground NexusAlphaProbe.xex. Cross-build aprovado (CI 52737437457). O bloquea
 residente é um build real de módulo XDK/aberto compatível, com loader,
 consentimento/TLS e validação física. Ver [plano de teste](alpha1-test-plan.md).
 
-Pacote Alpha 1 foreground: APK, EXE e XEX aprovados na mesma revisão, manifesto de origem e SHA-256; montagem local aprovada, CI de embalagem pendente. Não substitui o módulo residente.
+Pacote Alpha 1 foreground: APK, EXE e XEX aprovados na mesma revisão, manifesto de origem e SHA-256; montagem e CI de embalagem aprovadas; artefato atualizado na revisão 118fbfd. Não substitui o módulo residente.
 
 ## Marco de entrega residente
 
@@ -125,3 +125,7 @@ A versão definitiva exige evidências, não apenas a extensão XEX:
 
 O novo candidato não deve ser carregado até verificação de base e lifecycle;
 a documentação completa de riscos está em [xsdk-resident](../xbox360/xsdk-resident/README.md).
+
+Preflight offline de manifesto, mapa de intervalos e logs implementado;
+[critérios de revisão do loader](resident-preflight.md). Não é um loader nem
+autorização de instalação.

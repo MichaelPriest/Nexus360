@@ -329,3 +329,13 @@ base/entrada, compressão, cadeia de hashes e rejeita títulos foreground.
 Ainda não há evidência de build nativo desse alvo ou de execução física.
 Não instalar, carregar ou adicionar ao launch.ini; a auditoria do runtime
 e de colisões de endereço é obrigatória. Nenhuma alteração visual.
+
+### NexusConnect — preflight offline de segurança
+
+[Verificador de evidências](scripts/resident_preflight.py) e
+[procedimento](docs/resident-preflight.md): confere manifestos e hashes,
+mapa de módulos/reservas, colisões de intervalos e logs de lifecycle.
+Mapas antes/durante/depois opcionais, sempre de uma investigação
+autorizada à parte. Nenhum relatório autoriza instalação, nem comprova
+descarregamento ou origem física. Auditoria do runtime e loader continuam
+obrigatórias; sem mudanças visuais.
