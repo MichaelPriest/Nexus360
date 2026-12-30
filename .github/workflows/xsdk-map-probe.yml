@@ -1,0 +1,90 @@
+name: Nexus360 foreground address probe
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/nexus-core, main]
+    paths:
+      - 'xbox360/xsdk-map-probe/**'
+      - 'scripts/read_map_probe.py'
+      - 'tests/test_map_probe.py'
+      - '.github/workflows/xsdk-map-probe.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: xsdk-map-probe-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  map-probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      XSDK_COMMIT: 6fc921789543ca47eb869419dfef9fac35912999
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test page iteration and report parser
+        run: python3 -m unittest discover -s tests -p test_map_probe.py -v
+      - name: Wait for existing compiler build to avoid two concurrent cold builds
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for attempt in $(seq 1 110); do
+            status=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/52743046998" --jq .status)
+            if [ "$status" = completed ]; then exit 0; fi
+            sleep 60
+          done
+          echo "Existing resident toolchain build did not finish in the wait window"
+          exit 1
+      - name: Install compiler prerequisites
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y build-essential bison flex texinfo libgmp-dev libmpfr-dev libmpc-dev curl libcurl4-openssl-dev xz-utils patch python3 cmake ninja-build git glslang-tools
+      - name: Pin SDK
+        run: |
+          git clone https://github.com/xenosworks/xsdk.git "$HOME/xsdk"
+          git -C "$HOME/xsdk" checkout "$XSDK_COMMIT"
+          test "$(git -C "$HOME/xsdk" rev-parse HEAD)" = "$XSDK_COMMIT"
+      - uses: actions/cache/restore@v4
+        id: toolchain
+        with:
+          path: ~/xsdk-gcc
+          key: nexus-xsdk-gcc-6fc92178-ubuntu2404-v1
+      - name: Build compiler only if cache unavailable
+        if: steps.toolchain.outputs.cache-hit != 'true'
+        run: |
+          cd "$HOME/xsdk"
+          PREFIX="$HOME/xsdk-gcc" WORK="$RUNNER_TEMP/xsdk-gcc-work" JOBS=4 bash tools/toolchain/build.sh
+      - uses: actions/cache/save@v4
+        if: steps.toolchain.outputs.cache-hit != 'true'
+        with:
+          path: ~/xsdk-gcc
+          key: nexus-xsdk-gcc-6fc92178-ubuntu2404-v1
+      - name: Build SDK title runtime
+        run: |
+          cd "$HOME/xsdk"
+          make -j4 build/libxsdk.a
+      - name: Cross-build foreground diagnostic
+        run: |
+          cmake -S xbox360/xsdk-map-probe -B "$RUNNER_TEMP/map-probe" -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE="$HOME/xsdk/cmake/xsdk.cmake" \
+            -DXSDK_TOOLCHAIN="$HOME/xsdk-gcc" -DCMAKE_BUILD_TYPE=Release
+          cmake --build "$RUNNER_TEMP/map-probe" --parallel 2
+      - name: Stage title-only artifact
+        run: |
+          mkdir -p "$RUNNER_TEMP/map-package"
+          cp "$RUNNER_TEMP/map-probe/NexusMapProbe.xex" "$RUNNER_TEMP/map-package/"
+          cp xbox360/xsdk-map-probe/README.md scripts/read_map_probe.py "$RUNNER_TEMP/map-package/"
+          cp LICENSE "$RUNNER_TEMP/map-package/Nexus360-LICENSE.txt"
+          cp "$HOME/xsdk/LICENSE" "$RUNNER_TEMP/map-package/XSDK-LICENSE.txt"
+          cp "$HOME/xsdk/THIRD_PARTY_NOTICES.md" "$RUNNER_TEMP/map-package/"
+          cd "$RUNNER_TEMP/map-package"
+          python3 -c 'from pathlib import Path; b=Path("NexusMapProbe.xex").read_bytes(); assert len(b)>4096 and b[:4]==b"XEX2" and int.from_bytes(b[4:8],"big")==1'
+          printf '%s\n' "$GITHUB_SHA" > BUILD-COMMIT.txt
+          printf '%s\n' "$XSDK_COMMIT" > XSDK-COMMIT.txt
+          sha256sum NexusMapProbe.xex read_map_probe.py > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NexusMapProbe-FOREGROUND-BUILD-ONLY
+          path: ${{ runner.temp }}/map-package/
+          if-no-files-found: error
+          retention-days: 14

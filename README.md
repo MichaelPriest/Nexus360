@@ -339,3 +339,15 @@ Mapas antes/durante/depois opcionais, sempre de uma investigação
 autorizada à parte. Nenhum relatório autoriza instalação, nem comprova
 descarregamento ou origem física. Auditoria do runtime e loader continuam
 obrigatórias; sem mudanças visuais.
+
+### NexusMapProbe — sonda foreground de páginas
+
+[Novo alvo nativo](xbox360/xsdk-map-probe/README.md) observa, via
+MmIsAddressValid, somente as 32 páginas da faixa proposta para
+NexusConnect no kernel 17559. Gera relatório local de criação exclusiva,
+sem carregar módulos ou ler/escrever conteúdo da faixa. Parser
+[read_map_probe.py](scripts/read_map_probe.py) rejeita capturas incompletas,
+ordem/contagens inválidas. [CI independente](.github/workflows/xsdk-map-probe.yml)
+compila como título, reutilizando o pin e cache do residente. Nenhuma
+página não mapeada certifica endereço livre; o loader e a execução física
+continuam bloqueados. Não houve alterações visuais.

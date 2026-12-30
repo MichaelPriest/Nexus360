@@ -87,3 +87,14 @@ A aprovação de um loader controlado deve exigir:
 
 Não existe ainda implementação verificada desses contratos na plataforma.
 Não habilitar rede, hooks, autoload ou downloads enquanto estiverem abertos.
+
+## Observação complementar de páginas
+
+[NexusMapProbe](../xbox360/xsdk-map-probe/README.md) é um novo título
+foreground de diagnóstico separado, não um loader. O relatório de
+MmIsAddressValid não substitui o inventário de módulos/reservas usado
+pelo preflight. Somente observa 32 endereços da faixa proposta no
+contexto do título; nunca interpreta uma resposta negativa como endereço
+livre. A compilação e revisão precisam ser aprovadas antes de qualquer
+coleta física. Se houver páginas mapeadas, investigar a origem e não
+carregar o candidato nessa faixa.
