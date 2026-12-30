@@ -70,6 +70,34 @@ class Preflight(unittest.TestCase):
             with self.subTest(data=data[:100]), self.assertRaises(ValueError):
                 pre.check_log(data)
 
+    def test_new_policy_package(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            build = "a"*40
+            policy = {"policy": pre.POLICY, "upstream_source_sha256": pre.PIN_SOURCE,
+                      "patched_source_sha256": pre.PATCHED_SHA,
+                      "scope": "worker exits; independent loader ownership and physical unload unverified",
+                      "installation_authorized": False}
+            assembly = ("91442000 <run>:\n91442000:\tbl 91442040 <plugin_main>\n"
+                        "91442004:\tbl 91442080 <ExTerminateThread>\n91442040 <plugin_main>:\n").encode()
+            files = {"NexusConnect.xex": bytes(fixture()), "NexusConnect.elf": b"synthetic",
+                     "STRUCTURE.json": json.dumps(self.image).encode(), "DISASSEMBLY.txt": assembly,
+                     "SDK-RUNTIME-POLICY.json": json.dumps(policy).encode(),
+                     "SDK-RUNTIME-PATCH.diff": b"synthetic patch fixture"}
+            def stage():
+                for name, data in files.items():
+                    (root/name).write_bytes(data)
+                (root/"SHA256SUMS.txt").write_text("".join(
+                    f"{hashlib.sha256(data).hexdigest()}  {name}\n" for name, data in files.items()))
+            (root/"BUILD-COMMIT.txt").write_text(build)
+            (root/"XSDK-COMMIT.txt").write_text(pre.SDK_COMMIT)
+            stage()
+            self.assertEqual(pre.verify_package(root, build)["runtime_policy"], pre.POLICY)
+            files["DISASSEMBLY.txt"] = assembly.replace(b"ExTerminateThread", b"XexUnloadImageAndExitThread")
+            stage()
+            with self.assertRaises(ValueError):
+                pre.verify_package(root, build)
+
     def test_package_manifest(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = pathlib.Path(tmp)
@@ -83,6 +111,7 @@ class Preflight(unittest.TestCase):
             (root/"BUILD-COMMIT.txt").write_text(build)
             (root/"XSDK-COMMIT.txt").write_text(pre.SDK_COMMIT)
             self.assertEqual(pre.verify_package(root, build)["sha256"], self.image["sha256"])
+            self.assertIn("legacy", pre.verify_package(root, build)["runtime_policy"])
             with self.assertRaises(ValueError):
                 pre.verify_package(root, "b"*40)
             (root/"NexusConnect.elf").write_bytes(b"changed")

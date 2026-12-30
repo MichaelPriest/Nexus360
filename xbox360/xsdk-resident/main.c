@@ -27,5 +27,5 @@ void plugin_main(HANDLE module) {
     }
     xsdk_plugin_log_open("\\Device\\Harddisk0\\Partition1\\Nexus360-Test\\resident.log");
     (void)nexus_resident_trial(emit, delay);
-    /* Returning invokes SDK self-unload. Do not claim proof of unloading. */
+    /* The patched SDK terminates only the worker, leaving module ownership to the loader. */
 }

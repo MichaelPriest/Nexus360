@@ -115,7 +115,8 @@ Pacote Alpha 1 foreground: APK, EXE e XEX aprovados na mesma revisão, manifesto
 A versão definitiva exige evidências, não apenas a extensão XEX:
 - [x] Pacote Alpha 1 foreground integrado com diagnóstico LAN.
 - [x] Identificar XSDK aberto com helper dedicado a system DLL.
-- [ ] Cross-build do candidato residente e inspeção dos binários.
+- [x] Primeiro cross-build do candidato residente e inspeção dos binários.
+- [ ] Cross-build da variante sem auto-unload e sem escrita em load_count.
 - [ ] Revisar ownership de módulo, base, unload e loader de teste.
 - [ ] Confirmar carga e saída no Xbox físico, sem boot automático.
 - [ ] Confirmar permanência na troca de jogo/dashboard; validar rede de sistema.

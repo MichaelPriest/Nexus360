@@ -326,7 +326,7 @@ com heartbeat limitado, log e retorno controlado, sem rede ou hooks,
 será compilado por [workflow dedicado](.github/workflows/xsdk-resident.yml).
 A verificação estrutural exige XEX2 system DLL, PE PowerPC BE,
 base/entrada, compressão, cadeia de hashes e rejeita títulos foreground.
-Ainda não há evidência de build nativo desse alvo ou de execução física.
+O primeiro build nativo foi aprovado; execução física ainda não verificada.
 Não instalar, carregar ou adicionar ao launch.ini; a auditoria do runtime
 e de colisões de endereço é obrigatória. Nenhuma alteração visual.
 
@@ -351,3 +351,18 @@ ordem/contagens inválidas. [CI independente](.github/workflows/xsdk-map-probe.y
 compila como título, reutilizando o pin e cache do residente. Nenhuma
 página não mapeada certifica endereço livre; o loader e a execução física
 continuam bloqueados. Não houve alterações visuais.
+
+
+### NexusConnect — primeira DLL de sistema compilada
+
+[Build residente aprovado](https://github.com/MichaelPriest/Nexus360/actions/runs/52743046998/artifacts/18238124090):
+XEX2 flag 0xA, 16 KiB, entrada e ELF PowerPC big-endian conferidos.
+SHA-256: 3ac9b752335524c97c71e5e2f0cb41cd12d1989f43e55012fc864d3989b95c03.
+[Build NexusMapProbe aprovado](https://github.com/MichaelPriest/Nexus360/actions/runs/52746703458/artifacts/18239266503):
+título foreground, 397312 bytes. Os ZIPs, hashes, origem e formatos
+foram conferidos; revisões integradas à main em 437771f. Não instalar
+o módulo residente: a auditoria confirmou a escrita forçada no contador
+de referências do runtime original. Nova política de término do worker
+sem auto-unload, com gate de attach repetido e diff de SDK verificado,
+está em CI. A carga e a liberação pelo loader ainda não são autorizadas.
+Nenhuma alteração visual.

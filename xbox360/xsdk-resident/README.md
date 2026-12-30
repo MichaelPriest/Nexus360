@@ -24,10 +24,16 @@ módulo residente, não comprova execução, estabilidade ou duração residente
   boot, Guide ou download. O path de log proposto é
   \\Device\\Harddisk0\\Partition1\\Nexus360-Test\\resident.log;
   a pasta precisaria existir em um futuro ensaio controlado.
-- O SDK usa uma thread de sistema e, ao retornar, força load_count=1
-  conforme sua implementação atual. Isso exige auditoria de unload,
-  ownership e compatibilidade de múltiplos módulos antes de teste.
-  Não descarregar externamente durante o heartbeat, nem usar boot automático.
+- O primeiro build do SDK usava uma thread de sistema e, ao retornar,
+  forçava load_count=1. A variante nova aplica uma transformação fixada
+  ao hash exato do fonte do SDK: termina apenas a thread via
+  ExTerminateThread, não invoca auto-unload nem altera load_count, e
+  impede a criação repetida de worker no mesmo módulo. O loader deverá
+  adquirir e liberar sua própria referência após comprovar o encerramento.
+  O módulo pode continuar carregado após a janela de diagnóstico; não
+  descarregar externamente ou usar boot automático. A variante ainda
+  precisa de cross-build e validação física; nunca usar o primeiro build
+  para carga.
 - XNet no SDK está documentado com XNCALLER_TITLE; não delegar chamadas
   de rede de título a uma thread de sistema sem comprovação de contrato e
   ownership. O teste LAN foreground e o pacote Alpha 1 permanecem separados.

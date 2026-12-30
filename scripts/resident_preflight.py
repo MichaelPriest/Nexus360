@@ -7,9 +7,12 @@ import pathlib
 import re
 
 from verify_resident_xex import BASE, inspect
+from patch_resident_runtime import POLICY, PIN_SOURCE, verify_assembly
 
 SDK_COMMIT = "6fc921789543ca47eb869419dfef9fac35912999"
 FILES = {"NexusConnect.xex", "NexusConnect.elf", "STRUCTURE.json", "DISASSEMBLY.txt"}
+POLICY_FILES = {"SDK-RUNTIME-POLICY.json", "SDK-RUNTIME-PATCH.diff"}
+PATCHED_SHA = "6858b0d86062cc8ade24b28e43ebe3217f09b7b8365538f42f33d836b1431d18"
 HEX40 = re.compile(r"[0-9a-f]{40}")
 HEX64 = re.compile(r"[0-9a-f]{64}")
 HEX32 = re.compile(r"0x[0-9a-fA-F]{8}")
@@ -50,9 +53,9 @@ def verify_package(folder, expected_build):
     for line in read(folder / "SHA256SUMS.txt", 2048).decode("ascii").splitlines():
         fields = line.split("  ")
         require(len(fields) == 2 and HEX64.fullmatch(fields[0]) and
-                fields[1] in FILES and fields[1] not in listed, "invalid manifest entry")
+                fields[1] in FILES | POLICY_FILES and fields[1] not in listed, "invalid manifest entry")
         listed[fields[1]] = fields[0]
-    require(set(listed) == FILES, "incomplete manifest")
+    require(set(listed) in (FILES, FILES | POLICY_FILES), "incomplete manifest")
     contents = {}
     for name, checksum in listed.items():
         data = read(folder / name)
@@ -61,7 +64,17 @@ def verify_package(folder, expected_build):
     structure = inspect(contents["NexusConnect.xex"], BASE)
     require(json.loads(contents["STRUCTURE.json"], object_pairs_hook=unique_object) == structure,
             "structure report does not match XEX")
-    return {"build_commit": build, "sdk_commit": sdk, **structure,
+    policy = "legacy-upstream-forced-refcount; do not install"
+    if POLICY_FILES <= contents.keys():
+        metadata = json.loads(contents["SDK-RUNTIME-POLICY.json"], object_pairs_hook=unique_object)
+        require(metadata == {"policy": POLICY, "upstream_source_sha256": PIN_SOURCE,
+                             "patched_source_sha256": PATCHED_SHA,
+                             "scope": "worker exits; independent loader ownership and physical unload unverified",
+                             "installation_authorized": False}, "unexpected SDK runtime policy")
+        require(bool(contents["SDK-RUNTIME-PATCH.diff"]), "empty SDK runtime patch")
+        verify_assembly(contents["DISASSEMBLY.txt"].decode("utf-8"))
+        policy = POLICY
+    return {"build_commit": build, "sdk_commit": sdk, **structure, "runtime_policy": policy,
             "provenance": "manifest and requested commit labels matched; GitHub run identity must be checked independently"}
 
 

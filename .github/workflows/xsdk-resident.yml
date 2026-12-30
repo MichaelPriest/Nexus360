@@ -7,6 +7,8 @@ on:
       - 'xbox360/xsdk-resident/**'
       - 'scripts/verify_resident_xex.py'
       - 'tests/test_resident_xex.py'
+      - 'scripts/patch_resident_runtime.py'
+      - 'tests/test_resident_runtime_patch.py'
       - '.github/workflows/xsdk-resident.yml'
 permissions:
   contents: read
@@ -26,7 +28,7 @@ jobs:
         run: |
           gcc -std=c11 -Wall -Wextra -Werror xbox360/xsdk-resident/test_lifecycle.c -o /tmp/nexus-resident-test
           /tmp/nexus-resident-test
-          python3 -m unittest discover -s tests -p test_resident_xex.py -v
+          python3 -m unittest discover -s tests -p 'test_resident*.py' -v
       - name: Install compiler prerequisites
         run: |
           sudo apt-get update -qq
@@ -52,6 +54,11 @@ jobs:
         with:
           path: ~/xsdk-gcc
           key: nexus-xsdk-gcc-6fc92178-ubuntu2404-v1
+      - name: Apply pinned worker-exit policy without self-unload
+        run: |
+          python3 scripts/patch_resident_runtime.py apply "$HOME/xsdk/src/plugin.c" "$RUNNER_TEMP/SDK-RUNTIME-POLICY.json"
+          git -C "$HOME/xsdk" diff -- src/plugin.c > "$RUNNER_TEMP/SDK-RUNTIME-PATCH.diff"
+          test -s "$RUNNER_TEMP/SDK-RUNTIME-PATCH.diff"
       - name: Build title and isolated plugin runtimes
         run: |
           cd "$HOME/xsdk"
@@ -73,6 +80,8 @@ jobs:
           cp "$RUNNER_TEMP/resident/NexusConnect.elf" "$out/"
           "$HOME/xsdk-gcc/bin/powerpc-xsdk-elf-objdump" -d "$out/NexusConnect.elf" > "$out/DISASSEMBLY.txt"
           python3 "$HOME/xsdk/tools/check_plugin.py" < "$out/DISASSEMBLY.txt"
+          python3 scripts/patch_resident_runtime.py verify-assembly "$out/DISASSEMBLY.txt"
+          cp "$RUNNER_TEMP/SDK-RUNTIME-POLICY.json" "$RUNNER_TEMP/SDK-RUNTIME-PATCH.diff" "$out/"
           cp xbox360/xsdk-resident/README.md "$out/DO-NOT-INSTALL.md"
           cp LICENSE "$out/Nexus360-LICENSE.txt"
           cp "$HOME/xsdk/LICENSE" "$out/XSDK-LICENSE.txt"
@@ -80,10 +89,10 @@ jobs:
           printf '%s\n' "$GITHUB_SHA" > "$out/BUILD-COMMIT.txt"
           printf '%s\n' "$XSDK_COMMIT" > "$out/XSDK-COMMIT.txt"
           cd "$out"
-          sha256sum NexusConnect.xex NexusConnect.elf STRUCTURE.json DISASSEMBLY.txt > SHA256SUMS.txt
+          sha256sum NexusConnect.xex NexusConnect.elf STRUCTURE.json DISASSEMBLY.txt SDK-RUNTIME-POLICY.json SDK-RUNTIME-PATCH.diff > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: NexusConnect-SYSTEM-DLL-BUILD-ONLY-NOT-FOR-INSTALL
+          name: NexusConnect-SYSTEM-DLL-WORKER-EXIT-BUILD-ONLY
           path: ${{ runner.temp }}/resident-review/
           if-no-files-found: error
           retention-days: 14

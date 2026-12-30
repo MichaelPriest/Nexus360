@@ -18,8 +18,8 @@ e o pin do XSDK. Com Python 3.9+ no PC, a partir do repositório:
 python scripts/resident_preflight.py C:\Nexus360\resident-review --build SHA_COMPLETO_DO_RUN --map mapa-antes.json --output revisao.json
 ```
 
-Substitua o caminho e SHA pelos valores reais. O script revalida os quatro
-arquivos listados no manifesto, identidade declarada da fonte e SDK, e
+Substitua o caminho e SHA pelos valores reais. O script revalida os arquivos listados no manifesto (quatro no
+primeiro build e seis na variante com política de runtime), identidade declarada da fonte e SDK, e
 estrutura XEX inclusive hashes de cabeçalho e das páginas. O manifesto
 não é uma assinatura e a conferência de identidade do run é independente.
 
@@ -98,3 +98,25 @@ contexto do título; nunca interpreta uma resposta negativa como endereço
 livre. A compilação e revisão precisam ser aprovadas antes de qualquer
 coleta física. Se houver páginas mapeadas, investigar a origem e não
 carregar o candidato nessa faixa.
+
+
+## Revisão do runtime após o primeiro build aprovado
+
+A inspeção do artefato 18238124090 confirmou a escrita no campo de
+referências do loader dentro do worker. Esse primeiro XEX real é só
+evidência de compilação, não deve ser instalado. A nova transformação
+[patch_resident_runtime.py](../scripts/patch_resident_runtime.py) exige
+SHA-256 dba4b152b2e76af04c529ec2c6e05f0103ce0c9ed3547c3815e07b7d1eeda295
+do fonte exato antes de alterá-lo. Remove a interpretação do handle
+como entrada privada de loader e a auto-liberação. A thread recebe seu
+próprio contexto, gate atômico impede duplicar worker e, ao retornar,
+chama ExTerminateThread. O módulo pode permanecer carregado e isso é
+deliberado, não uma falha de contagem. Um futuro loader controlado deve
+comprovar sua própria referência, a conclusão da thread e a liberação.
+Não usar o candidato para ensaio antes da auditoria do loader.
+
+O novo workflow guarda diff, política e hashes e verifica o símbolo run
+no assembly ligado. O preflight diferencia explicitamente o build
+legado e a variante worker-exit-no-self-unload-v1. A validação estrutural
+não certifica que ExTerminateThread tenha o comportamento esperado no
+console.
