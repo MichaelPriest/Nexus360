@@ -497,3 +497,25 @@ A revisão recebe Title ID, BaseVersion e Media ID opcional, remove URLs e
 marca todos os candidatos como não verificados. Não consulta a internet,
 não baixa TUs e não instala nada no Xbox. 34 testes locais Python aprovados.
 [Uso e limites](docs/xboxunity.md). Community Watch ampliado a 12 fontes.
+
+### XboxUnity — central de Title Updates
+
+A Nexus Store passa a ter painel de revisão offline no celular e Windows:
+importe o relatório JSON criado por `scripts/review_title_updates.py`,
+consulte o contexto (Title ID, BaseVersion e Media ID) e os candidatos de
+TU com versão e tamanho. Não exige console; não consulta API nem instala
+atualizações. Validação local restringe o schema e rejeita relatórios que
+aleguem compatibilidade ou instalação. [Documentação](docs/xboxunity.md).
+
+A revisão de UI prevê novas capturas `phone-title-updates.png` e
+`windows-title-updates.png` com dados fictícios; serão publicadas após
+aprovação e inspeção. As imagens anteriores continuam identificadas
+pelo respectivo commit de origem.
+
+O CI Android 52818581219 falhou por bloqueio de runAsync no teste visual
+de comunidade e falhas em cascata (45 aprovados, 6 falharam). Removida a
+preparação de asset dentro de runAsync; o cenário usa agora uma fixture
+de catálogo explícita e o indicador de carregamento público não anima
+indefinidamente. Limite de tempo no job e etapa de testes previne execução
+sem limite operacional. Novo CI pendente; nenhuma compatibilidade física
+declarada.

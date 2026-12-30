@@ -37,7 +37,7 @@ class _NexusDirectStoreState extends State<NexusDirectStore>{
     const SizedBox(height:8),
     FutureBuilder<List<DirectStoreItem>>(future:catalog,builder:(ctx,snapshot){
       if(snapshot.hasError)return const Text('Catálogo público indisponível.');
-      if(!snapshot.hasData)return const LinearProgressIndicator();
+      if(!snapshot.hasData)return const Text('Carregando catálogo público…');
       return Column(children:[for(final item in snapshot.data!) Card(child:Padding(
         padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
           Row(crossAxisAlignment:CrossAxisAlignment.start,children:[

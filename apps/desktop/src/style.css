@@ -37,3 +37,5 @@ aside nav{min-height:0;overflow-y:auto}
 .store-art-picker:focus-within{outline:2px solid #b8f36c}.store-art-picker input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
 .store-art-actions button{padding:5px;font-size:11px}.store-card-details{display:grid;gap:4px}.store-card-details strong{font-size:14px;overflow-wrap:anywhere}.store-card-details small{font-size:11px;color:#a9c0b3}
 .store-direct-row>.store-art{flex:0 0 100px;min-width:0}.store-art>small{font-size:11px;color:#ffcd9e}
+
+.tu-review .source-import{margin:12px 0}.tu-context{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:14px 0}.tu-context div{border:1px solid #365448;border-radius:8px;padding:12px;display:grid;gap:5px;overflow-wrap:anywhere}.tu-context small{color:#a9c0b3}.tu-review .inventory-row>small{color:#a9c0b3}

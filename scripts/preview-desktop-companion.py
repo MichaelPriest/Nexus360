@@ -113,7 +113,7 @@ def main():
             page.screenshot(path=OUTPUT/"windows-store-public.png",animations="disabled",full_page=True)
             page.get_by_role("button",name="GODSend 0").click()
             expect(page.get_by_text("Nenhum item neste catálogo.")).to_be_visible()
-            page.locator('.source-import input[type=file]').set_input_files({
+            page.locator('.community-catalog .source-import input[type=file]').set_input_files({
                "name":"godsend-local.json","mimeType":"application/json",
                "buffer":json.dumps({"version":1,"provider_id":"godsend-local","items":[
                  {"item_id":"godsend-00000001","title":"Título de demonstração","kind":"xbox360","state":"requires_pc"}
@@ -121,6 +121,24 @@ def main():
             })
             expect(page.get_by_text("Título de demonstração",exact=True)).to_be_visible()
             page.screenshot(path=OUTPUT/"windows-store-godsend.png",animations="disabled",full_page=True)
+            tu_report={"format":"nexus-tu-review-v1","source":"xboxunity-user-supplied-metadata",
+                       "source_authenticated":False,"install_allowed":False,
+                       "request_context":{"title_id":"1234ABCD","base_version":"00010002","media_id":"ABCDEF12"},
+                       "items":[{"update_id":1,"version":3,"size_bytes":1048576,"compatibility":"unverified"},
+                                {"update_id":2,"version":2,"size_bytes":524288,"compatibility":"unverified"}]}
+            tu_panel=page.locator(".tu-review")
+            tu_input=tu_panel.locator("input[type=file]")
+            tu_input.set_input_files({"name":"tu-review.json","mimeType":"application/json","buffer":json.dumps(tu_report).encode()})
+            expect(tu_panel.get_by_text("Compatibilidade não verificada")).to_be_visible()
+            expect(tu_panel.get_by_text("TU • versão 3")).to_be_visible()
+            expect(tu_panel.get_by_role("button",name="Baixar")).to_have_count(0)
+            tu_panel.screenshot(path=OUTPUT/"windows-title-updates.png",animations="disabled")
+            tu_input.set_input_files({"name":"forged.json","mimeType":"application/json",
+                                      "buffer":json.dumps({**tu_report,"install_allowed":True}).encode()})
+            expect(tu_panel.get_by_role("alert")).to_be_visible()
+            tu_panel.get_by_role("button",name="Limpar relatório").click()
+            expect(tu_panel.get_by_text("TU • versão 3")).to_have_count(0)
+
             page.close()
             page = browser.new_page(viewport={"width":1440,"height":900})
             connect(page,False)

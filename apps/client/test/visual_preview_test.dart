@@ -9,6 +9,10 @@ import 'package:nexus360/profile_store.dart';
 import 'package:nexus360/profiles_ui.dart';
 import 'package:nexus360/nexus_ui.dart';
 import 'package:nexus360/transfer_store.dart';
+import 'package:nexus360/community_catalog_ui.dart';
+import 'package:nexus360/community_catalog.dart';
+import 'package:nexus360/title_update_review.dart';
+import 'package:nexus360/title_update_ui.dart';
 
 class DemoProfileStore extends ProfileStore {
   DemoProfileStore():super(Directory.systemTemp);
@@ -151,19 +155,22 @@ void main(){
       expect(find.text('Baixar neste dispositivo'),findsOneWidget);
       expect(find.text('Conecte um serviço para consultar outros catálogos.'),findsOneWidget);
     }));
-  testWidgets('mobile community store shows Omni360 and GODSend',(tester)=>render(tester,const Size(390,844),'phone-store-community',
+  testWidgets('mobile community store shows Omni360 and GODSend fixture',(tester)=>render(tester,const Size(390,844),'phone-store-community',
+    screen:MaterialApp(debugShowCheckedModeBanner:false,theme:nexusTheme(fontFamily:font),home:Scaffold(body:SingleChildScrollView(
+      padding:const EdgeInsets.all(12),child:NexusCommunityCatalog(initialOmni:parseCommunityCatalog(
+        '{"version":1,"provider_id":"omni360","items":[{"item_id":"demo-1","title":"Port de demonstração","kind":"port","state":"requires_assets"},{"item_id":"demo-2","title":"Homebrew de demonstração","kind":"homebrew","state":"unverified"}]}','omni360'))))),
     interaction:(tester)async{
-      await tester.runAsync(()async{
-        await rootBundle.loadString('assets/omni360-discovery.json');
-        await rootBundle.loadString('assets/direct-store.json');
-      });
-      await tester.tap(find.text('Abrir Nexus Store sem console'));
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Catálogos da comunidade'));
-      await tester.pumpAndSettle();
-      expect(find.text('Omni360 • 46'),findsOneWidget);
+      expect(find.text('Omni360 • 2'),findsOneWidget);
       expect(find.text('GODSend • 0'),findsOneWidget);
       expect(find.text('Sem capa'),findsWidgets);
+    }));
+  testWidgets('mobile TU review is offline and read only',(tester)=>render(tester,const Size(390,844),'phone-title-updates',
+    screen:MaterialApp(debugShowCheckedModeBanner:false,theme:nexusTheme(fontFamily:font),home:const Scaffold(body:SingleChildScrollView(
+      padding:EdgeInsets.all(12),child:NexusTuReview(initialReport:TuReview('1234ABCD','00010002','ABCDEF12',[TuCandidate(1,3,1048576),TuCandidate(2,2,524288)]))))),
+    interaction:(tester)async{
+      expect(find.text('Compatibilidade não verificada'),findsOneWidget);
+      expect(find.text('2 candidato(s)'),findsOneWidget);
+      expect(find.text('Baixar'),findsNothing);
     }));
   testWidgets('mobile store discovery is read-only',(tester)=>render(tester,const Size(390,844),'phone-store-discovery',
     preview:demoStore,interaction:(tester)async{

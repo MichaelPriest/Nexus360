@@ -7,7 +7,8 @@ import 'nexus_ui.dart';
 import 'store_cover_ui.dart';
 
 class NexusCommunityCatalog extends StatefulWidget{
-  const NexusCommunityCatalog({super.key});
+  final List<StoreDiscoveryItem>? initialOmni;
+  const NexusCommunityCatalog({super.key,this.initialOmni});
   @override State<NexusCommunityCatalog> createState()=>_NexusCommunityCatalogState();
 }
 
@@ -17,7 +18,7 @@ class _NexusCommunityCatalogState extends State<NexusCommunityCatalog>{
   bool local=false,loading=true,importing=false;
   int page=0;
   String error='';
-  @override void initState(){super.initState();loadOmni();}
+  @override void initState(){super.initState();if(widget.initialOmni!=null){omni=widget.initialOmni!;loading=false;}else{loadOmni();}}
   Future<void> loadOmni()async{
     try{
       final rows=parseCommunityCatalog(await rootBundle.loadString('assets/omni360-discovery.json'),'omni360');

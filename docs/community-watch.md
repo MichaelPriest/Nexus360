@@ -92,3 +92,11 @@ incluindo TUDownloader como referência de contrato de metadados.
 O Nexus360 não adota suas rotinas de download, MD5, HTTP ou alterações
 em bancos de dados. Implementação independente e offline, ver
 [xboxunity.md](xboxunity.md).
+
+Pesquisa complementar localizou
+[Aurora Batch TU Downloader](https://github.com/lihaifeng-dev/Aurora-Batch-TU-Downloader),
+um projeto que automatiza busca e instalação dentro do Aurora.
+Não adotar sua instalação em lote: Nexus360 precisa manter independência
+da dashboard e verificar identidade e integridade antes de qualquer
+transferência. A revisão atual limita-se a metadados offline; nenhuma
+dependência, pacote ou rotina desse repositório foi incorporada.

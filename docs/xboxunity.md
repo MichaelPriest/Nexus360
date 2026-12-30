@@ -91,3 +91,16 @@ todos os resultados são sempre não verificados e não instaláveis.
 Não lê ou modifica bancos do Aurora, não baixa nem processa binários.
 Próxima etapa: conferir identidade do pacote por um parser autorizado,
 integrar consulta à UI e validar o contrato oficial e TLS.
+
+## Painel de revisão na Nexus Store
+
+Flutter e React/Tauri agora leem o relatório local `nexus-tu-review-v1`
+produzido pelo utilitário Python, sem conexão a um Xbox. O painel XboxUnity
+Title Updates exibe Title ID, BaseVersion, Media ID, versão, tamanho e
+identificador de cada atualização, com paginação e limpeza. Arquivo
+limitado a 512 KiB e 256 registros, schema estrito e estados fixos de
+não verificação e não instalação. Relatório fica apenas na sessão do
+painel. Dados fornecidos pelo operador não comprovam compatibilidade.
+Relatórios falsamente marcados como instaláveis ou verificados são
+rejeitados; nenhuma URL, download, chamada Unity ou operação no console.
+CI dos dois clientes e novas capturas ainda pendentes.

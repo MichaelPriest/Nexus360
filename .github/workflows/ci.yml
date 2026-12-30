@@ -20,6 +20,7 @@ jobs:
       - run: g++ -std=c++03 -Wall -Wextra -Werror core/native_host/test_status.cpp -o /tmp/nexus-status && /tmp/nexus-status
   android:
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v5
@@ -36,7 +37,9 @@ jobs:
         run: flutter pub get
       - working-directory: build/flutter
         run: flutter analyze
-      - working-directory: build/flutter
+      - name: Flutter tests and UI previews
+        timeout-minutes: 8
+        working-directory: build/flutter
         run: |
           export NEXUS_CAPTURE_PREVIEWS=1
           export NEXUS_PREVIEW_FONT=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf

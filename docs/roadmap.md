@@ -163,3 +163,8 @@ controlada e integração multiplayer são etapas distintas (não ativas).
 Revisão offline de metadata de TUs por contexto Title ID, BaseVersion,
 Media ID opcional, com validação e relatório sem permissões de instalação.
 Testes locais aprovados; ainda sem integração a APIs, UI ou hardware.
+
+Painel offline XboxUnity/TUs em Flutter e React/Tauri implementado em
+fonte com paginação, relatório local e estado não verificado, sem
+downloads. Compilação e capturas de CI pendentes; nenhum avanço de
+homologação do residente.
