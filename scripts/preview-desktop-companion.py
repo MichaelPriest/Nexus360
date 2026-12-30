@@ -2,6 +2,8 @@
 from pathlib import Path
 import subprocess
 import json
+import struct
+import zlib
 import time
 import urllib.request
 from playwright.sync_api import sync_playwright, expect
@@ -54,6 +56,14 @@ MOCK = """
 
 MOCK = MOCK.replace("OMNI_LITERAL", json.dumps((ROOT/"release"/"omni360-discovery.json").read_text()))
 
+def sample_cover():
+    # Original abstract test image, not artwork of any existing game.
+    width,height=64,96
+    pixels=b"".join(b"\0"+b"".join(bytes((22+x*2,64+y,42+x)) for x in range(width)) for y in range(height))
+    def chunk(kind,data):
+        return struct.pack(">I",len(data))+kind+data+struct.pack(">I",zlib.crc32(kind+data))
+    return b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">IIBBBBB",width,height,8,2,0,0,0))+chunk(b"IDAT",zlib.compress(pixels))+chunk(b"IEND",b"")
+
 def connect(page, capability):
     page.add_init_script(f"({MOCK})({str(capability).lower()})")
     page.goto(URL)
@@ -92,10 +102,18 @@ def main():
             expect(page.get_by_text("Sem sessão",exact=True)).to_be_visible()
             expect(page.get_by_role("heading",name="Catálogos da comunidade")).to_be_visible()
             expect(page.get_by_role("button",name="Omni360 46")).to_be_visible()
+            expect(page.get_by_text("Sem capa",exact=True).first).to_be_visible()
+            page.get_by_label("Escolher capa de Port de demonstração").set_input_files({
+                "name":"sample.png","mimeType":"image/png","buffer":sample_cover()
+            })
+            expect(page.get_by_role("img",name="Capa de Port de demonstração")).to_be_visible()
+            page.reload()
+            page.get_by_role("button",name="Nexus Store").click()
+            expect(page.get_by_role("img",name="Capa de Port de demonstração")).to_be_visible()
             page.screenshot(path=OUTPUT/"windows-store-public.png",animations="disabled",full_page=True)
             page.get_by_role("button",name="GODSend 0").click()
             expect(page.get_by_text("Nenhum item neste catálogo.")).to_be_visible()
-            page.locator('input[type=file]').set_input_files({
+            page.locator('.source-import input[type=file]').set_input_files({
                "name":"godsend-local.json","mimeType":"application/json",
                "buffer":json.dumps({"version":1,"provider_id":"godsend-local","items":[
                  {"item_id":"godsend-00000001","title":"Título de demonstração","kind":"xbox360","state":"requires_pc"}

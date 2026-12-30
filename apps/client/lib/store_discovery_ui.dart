@@ -4,6 +4,7 @@ import 'nexus_ui.dart';
 import 'store_discovery.dart';
 import 'direct_store_ui.dart';
 import 'community_catalog_ui.dart';
+import 'store_cover_ui.dart';
 
 class NexusDiscoveryView extends StatefulWidget {
   final NexusClient? client;
@@ -79,14 +80,11 @@ class _NexusDiscoveryViewState extends State<NexusDiscoveryView> {
         const SizedBox(height:12),
         Text('${result.total} resultado(s)'),
         if(result.items.isEmpty)const Text('Nenhum item encontrado.'),
-        for(final item in result.items)
-          Padding(padding:const EdgeInsets.only(top:8),child:NexusPanel(padding:const EdgeInsets.all(4),child:ListTile(
-            leading:Icon(item.kind=='port'?Icons.sports_esports_outlined:Icons.apps),
-            title:Text(item.title),
-            subtitle:Text('${item.kindLabel} • ${item.provider}\n${item.stateLabel}'),
-            isThreeLine:true,
-            trailing:const Icon(Icons.lock_outline,semanticLabel:'Não instalável'),
-          ))),
+        StoreCoverGrid(cards:[for(final item in result.items)StoreCoverCard(
+          key:ValueKey('${item.provider}/${item.id}'),provider:item.provider,id:item.id,title:item.title,
+          subtitle:'${item.kindLabel} • ${item.provider}',status:item.stateLabel,
+          editable:widget.previewData==null,
+        )]),
         if(result.total>discoveryPageSize)Wrap(spacing:8,runSpacing:8,children:[
           TextButton(onPressed:canLoad&&result.offset>0?()=>load(result.offset-discoveryPageSize):null,
             child:const Text('Anterior')),

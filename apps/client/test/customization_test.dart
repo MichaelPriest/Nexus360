@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexus360/appearance_store.dart';
 import 'package:nexus360/cover_store.dart';
+import 'package:nexus360/store_cover_ui.dart';
 import 'package:nexus360/nexus_ui.dart';
 import 'package:nexus360/main.dart';
 import 'package:material_ui/material_ui.dart';
@@ -50,6 +51,30 @@ void main(){
       }finally{await root.delete(recursive:true);}
     });
     expect(tester.takeException(),isNull);
+  });
+  testWidgets('store artwork key isolation and GODSend local fallback',(tester)async{
+    await tester.runAsync(()async{
+      final root=await Directory.systemTemp.createTemp('nexus-store-cover-');
+      try{
+        final store=StoreCoverStore(root);
+        expect(()=>store.file('../escape'),throwsFormatException);
+        final recorder=ui.PictureRecorder();
+        ui.Canvas(recorder).drawRect(const ui.Rect.fromLTWH(0,0,12,18),ui.Paint()..color=const ui.Color(0xff1a8c60));
+        final picture=recorder.endRecording();
+        final image=await picture.toImage(12,18);
+        final png=await image.toByteData(format:ui.ImageByteFormat.png);
+        image.dispose();picture.dispose();
+        final bytes=png!.buffer.asUint8List(png.offsetInBytes,png.lengthInBytes);
+        await CoverStore(root).save('ABCD1234',bytes);
+        expect(await store.read('godsend-local/godsend-abcd1234'),isNotNull);
+        expect(await store.read('omni360/godsend-abcd1234'),isNull);
+        await store.save('omni360/omni-example',bytes);
+        expect(await StoreCoverStore(root).read('omni360/omni-example'),isNotNull);
+        expect(await store.read('public/omni-example'),isNull);
+        await store.remove('omni360/omni-example');
+        expect(await store.read('omni360/omni-example'),isNull);
+      }finally{await root.delete(recursive:true);}
+    });
   });
   testWidgets('alternate accent propagates to the theme',(tester)async{
     await tester.pumpWidget(const NexusApp(initialAccent:'Azul'));

@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { invoke, Channel } from '@tauri-apps/api/core';
 import './style.css';
 import { CommunityCatalog } from './community_catalog';
+import { StoreArtwork } from './store_artwork';
 
 type Device = {
   host: string; port: number; name: string; mode: string; pairing_available: boolean;
@@ -316,7 +317,8 @@ function App() {
           <section className="panel">
             <div className="panel-head"><h2>Downloads neste PC</h2><span className="count">{publicItems.length}</span></div>
             <p>Disponível sem parear o Xbox. Arquivos ZIP verificados em Downloads/Nexus360, sem execução ou instalação automática.</p>
-            {publicItems.map(item=><div className="inventory-row" key={item.id}>
+            {publicItems.map(item=><div className="inventory-row store-direct-row" key={item.id}>
+              <StoreArtwork provider="public" id={item.id} title={item.title}/>
               <div className="device-text"><strong>{item.title}</strong><small>{item.version} · {byteLabel(item.size_bytes)} · GitHub do autor</small>
               {item.requires_assets&&<small>Exige arquivos originais do jogo, não incluídos.</small>}</div>
               <button className="primary" disabled={transfer!==null||operation||inventoryBusy} onClick={()=>void downloadPublic(item)}>Baixar neste PC</button>
@@ -350,11 +352,10 @@ function App() {
             <div className="panel-head"><h2>Resultados</h2><span className="count">{storePage.total}</span></div>
             <p>{storePage.items.length ? `${storePage.offset+1}–${storePage.offset+storePage.items.length} de ${storePage.total}` : 'Nenhum resultado.'}</p>
             <div className="inventory-list" aria-live="polite">
-              {storePage.items.map(item=><div className="inventory-row" key={item.provider_id+'/'+item.item_id}>
-                <div className="device-mark" aria-hidden="true">{item.kind==='port'?'◇':'▣'}</div>
-                <div className="device-text"><strong>{item.title}</strong><small>{storeKinds[item.kind]??item.kind} · {item.provider_id}</small></div>
-                <span className="store-state">{storeStates[item.state]??item.state}</span>
-              </div>)}
+              <div className="store-cover-grid">{storePage.items.map(item=><article className="store-cover-card" key={item.provider_id+'/'+item.item_id}>
+                <StoreArtwork provider={item.provider_id} id={item.item_id} title={item.title}/>
+                <div className="store-card-details"><strong>{item.title}</strong><small>{storeKinds[item.kind]??item.kind} · {item.provider_id}</small><small>{storeStates[item.state]??item.state}</small></div>
+              </article>)}</div>
             </div>
             {storePage.total>50&&<div className="actions store-pagination">
               <button disabled={inventoryBusy||storePage.offset===0} onClick={()=>void loadStore(storePage.offset-50,appliedFilters)}>Anterior</button>

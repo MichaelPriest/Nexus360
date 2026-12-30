@@ -52,3 +52,13 @@ Requisito: importar metadados do catálogo, não apenas usar a dashboard como re
 
 ## Integração com Xbox Guide
 Requisito: coexistir com o guia nativo durante jogos e dashboards; não substituir o botão Guide nem interceptar funções originais. Avaliar extensão de interface compatível com versões de kernel e recursos XUI, com fallback para notificações e controle remoto quando indisponível. Exibir fila, progresso, pausa, retomada e cancelamento, espaço e notificações de conclusão. Manter operações de rede e disco fora da thread de UI, limitar recursos e preservar saves. Detectar conflitos com plugins e desabilitar integração incompatível. Não instalar hooks ou offsets não validados; exigir testes em hardware com NXE, Aurora e FSD, abertura/fechamento do guia durante jogos, troca de títulos e recuperação de falhas. Status: requisito planejado, sem implementação ou homologação.
+
+## Capas e XboxUnity / LiNK
+
+A loja passa a exibir cards 2:3 com título, origem/categoria e estado,
+incluindo downloads públicos, Omni360/GODSend e descoberta LAN.
+A seleção local PNG/JPEG armazena miniaturas limitadas por origem e ID;
+no Flutter, a biblioteca pode fornecer a capa de um item GODSend pelo
+Title ID. Nenhuma capa oficial é embutida. O placeholder sinaliza ausência
+de imagem. Veja [XboxUnity: avaliação e contrato](xboxunity.md), que separa
+capas, consulta de Title Updates, transferência autorizada e System Link.

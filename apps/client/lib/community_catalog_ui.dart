@@ -4,6 +4,7 @@ import 'package:file_selector/file_selector.dart';
 import 'community_catalog.dart';
 import 'store_discovery.dart';
 import 'nexus_ui.dart';
+import 'store_cover_ui.dart';
 
 class NexusCommunityCatalog extends StatefulWidget{
   const NexusCommunityCatalog({super.key});
@@ -56,14 +57,14 @@ class _NexusCommunityCatalogState extends State<NexusCommunityCatalog>{
       ],
       TextField(controller:search,onChanged:(_)=>setState(()=>page=0),maxLength:200,
         decoration:const InputDecoration(prefixIcon:Icon(Icons.search),hintText:'Buscar no catálogo')),
-      if(loading&&!local)const LinearProgressIndicator(),
+      if(loading&&!local)const Text('Carregando catálogo…'),
       if(error.isNotEmpty)Text(error),
       Text('${items.length} resultado(s)'),
       if(items.isEmpty&&!loading)const Text('Nenhum item neste catálogo.'),
-      for(final item in shown)ListTile(contentPadding:EdgeInsets.zero,
-        leading:Icon(local?Icons.folder_outlined:Icons.sports_esports_outlined),
-        title:Text(item.title),subtitle:Text(local?'Biblioteca local • consulta':'${item.kindLabel} • ${item.stateLabel}'),
-        trailing:const Icon(Icons.lock_outline,semanticLabel:'Não instalável')),
+      StoreCoverGrid(cards:[for(final item in shown) StoreCoverCard(
+        key:ValueKey('${item.provider}/${item.id}'),provider:item.provider,id:item.id,title:item.title,
+        subtitle:item.kindLabel,status:local?'Biblioteca local • consulta':item.stateLabel,
+      )]),
       if(items.length>6)Wrap(spacing:8,children:[
         TextButton(onPressed:page>0?()=>setState(()=>page--):null,child:const Text('Anterior')),
         TextButton(onPressed:(page+1)*6<items.length?()=>setState(()=>page++):null,child:const Text('Próxima')),

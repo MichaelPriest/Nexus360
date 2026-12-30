@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'direct_store.dart';
+import 'store_cover_ui.dart';
 
 class NexusDirectStore extends StatefulWidget{
   const NexusDirectStore({super.key});
@@ -39,10 +40,16 @@ class _NexusDirectStoreState extends State<NexusDirectStore>{
       if(!snapshot.hasData)return const LinearProgressIndicator();
       return Column(children:[for(final item in snapshot.data!) Card(child:Padding(
         padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-          Text(item.title,style:const TextStyle(fontWeight:FontWeight.w800)),
-          Text('Versão ${item.version} • ${(item.size/1048576).toStringAsFixed(1)} MiB • ZIP'),
-          if(item.requiresAssets)const Text('O port exige os arquivos originais do jogo, não incluídos.'),
-          const Text('Origem: GitHub do autor • execução não homologada'),
+          Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            SizedBox(width:104,child:StoreArtwork(provider:'public',id:item.id,title:item.title)),
+            const SizedBox(width:12),
+            Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+              Text(item.title,style:const TextStyle(fontWeight:FontWeight.w800)),
+              Text('Versão ${item.version} • ${(item.size/1048576).toStringAsFixed(1)} MiB • ZIP'),
+              if(item.requiresAssets)const Text('Requer arquivos originais, não incluídos.'),
+              const Text('GitHub do autor • execução não homologada'),
+            ])),
+          ]),
           const SizedBox(height:8),
           FilledButton.icon(onPressed:active?null:()=>download(item),icon:const Icon(Icons.download),label:const Text('Baixar neste dispositivo')),
         ])))]); 

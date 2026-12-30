@@ -1,5 +1,6 @@
 import React, {useEffect,useState} from 'react';
 import {invoke} from '@tauri-apps/api/core';
+import {StoreArtwork} from './store_artwork';
 
 type CommunityItem={item_id:string;title:string;kind:string;state:string};
 export function parseCommunityCatalog(raw:string,provider:'omni360'|'godsend-local'):CommunityItem[]{
@@ -53,9 +54,10 @@ export function CommunityCatalog(){
     <label>Buscar no catálogo<input value={query} maxLength={200} onChange={e=>{setQuery(e.target.value);setPage(0);}}/></label>
     {error&&<p role="alert">{error}</p>}
     <p>{results.length} resultado(s)</p>
-    {results.slice(page*6,page*6+6).map(item=><div className="inventory-row" key={item.item_id}>
-      <div className="device-mark" aria-hidden="true">{source==='omni360'?'◇':'▤'}</div>
-      <div className="device-text"><strong>{item.title}</strong><small>{labels[item.kind]}</small></div><span className="store-state">{labels[item.state]}</span></div>)}
+    <div className="store-cover-grid">{results.slice(page*6,page*6+6).map(item=><article className="store-cover-card" key={source+'/'+item.item_id}>
+      <StoreArtwork provider={source} id={item.item_id} title={item.title}/>
+      <div className="store-card-details"><strong>{item.title}</strong><small>{labels[item.kind]}</small><small>{labels[item.state]}</small></div>
+    </article>)}</div>
     {results.length===0&&<p>Nenhum item neste catálogo.</p>}
     {results.length>6&&<div className="actions store-pagination"><button disabled={page===0} onClick={()=>setPage(page-1)}>Anterior</button><button disabled={(page+1)*6>=results.length} onClick={()=>setPage(page+1)}>Próxima</button></div>}
   </section>;

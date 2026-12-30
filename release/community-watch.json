@@ -10,6 +10,7 @@
     {"repo": "ghostyshell/GODSend-360", "branch": "main", "reviewed": "5390c553a98ed7d7e76be0997768a32bdc0483ec"},
     {"repo": "xecli/x360controller", "branch": "main", "reviewed": "1a38dd4751fda2861ccb06d4f1e1b5599af4aec0"},
     {"repo": "xenosworks/dusklight-xenon", "branch": "xenon", "reviewed": "5c3953c97a1dcb73f552e689b2f3e84d2b5ffac3"},
-    {"repo": "revive360/devkit", "branch": "main", "reviewed": "6e2cda595a3bb465fcd4a833ce3093ed178aab68"}
+    {"repo": "revive360/devkit", "branch": "main", "reviewed": "6e2cda595a3bb465fcd4a833ce3093ed178aab68"},
+    {"repo": "XboxUnity/AuroraAssetEditor", "branch": "rust-cross-platform", "reviewed": "3e7dc1e0de5878b5b755980cdf7d367759024ac9"}
   ]
 }

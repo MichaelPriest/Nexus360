@@ -75,3 +75,13 @@ consulta TitleId e TitleName de ContentItems no content.db. A integração
 independente lê somente esses campos de uma cópia exportada, sem adotar
 o servidor, importadores de fontes comerciais ou rotinas FTP. Nenhuma
 dependência externa ou pacote fechado foi incorporado.
+
+## XboxUnity / Aurora Asset Editor — 30/12/2026
+
+Décima primeira fonte monitorada:
+[XboxUnity/AuroraAssetEditor](https://github.com/XboxUnity/AuroraAssetEditor/tree/3e7dc1e0de5878b5b755980cdf7d367759024ac9),
+branch rust-cross-platform. A organização Phoenix mantém Aurora e LiNK.
+O editor trabalha com assets do Aurora, incluindo capas. Avaliar
+interoperabilidade com arquivos locais e a API oficial do XboxUnity;
+não incorporar credenciais, código, imagens ou atualizações protegidas
+sem permissões confirmadas. [Escopo e critérios](xboxunity.md).

@@ -450,3 +450,25 @@ abaixo é uma **prévia de layout**, não captura da nova build.
 [Windows](https://github.com/MichaelPriest/Nexus360/actions/runs/52810725993).
 Os novos testes e capturas de interface aguardam CI. Veja
 [importação e limites](docs/store-discovery.md).
+
+### Nexus Store — capas e XboxUnity
+
+A nova revisão mostra capas em proporção 2:3 nas áreas de downloads públicos,
+Omni360/GODSend e descoberta LAN, em Flutter e React/Tauri. O usuário pode
+selecionar PNG/JPEG local autorizado; os clientes redimensionam e armazenam
+a imagem localmente, por origem e ID. No Flutter, um item GODSend também
+reutiliza a capa da biblioteca quando o Title ID corresponde. Sem imagem,
+a loja exibe um placeholder, não arte de jogo inventada. As capturas acima
+são da revisão anterior; as novas serão publicadas após CI e revisão.
+
+[XboxUnity / LiNK](https://www.xboxunity.net/) foi incluído na avaliação
+de fontes para capas, metadados, Title Updates e multiplayer. System Link
+é a função de jogo em rede; a fonte de metadados e atualizações é distinta.
+O [Aurora Asset Editor](https://github.com/XboxUnity/AuroraAssetEditor)
+passa a ser monitorado. Importação local de capas disponível em fonte;
+API remota do XboxUnity, consulta e instalação de TUs ainda não integradas.
+[Contrato e próximos testes](docs/xboxunity.md).
+
+A revisão anterior do Android falhou em um teste visual por timeout;
+a nova revisão ajusta o carregamento do catálogo no teste. A integração
+à main depende dos novos checks. Nenhuma alteração do XEX ou validação física.

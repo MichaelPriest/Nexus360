@@ -153,3 +153,9 @@ Downloads públicos sem console: APK e EXE compilados, CI aprovado
 (4ed2bef). Catálogos locais Omni360 e GODSend implementados em fonte,
 com importação offline de metadata e sem ofertas de terceiros, CI
 da nova revisão pendente. Exportação móvel e fila persistente pendentes.
+
+Capas locais da loja em grade implementadas em Flutter e React/Tauri;
+CI e capturas atualizadas pendentes. XboxUnity/LiNK incluído na avaliação:
+capas automáticas, catálogo de TU por Title ID + Media ID, aplicação
+controlada e integração multiplayer são etapas distintas (não ativas).
+[Aceite e limitações](xboxunity.md).
