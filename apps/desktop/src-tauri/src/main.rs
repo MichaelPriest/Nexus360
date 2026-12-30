@@ -88,9 +88,18 @@ async fn read_inventory(state: tauri::State<'_, SessionState>, section: Section)
 async fn read_store_discovery(state: tauri::State<'_, SessionState>, query: DiscoveryQuery) -> Result<DiscoveryPage, String> {
     let state = Arc::clone(&state.0);
     tauri::async_runtime::spawn_blocking(move || {
-        let slot = state.try_lock().map_err(|_| "Outra operação está em andamento.")?;
+        let slot = state.lock().map_err(|_| "Sessão indisponível.")?;
         slot.as_ref().ok_or("Nenhuma sessão ativa.")?.store_discovery(&query)
     }).await.map_err(|_| "Falha na consulta da loja.".to_string())?
+}
+
+#[tauri::command]
+async fn read_store_artwork(state: tauri::State<'_, SessionState>, provider:String, item:String) -> Result<Vec<u8>, String> {
+    let state = Arc::clone(&state.0);
+    tauri::async_runtime::spawn_blocking(move || {
+        let slot = state.lock().map_err(|_| "Sessão indisponível.")?;
+        slot.as_ref().ok_or("Nenhuma sessão ativa.")?.store_artwork(&provider,&item)
+    }).await.map_err(|_| "Falha na consulta da capa.".to_string())?
 }
 
 #[tauri::command]
@@ -202,7 +211,8 @@ fn main() {
         .manage(DiscoveryGate::default())
         .manage(SessionState::default())
         .manage(TransferGate::default())
-        .invoke_handler(tauri::generate_handler![discover_consoles, validate_endpoint, pair_console, refresh_status, disconnect_console, read_inventory, read_store_discovery, read_player, read_activity, read_companion, companion_media, companion_text, download_offer, community_omni_manifest, public_store_items, download_public_item, cancel_transfer])
+        .invoke_handler(tauri::generate_handler![discover_consoles, validate_endpoint, pair_console, refresh_status, disconnect_console, read_inventory, read_store_discovery, read_store_artwork, read_player, read_activity, read_companion, companion_media, companion_text, download_offer, community_omni_manifest, public_store_items, download_public_item, cancel_transfer])
         .run(tauri::generate_context!())
         .expect("Nexus360 desktop startup failed");
 }
+

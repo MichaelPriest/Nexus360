@@ -574,3 +574,29 @@ CI da nova interface pendente; captura Windows prevista
 `windows-store-sources.png` com metadados de teste. Capturas anteriores
 permanecem identificadas pelo commit de origem. As capas e as TUs
 automáticas de serviços externos ainda dependem de contratos autorizados.
+
+### Fontes integradas — capturas reais da revisão anterior
+
+Capturas dos testes de UI do commit [1fcf6c4](https://github.com/MichaelPriest/Nexus360/commit/1fcf6c446afcebc52aa611e859c70057b2cd064f).
+O Android e o cenário visual Windows passaram; o cenário Windows usa
+sessão IPC simulada e registros fictícios de GODSend/GODStix, não
+consultas aos serviços reais.
+
+<img src="docs/images/store-sources/phone-store-community.png" alt="Nexus Store Flutter com três fontes, fixture de catálogo" width="280">
+
+![Catálogos Windows com consulta automática simulada de GODStix](docs/images/store-sources/windows-store-sources.png)
+
+[Android CI](https://github.com/MichaelPriest/Nexus360/actions/runs/52835625341) ·
+[APK experimental](https://github.com/MichaelPriest/Nexus360/actions/runs/52835625341/artifacts/18275312757) ·
+[Windows CI](https://github.com/MichaelPriest/Nexus360/actions/runs/52835625316).
+
+### Capas automáticas por sessão LAN
+
+O serviço host pode anunciar miniaturas PNG de uma biblioteca local
+autorizada pelo proprietário. A loja consulta automaticamente as capas
+dos cards comunitários visíveis no Flutter e React/Tauri quando a sessão
+anuncia `store_artwork`. São validadas identidade, tamanho, dimensões e
+SHA-256; capas escolhidas localmente continuam prioritárias, e as remotas
+não persistem entre sessões. O serviço não busca imagens na internet.
+[Configuração e limites](docs/store-discovery.md). Testes host locais
+aprovados; CI Rust/Flutter da nova revisão e teste físico pendentes.

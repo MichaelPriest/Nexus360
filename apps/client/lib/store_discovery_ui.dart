@@ -9,8 +9,9 @@ import 'title_update_ui.dart';
 
 class NexusDiscoveryView extends StatefulWidget {
   final NexusClient? client;
+  final bool artworkEnabled;
   final Map<String,dynamic>? previewData;
-  const NexusDiscoveryView({super.key,this.client,this.previewData});
+  const NexusDiscoveryView({super.key,this.client,this.previewData,this.artworkEnabled=false});
   @override State<NexusDiscoveryView> createState()=>_NexusDiscoveryViewState();
 }
 
@@ -57,7 +58,7 @@ class _NexusDiscoveryViewState extends State<NexusDiscoveryView> {
     final result=page;
     return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
       const NexusHeading('Nexus Store','Ports e homebrew'),
-      if(widget.previewData==null)...[const SizedBox(height:12),const NexusDirectStore(),const SizedBox(height:12),NexusCommunityCatalog(client:widget.client),const SizedBox(height:12),const NexusTuReview()],
+      if(widget.previewData==null)...[const SizedBox(height:12),const NexusDirectStore(),const SizedBox(height:12),NexusCommunityCatalog(client:widget.client,artworkEnabled:widget.artworkEnabled),const SizedBox(height:12),const NexusTuReview()],
       if(widget.client==null&&widget.previewData==null)const Padding(padding:EdgeInsets.only(top:12),child:Text('Conecte um serviço para consultar outros catálogos.')),
       if(widget.client!=null||widget.previewData!=null)...[
       const SizedBox(height:12),

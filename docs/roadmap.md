@@ -174,3 +174,8 @@ integrados à main. Barreira persistente de manutenção da fila host
 implementada e testada localmente; nenhum update/restart real é efetuado.
 Faltam integrar ownership exclusivo e protocolo, além de prova de
 lifecycle, transferências e Guide em hardware.
+
+Integração automática das três fontes: CI Android e teste visual Windows
+aprovados na revisão 1fcf6c4. Capas por sessão autenticada no modelo host
+implementadas em fonte, com validação e testes locais; APIs remotas
+XboxUnity/GODStix e homologação física seguem pendentes.

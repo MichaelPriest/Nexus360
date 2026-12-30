@@ -1,4 +1,5 @@
 import React,{useEffect,useState} from 'react';
+import {invoke} from '@tauri-apps/api/core';
 
 const prefix='nexus360.store-cover.v1:';
 const inputLimit=4*1024*1024;
@@ -71,12 +72,29 @@ async function normalize(file:File):Promise<string>{
     return canvas.toDataURL('image/jpeg',0.8);
   }finally{bitmap.close();}
 }
-export function StoreArtwork({provider,id,title}:{provider:string;id:string;title:string}){
+export function StoreArtwork({provider,id,title,remoteEnabled=false}:{provider:string;id:string;title:string;remoteEnabled?:boolean}){
   const key=coverKey(provider,id);
   const [art,setArt]=useState<string|null>(()=>readCover(key));
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState('');
-  useEffect(()=>{setArt(readCover(key));setError('');},[key]);
+  const [remote,setRemote]=useState<string|null>(null);
+  useEffect(()=>{
+    let live=true;
+    const local=readCover(key);
+    setArt(local);setRemote(null);setError('');
+    if(remoteEnabled&&!local){
+      void invoke<number[]>('read_store_artwork',{provider,item:id}).then(values=>{
+        if(!live||!Array.isArray(values)||values.length>96*1024||values.some(v=>!Number.isInteger(v)||v<0||v>255))return;
+        const bytes=new Uint8Array(values);
+        const [w,h]=dimensions(bytes);
+        if(bytes[0]!==137||w>320||h>440)return;
+        let binary='';
+        for(const b of bytes)binary+=String.fromCharCode(b);
+        if(live)setRemote('data:image/png;base64,'+btoa(binary));
+      }).catch(()=>{/* absent or invalid session artwork */});
+    }
+    return ()=>{live=false;};
+  },[key,provider,id,remoteEnabled]);
   async function choose(file:File|undefined){
     if(!file||busy)return;
     setBusy(true);setError('');
@@ -87,12 +105,13 @@ export function StoreArtwork({provider,id,title}:{provider:string;id:string;titl
   function remove(){try{localStorage.removeItem(key);setArt(null);setError('');}catch{setError('Falha ao remover capa.');}}
   return <div className="store-art">
     <div className="store-art-image">
-      {art?<img src={art} alt={'Capa de '+title} onError={()=>setArt(null)}/>:<div className="store-art-placeholder"><span aria-hidden="true">◇</span><small>Sem capa</small></div>}
+      {art||remote?<img src={art??remote??undefined} alt={'Capa de '+title} onError={()=>{if(art)setArt(null);else setRemote(null);}}/>:<div className="store-art-placeholder"><span aria-hidden="true">◇</span><small>Sem capa</small></div>}
     </div>
     <div className="store-art-actions">
       <label className="store-art-picker">Escolher capa<input type="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg" aria-label={'Escolher capa de '+title} disabled={busy} onChange={e=>{const file=e.currentTarget.files?.[0];e.currentTarget.value='';void choose(file);}}/></label>
       {art&&<button disabled={busy} onClick={remove} aria-label={'Remover capa de '+title}>Remover</button>}
     </div>
+    {!art&&remote&&<small>Capa da sessão</small>}
     {error&&<small role="alert">{error}</small>}
   </div>;
 }

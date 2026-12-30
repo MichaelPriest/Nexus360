@@ -7,6 +7,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 import 'cover_store.dart';
 import 'nexus_ui.dart';
+import 'client.dart';
+import 'store_artwork_remote.dart';
 
 /// Same normalization and bounded storage as library covers, keyed by provider
 /// and item (not by title text). GODSend can reuse an already imported game cover.
@@ -31,33 +33,45 @@ class StoreCoverStore extends CoverStore {
 class StoreArtwork extends StatefulWidget {
   final String provider,id,title;
   final bool editable;
-  const StoreArtwork({super.key,required this.provider,required this.id,required this.title,this.editable=true});
+  final NexusClient? artworkClient;
+  const StoreArtwork({super.key,required this.provider,required this.id,required this.title,this.editable=true,this.artworkClient});
   @override State<StoreArtwork> createState()=>_StoreArtworkState();
 }
 class _StoreArtworkState extends State<StoreArtwork>{
   Uint8List? bytes;
-  bool busy=false;
+  bool busy=false,remote=false;
+  int generation=0;
   String? notice;
   String get identity=>'${widget.provider}/${widget.id}';
   @override void initState(){super.initState();load();}
   @override void didUpdateWidget(StoreArtwork old){
     super.didUpdateWidget(old);
-    if(old.provider!=widget.provider||old.id!=widget.id||old.editable!=widget.editable){
-      bytes=null;notice=null;load();
+    if(old.provider!=widget.provider||old.id!=widget.id||old.editable!=widget.editable||old.artworkClient!=widget.artworkClient){
+      bytes=null;remote=false;notice=null;load();
     }
   }
   Future<StoreCoverStore> store()async=>StoreCoverStore(await getApplicationDocumentsDirectory());
   Future<void> load()async{
     if(!widget.editable)return;
-    final key=identity;
-    try{
-      final art=await (await store()).read(key);
-      if(mounted&&identity==key)setState(()=>bytes=art);
-    }catch(_){/* no local artwork yet */}
+    final key=identity,run=++generation;
+    final client=widget.artworkClient;
+    Uint8List? art;
+    try{art=await (await store()).read(key);}catch(_){/* no local artwork yet */}
+    if(!mounted||generation!=run)return;
+    if(art!=null){setState((){bytes=art;remote=false;});return;}
+    if(client!=null){
+      try{
+        final fromSession=await fetchRemoteArtwork(client,widget.provider,widget.id);
+        if(mounted&&generation==run)setState((){bytes=fromSession;remote=true;});
+        return;
+      }catch(_){/* missing or invalid remote art, keep placeholder */}
+    }
+    if(mounted&&generation==run)setState((){bytes=null;remote=false;});
   }
   Future<void> pick()async{
     if(busy||!widget.editable)return;
     final key=identity;
+    generation++;
     setState(()=>busy=true);
     try{
       final file=await openFile(acceptedTypeGroups:const [
@@ -95,8 +109,9 @@ class _StoreArtworkState extends State<StoreArtwork>{
         child:bytes==null?fallback:Image.memory(bytes!,fit:BoxFit.contain,errorBuilder:(_,__,___)=>fallback))),
       if(widget.editable)Wrap(alignment:WrapAlignment.spaceBetween,children:[
         TextButton(onPressed:busy?null:pick,child:const Text('Escolher capa')),
-        if(bytes!=null)IconButton(onPressed:busy?null:remove,tooltip:'Remover capa da loja',icon:const Icon(Icons.delete_outline,size:18)),
+        if(bytes!=null&&!remote)IconButton(onPressed:busy?null:remove,tooltip:'Remover capa da loja',icon:const Icon(Icons.delete_outline,size:18)),
       ]),
+      if(remote)const Text('Capa da sessão',style:TextStyle(fontSize:11,color:nexusMuted)),
       if(notice!=null)Text(notice!,style:const TextStyle(fontSize:11)),
     ]);
   }
@@ -118,10 +133,11 @@ class StoreCoverGrid extends StatelessWidget{
 class StoreCoverCard extends StatelessWidget{
   final String provider,id,title,subtitle,status;
   final bool editable;
-  const StoreCoverCard({super.key,required this.provider,required this.id,required this.title,required this.subtitle,required this.status,this.editable=true});
+  final NexusClient? artworkClient;
+  const StoreCoverCard({super.key,required this.provider,required this.id,required this.title,required this.subtitle,required this.status,this.editable=true,this.artworkClient});
   @override Widget build(BuildContext context)=>NexusPanel(padding:const EdgeInsets.all(8),child:Column(
     crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-      StoreArtwork(key:ValueKey('$provider/$id'),provider:provider,id:id,title:title,editable:editable),
+      StoreArtwork(key:ValueKey('$provider/$id'),provider:provider,id:id,title:title,editable:editable,artworkClient:artworkClient),
       const SizedBox(height:6),
       Text(title,maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:14,fontWeight:FontWeight.w800)),
       Text(subtitle,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:11,color:nexusMuted)),

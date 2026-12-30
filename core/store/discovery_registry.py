@@ -44,6 +44,9 @@ class DiscoveryRegistry:
             self._items.extend(entries)
         self._items.sort(key=lambda x: (x["provider_id"], x["title"].casefold(), x["item_id"]))
 
+    def contains(self, provider, item):
+        return any(row["provider_id"] == provider and row["item_id"] == item for row in self._items)
+
     def page(self, offset=0, limit=50, provider=None, kind=None, query=None):
         if type(offset) is not int or not 0 <= offset <= MAX_ITEMS:
             raise ValueError("invalid offset")

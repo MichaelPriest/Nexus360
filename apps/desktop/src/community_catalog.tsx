@@ -30,7 +30,7 @@ async function fetchRemote(provider:RemoteSource,offset:number):Promise<RemotePa
   if(!Array.isArray(page.items)||page.items.some(row=>{const x=row as CommunityItem&{provider_id?:string;installable?:boolean};return x.provider_id!==provider||x.installable!==false;}))throw Error('Fonte divergente');
   return page;
 }
-export function CommunityCatalog({sessionKey}:{sessionKey?:string}){
+export function CommunityCatalog({sessionKey,artworkEnabled=false}:{sessionKey?:string;artworkEnabled?:boolean}){
   const [omni,setOmni]=useState<CommunityItem[]>([]);
   const [godsend,setGodsend]=useState<CommunityItem[]>([]);
   const [source,setSource]=useState<Source>('omni360');
@@ -95,7 +95,7 @@ export function CommunityCatalog({sessionKey}:{sessionKey?:string}){
     {error&&<p role="alert">{error}</p>}
     <p>{useRemote?current?.total:results.length} resultado(s){useRemote?' na fonte':''}</p>
     <div className="store-cover-grid">{results.slice(page*6,page*6+6).map(item=><article className="store-cover-card" key={source+'/'+item.item_id}>
-      <StoreArtwork provider={source} id={item.item_id} title={item.title}/>
+      <StoreArtwork provider={source} id={item.item_id} title={item.title} remoteEnabled={artworkEnabled}/>
       <div className="store-card-details"><strong>{item.title}</strong><small>{labels[item.kind]}</small><small>{labels[item.state]}</small></div>
     </article>)}</div>
     {results.length===0&&<p>Nenhum item neste catálogo.</p>}

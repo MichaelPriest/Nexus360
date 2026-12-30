@@ -10,7 +10,8 @@ import 'store_cover_ui.dart';
 class NexusCommunityCatalog extends StatefulWidget{
   final List<StoreDiscoveryItem>? initialOmni;
   final NexusClient? client;
-  const NexusCommunityCatalog({super.key,this.initialOmni,this.client});
+  final bool artworkEnabled;
+  const NexusCommunityCatalog({super.key,this.initialOmni,this.client,this.artworkEnabled=false});
   @override State<NexusCommunityCatalog> createState()=>_NexusCommunityCatalogState();
 }
 
@@ -103,7 +104,7 @@ class _NexusCommunityCatalogState extends State<NexusCommunityCatalog>{
       if(items.isEmpty&&!loading)const Text('Nenhum item neste catálogo.'),
       StoreCoverGrid(cards:[for(final item in shown) StoreCoverCard(
         key:ValueKey('${item.provider}/${item.id}'),provider:item.provider,id:item.id,title:item.title,
-        subtitle:item.kindLabel,status:local?'Biblioteca local • consulta':item.stateLabel,
+        artworkClient:widget.artworkEnabled?widget.client:null,subtitle:item.kindLabel,status:local?'Biblioteca local • consulta':item.stateLabel,
       )]),
       if(items.length>6)Wrap(spacing:8,children:[
         TextButton(onPressed:page>0?()=>setState(()=>page--):null,child:const Text('Anterior')),

@@ -185,6 +185,7 @@ pub mod inventory;
 pub mod transfer;
 
 pub mod store_discovery;
+mod store_artwork;
 
 pub mod companion;
 
@@ -192,3 +193,4 @@ pub mod activity;
 pub mod player;
 
 pub mod direct_store;
+

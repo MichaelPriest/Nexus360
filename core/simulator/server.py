@@ -8,6 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from core.store.providers import ProviderRegistry
 from core.store.jobs import JobQueue
 from core.store.discovery_registry import DiscoveryRegistry
+from core.store.artwork import ArtworkRegistry
 import re
 from core.simulator.companion import CompanionDemo, CAPABILITY
 from core.simulator.activity import ActivityJournal
@@ -25,12 +26,13 @@ READ = {
     "/v1/downloads": {"items":[]},
 }
 class State:
-    def __init__(self, store=None, jobs=None, store_discovery=None, companion_demo=False, player_demo=False):
+    def __init__(self, store=None, jobs=None, store_discovery=None, companion_demo=False, player_demo=False, artwork=None):
         self.companion = CompanionDemo() if companion_demo else None
         self.activity = ActivityJournal()
         self.player_demo = player_demo
         self.store = store
         self.store_discovery = store_discovery
+        self.artwork = artwork
         self.jobs = jobs
         self.code = secrets.token_hex(16)
         self.deadline = time.monotonic()+300
@@ -76,6 +78,8 @@ class Handler(BaseHTTPRequestHandler):
                 status["capabilities"].append("store_catalog")
             if self.server.state.store_discovery is not None:
                 status["capabilities"].append("store_discovery")
+            if self.server.state.artwork is not None:
+                status["capabilities"].append("store_artwork")
             if self.server.state.jobs is not None:
                 status["capabilities"].append("store_jobs_simulated")
             if self.server.state.companion is not None:
@@ -99,6 +103,17 @@ class Handler(BaseHTTPRequestHandler):
             with self.server.state.lock:
                 snapshot = self.server.state.companion.snapshot()
             return self.reply(200, snapshot)
+        if self.path.split("?", 1)[0] == "/v1/store/artwork" and self.server.state.artwork is not None:
+            try:
+                params = parse_qs(urlsplit(self.path).query, strict_parsing=True, keep_blank_values=True, max_num_fields=2, errors="strict")
+                if set(params) != {"provider", "item"} or any(len(v) != 1 for v in params.values()):
+                    raise ValueError()
+                result = self.server.state.artwork.read(params["provider"][0], params["item"][0])
+            except (ValueError, UnicodeError, OSError):
+                return self.reply(400, {"error":"invalid_artwork"})
+            if result is None:
+                return self.reply(404, {"error":"artwork_not_found"})
+            return self.reply(200, result)
         if self.path.split("?", 1)[0] == "/v1/store/discovery" and self.server.state.store_discovery is not None:
             try:
                 params = parse_qs(urlsplit(self.path).query, strict_parsing=True, keep_blank_values=True, max_num_fields=5, errors="strict")
@@ -241,6 +256,7 @@ def main():
     parser.add_argument("--store-manifest", action="append", default=[], help="Explicit local catalog manifest; read-only")
     parser.add_argument("--store-discovery-manifest", action="append", default=[], help="Local metadata-only discovery manifest")
     parser.add_argument("--store-omni-featured", action="append", default=[], help="Local Omni360 featured.json; metadata only")
+    parser.add_argument("--store-artwork-dir", help="Authorized local PNG thumbnails, metadata identity only")
     parser.add_argument("--store-godsend-db", help="Owner-exported Aurora content.db copy; automatic metadata discovery")
     parser.add_argument("--store-jobs-db", help="Opt-in persistent simulated queue database")
     parser.add_argument("--companion-demo", action="store_true", help="Opt-in synthetic media and keyboard controls")
@@ -250,8 +266,9 @@ def main():
         parser.error("--store-jobs-db requires --store-manifest")
     store = ProviderRegistry(args.store_manifest) if args.store_manifest else None
     store_discovery = DiscoveryRegistry(args.store_discovery_manifest, args.store_omni_featured, args.store_godsend_db) if args.store_discovery_manifest or args.store_omni_featured or args.store_godsend_db else None
+    artwork = ArtworkRegistry(args.store_artwork_dir, store_discovery) if args.store_artwork_dir else None
     with tempfile.TemporaryDirectory() as d:
-        ctx,fp=certificate(d); state=State(store, JobQueue(args.store_jobs_db) if args.store_jobs_db else None, store_discovery, args.companion_demo, args.player_demo)
+        ctx,fp=certificate(d); state=State(store, JobQueue(args.store_jobs_db) if args.store_jobs_db else None, store_discovery, args.companion_demo, args.player_demo, artwork)
         with Server((args.bind,args.port),state,ctx) as srv:
             threading.Thread(target=discovery,args=(args.bind,47361,args.port),daemon=True).start()
             print(f"SIMULATOR ONLY | TLS SHA256: {fp}\nPairing code (5 min, 5 tries): {state.code}",flush=True)

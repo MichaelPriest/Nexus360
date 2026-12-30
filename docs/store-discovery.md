@@ -174,3 +174,36 @@ existente quando houver integração autorizada. A página do projeto GODStix an
 mas não estabelece API pública ou direitos de distribuição de jogos.
 Não foi incorporado seu catálogo de downloads. Não há alerta de
 disponibilidade ou download fictício.
+
+## Capas por sessão autenticada
+
+O operador pode disponibilizar miniaturas PNG já autorizadas, em uma
+pasta local dedicada, com o layout `<provider_id>/<item_id>.png`.
+Cada imagem deve ter até 96 KiB e dimensões máximas de 320×440.
+A fonte deve existir no registro de descoberta. Exemplo de laboratório:
+
+```sh
+python -m core.simulator.server \
+  --store-discovery-manifest release/omni360-discovery.json \
+  --store-artwork-dir /pasta/de/capas-autorizadas
+```
+
+O simulador anuncia `store_artwork` e atende
+`GET /v1/store/artwork?provider=omni360&item=<id>` apenas após
+pareamento, com identidade, SHA-256 e bytes PNG em hexadecimal
+(preserva o limite de resposta JSON de 256 KiB). Identificadores
+estritos, registros conhecidos, arquivos regulares, rejeição de
+symlinks, leitura limitada e validação de cabeçalho. Na plataforma
+com openat/O_NOFOLLOW os componentes são abertos sem seguir symlinks;
+a pasta configurada é confiável e não deve ser compartilhada com
+usuários não autorizados. Não retorna caminhos e não aceita URL.
+Os clientes verificam novamente identidade, SHA-256 e dimensões antes
+de renderizar; erro ou imagem ausente mantém placeholder.
+
+A grade comunitária carrega automaticamente até seis cards por página.
+A grade LAN geral não dispara dezenas de consultas de imagens de uma vez.
+Capas remotas são efêmeras e descartadas ao mudar a sessão; capas locais
+escolhidas pelo usuário têm prioridade. Sem configuração de uma fonte
+de imagens autorizada não haverá arte remota; o mecanismo não substitui
+consulta oficial ao XboxUnity, não faz scraping, nem transfere imagens
+a partir de serviços não autorizados. Hardware físico não testado.

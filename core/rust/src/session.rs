@@ -16,6 +16,7 @@ use crate::player::{self, PlayerSnapshot};
 use crate::companion::{self, MediaCommand, Snapshot};
 use crate::inventory::{self, Inventory, Section};
 use crate::store_discovery::{self, DiscoveryPage, DiscoveryQuery};
+use crate::store_artwork;
 use crate::transfer::{self, OfferSelection, Progress, Receipt};
 use std::{path::Path, sync::atomic::AtomicBool};
 
@@ -111,6 +112,7 @@ pub struct StatusSummary {
     pub endpoint: String,
     pub capabilities: Vec<Section>,
     pub store_discovery: bool,
+    pub store_artwork: bool,
     pub companion_controls_simulated: bool,
     pub activity_simulated: bool,
     pub player_simulated: bool,
@@ -167,6 +169,7 @@ impl Session {
             activity_simulated,
             player_simulated,
             store_discovery: reply.capabilities.iter().any(|c| c == "store_discovery"),
+            store_artwork: reply.capabilities.iter().any(|c| c == "store_artwork"),
             capabilities: Section::ALL.into_iter().filter(|s| reply.capabilities.iter().any(|c| c == s.capability())).collect(),
         })
     }
@@ -189,6 +192,14 @@ impl Session {
         let result = request_with_query(&self.client, &self.base, Method::GET,
             "/v1/store/discovery", Some(self.token.as_str()), None, &parameters)?;
         store_discovery::parse(result, query)
+    }
+    pub fn store_artwork(&self, provider:&str,item:&str)->Result<Vec<u8>,String>{
+        if !store_artwork::valid_id(provider)||!store_artwork::valid_id(item)||!self.status()?.store_artwork{
+            return Err("Capa da sessão indisponível.".into());
+        }
+        let raw=request_with_query(&self.client,&self.base,Method::GET,"/v1/store/artwork",
+            Some(self.token.as_str()),None,&[("provider",provider.into()),("item",item.into())])?;
+        store_artwork::parse(raw,provider,item)
     }
     /// Read the fixed player endpoint only with an authenticated simulation capability.
     pub fn player(&self) -> Result<PlayerSnapshot, String> {
@@ -304,3 +315,4 @@ mod tests {
         assert!(bad.verify_server_cert(&data, &[], &name, &[], UnixTime::now()).is_err());
     }
 }
+

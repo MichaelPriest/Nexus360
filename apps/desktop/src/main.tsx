@@ -31,7 +31,7 @@ const sections: {id:Section; label:string; icon:string; desc:string}[] = [
 ];
 const byteLabel = (bytes:number|null) => bytes===null?'—':bytes<1024?bytes+' B':bytes<1048576?(bytes/1024).toFixed(1)+' KiB':(bytes/1048576).toFixed(1)+' MiB';
 const sourceLabel = (source:string) => ({owner_manifest:'Manifesto do proprietário',local_share:'Pasta autorizada do PC',local_offers:'Ofertas do PC',simulator:'Dados fictícios do simulador'}[source]??'Origem indisponível');
-type Status = { mode:string; endpoint:string; dashboard:string|null; title:string|null; cpu_c:number|null; gpu_c:number|null; storage_bytes:number|null; capabilities:Section[];store_discovery:boolean; companion_controls_simulated:boolean; activity_simulated:boolean; player_simulated:boolean };
+type Status = { mode:string; endpoint:string; dashboard:string|null; title:string|null; cpu_c:number|null; gpu_c:number|null; storage_bytes:number|null; capabilities:Section[];store_discovery:boolean; store_artwork?:boolean; companion_controls_simulated:boolean; activity_simulated:boolean; player_simulated:boolean };
 type MediaCommand = 'play'|'pause'|'stop'|'forward'|'rewind';
 type CompanionSnapshot = {mode:'simulator';keyboard_open:boolean;media:{
   state:'playing'|'paused'|'stopped';position_seconds:number;duration_seconds:number;
@@ -330,7 +330,7 @@ function App() {
             {transferError&&transfer&&<p className="error" role="alert">{transferError}</p>}
             {publicReceipt&&<div role="status"><strong>SHA-256 conferido</strong><p>Arquivo salvo:</p><code className="hash">{publicReceipt.local_path}</code></div>}
           </section>
-          <CommunityCatalog key={status?.endpoint??"offline"} sessionKey={status?.store_discovery?status.endpoint:undefined}/>
+          <CommunityCatalog key={status?.endpoint??"offline"} sessionKey={status?.store_discovery?status.endpoint:undefined} artworkEnabled={status?.store_artwork===true}/>
           <TitleUpdateReview/>
           {!status?.store_discovery&&<p>Conecte um serviço para consultar catálogos adicionais.</p>}
           {status?.store_discovery&&<>

@@ -119,3 +119,9 @@ de distribuição de conteúdo comercial; manter somente como candidato
 de interoperabilidade de metadados. GODSend possui documentação de
 API no repositório do autor, mas o Nexus360 usa somente a cópia local
 autorizada do inventário Aurora e não ativa os endpoints de download.
+
+CI 52835625301: onze fontes inalteradas e Omni360 avançou de 7194186
+para c79406e4cd2969eaf277e76d3cfb01caadccca9d (quatro commits).
+A comparação indica alterações em interface de biblioteca, marcações,
+cache e documentação; revisão técnica completa permanece pendente,
+sem adoção de código ou mudança automática do catálogo.

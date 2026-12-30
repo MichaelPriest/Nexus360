@@ -416,7 +416,7 @@ class _NexusHomeState extends State<NexusHome> {
   }
   @override Widget build(BuildContext context)=>LayoutBuilder(builder:(context,c){
     final wide=c.maxWidth>=760;
-    final content=index==7?NexusDiscoveryView(client:capabilities.contains('store_discovery')?client:null,previewData:isPreview?data:null):!connected?pairing():index==1?controller():index==8?
+    final content=index==7?NexusDiscoveryView(client:capabilities.contains('store_discovery')?client:null,artworkEnabled:capabilities.contains('store_artwork'),previewData:isPreview?data:null):!connected?pairing():index==1?controller():index==8?
        NexusCompanionView(client:client,previewData:isPreview?data:null):index==9?
        NexusActivityView(client:client,previewData:isPreview?data:null):index==10?
        NexusPlayerView(client:client,previewData:isPreview?data:null):details();
