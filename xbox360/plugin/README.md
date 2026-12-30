@@ -57,3 +57,12 @@ XDK e assinatura de APIs ainda não validadas no SDK autorizado.
 O XSDK aberto somente produz títulos neste pin; o workflow Alpha gera
 `NexusAlphaProbe.xex`, não uma DLL residente. Testes host de lifecycle
 e UDP aprovados. [Plano de teste](../../docs/alpha1-test-plan.md).
+
+### Atualização: XSDK aberto com alvo para system DLL
+
+O bloqueador descrito acima refere-se ao pin antigo. O XSDK na revisão
+6fc921789543ca47eb869419dfef9fac35912999 oferece um alvo system DLL
+dedicado; o novo laboratório separado está em
+[../xsdk-resident](../xsdk-resident/README.md). O código XDK anterior
+permanece alternativa independente. Rede de título não foi migrada
+para o novo módulo, e a execução física não está comprovada.

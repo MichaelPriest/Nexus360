@@ -1,0 +1,59 @@
+# NexusConnect — primeiro candidato de system DLL (build apenas)
+
+**NÃO INSTALAR.** Não é uma release, não adicionar ao DashLaunch/launch.ini,
+não carregar em um console. O pipeline gera um candidato ao formato XEX de
+módulo residente, não comprova execução, estabilidade ou duração residente.
+
+## SDK e escopo
+
+- XSDK aberto fixado em 6fc921789543ca47eb869419dfef9fac35912999, separado
+  do pin do título Alpha 1. O novo helper xsdk_add_plugin usa um runtime
+  próprio, sem libc de título; compila sem ponto flutuante/VMX.
+- NexusConnect.xex é gerado por esse helper, que usa elf2xex --dll, não
+  por renomeação de um título. A CI exige flags 0xA, páginas 4 KB,
+  base/entry do XEX e PE32 PowerPC BE, cadeia de hashes das páginas,
+  integridade do cabeçalho, comprimentos e ausência de metadados de título.
+- Base experimental 0x91440000, limite de imagem 128 KiB. O SDK documenta
+  uma região no kernel 17559; nenhum mapa de módulos do console do usuário
+  foi recebido. Conflitos com outros plugins são possíveis. A checagem
+  de kernel dentro do módulo ocorre **depois** do load e não previne
+  colisões; o endereço precisa ser verificado antes de qualquer carga.
+- Apenas log do começo, 24 heartbeats separados por 5 s e solicitação de
+  retorno/descarregamento. Falha do delay retorna antecipadamente.
+  Sem sockets, TLS, hook, persistência, comandos, alteração de NAND,
+  boot, Guide ou download. O path de log proposto é
+  \\Device\\Harddisk0\\Partition1\\Nexus360-Test\\resident.log;
+  a pasta precisaria existir em um futuro ensaio controlado.
+- O SDK usa uma thread de sistema e, ao retornar, força load_count=1
+  conforme sua implementação atual. Isso exige auditoria de unload,
+  ownership e compatibilidade de múltiplos módulos antes de teste.
+  Não descarregar externamente durante o heartbeat, nem usar boot automático.
+- XNet no SDK está documentado com XNCALLER_TITLE; não delegar chamadas
+  de rede de título a uma thread de sistema sem comprovação de contrato e
+  ownership. O teste LAN foreground e o pacote Alpha 1 permanecem separados.
+
+## Critérios antes de qualquer teste físico
+
+1. CI cross-build concluído, XEX real e inspeção ELF/assembly aprovados;
+   SHA-256, fonte e SDK reproduzíveis.
+2. Revisão da implementação de entrada/saída e do comportamento do
+   runtime (incluindo load_count), sem assumirmos que retornar prova unload.
+3. Loader de laboratório separado, leitura de mapa de módulos e política
+   de endereço, iniciar apenas após confirmação local e nunca em boot.
+4. Primeiro console isolado: kernel 2.0.17559.0, procedimento de recuperação
+   e captura de logs. Verificar primeiro carga e saída sem troca de título,
+   depois troca de dashboard e jogo durante a janela de heartbeat.
+5. Registrar hash, kernel, modelo, dashboards, conflitos, logs e
+   desaparecimento do módulo. Só então discutir startup e rede residente.
+
+A aprovação de CI não satisfaz os itens 2–5. Não publicar como definitivo.
+Não houve teste físico. O XDK autorizado continua sendo alternativa.
+
+## Referências ao código fixado
+
+- https://github.com/xenosworks/xsdk/blob/6fc921789543ca47eb869419dfef9fac35912999/cmake/xsdk.cmake
+- https://github.com/xenosworks/xsdk/blob/6fc921789543ca47eb869419dfef9fac35912999/include/xsdk/plugin.h
+- https://github.com/xenosworks/xsdk/blob/6fc921789543ca47eb869419dfef9fac35912999/src/plugin.c
+- https://github.com/xenosworks/xsdk/blob/6fc921789543ca47eb869419dfef9fac35912999/tools/elf2xex.py
+- https://github.com/xenosworks/xsdk/blob/6fc921789543ca47eb869419dfef9fac35912999/docs/GUIDE.md
+- https://github.com/xenosworks/xsdk/blob/6fc921789543ca47eb869419dfef9fac35912999/docs/scope/69-usb-ethernet.md

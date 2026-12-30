@@ -1,0 +1,89 @@
+name: NexusConnect experimental system DLL
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/nexus-core, main]
+    paths:
+      - 'xbox360/xsdk-resident/**'
+      - 'scripts/verify_resident_xex.py'
+      - 'tests/test_resident_xex.py'
+      - '.github/workflows/xsdk-resident.yml'
+permissions:
+  contents: read
+concurrency:
+  group: xsdk-resident-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  resident-cross-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      XSDK_COMMIT: 6fc921789543ca47eb869419dfef9fac35912999
+      NEXUS_PLUGIN_BASE: "0x91440000"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test bounded lifecycle and format guard
+        run: |
+          gcc -std=c11 -Wall -Wextra -Werror xbox360/xsdk-resident/test_lifecycle.c -o /tmp/nexus-resident-test
+          /tmp/nexus-resident-test
+          python3 -m unittest discover -s tests -p test_resident_xex.py -v
+      - name: Install compiler prerequisites
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y build-essential bison flex texinfo libgmp-dev libmpfr-dev libmpc-dev curl libcurl4-openssl-dev xz-utils patch python3 cmake ninja-build git glslang-tools
+      - name: Pin plugin-capable SDK (separate from foreground pin)
+        run: |
+          git clone https://github.com/xenosworks/xsdk.git "$HOME/xsdk"
+          git -C "$HOME/xsdk" checkout "$XSDK_COMMIT"
+          test "$(git -C "$HOME/xsdk" rev-parse HEAD)" = "$XSDK_COMMIT"
+      - uses: actions/cache/restore@v4
+        id: toolchain
+        with:
+          path: ~/xsdk-gcc
+          key: nexus-xsdk-gcc-6fc92178-ubuntu2404-v1
+      - name: Build GCC cross-toolchain
+        if: steps.toolchain.outputs.cache-hit != 'true'
+        run: |
+          cd "$HOME/xsdk"
+          PREFIX="$HOME/xsdk-gcc" WORK="$RUNNER_TEMP/xsdk-gcc-work" JOBS=4 bash tools/toolchain/build.sh
+      - name: Save successful compiler build
+        if: steps.toolchain.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/xsdk-gcc
+          key: nexus-xsdk-gcc-6fc92178-ubuntu2404-v1
+      - name: Build title and isolated plugin runtimes
+        run: |
+          cd "$HOME/xsdk"
+          make -j4 build/libxsdk.a build/libxsdk_plugin.a
+      - name: Cross-build native system DLL
+        run: |
+          cmake -S xbox360/xsdk-resident -B "$RUNNER_TEMP/resident" -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE="$HOME/xsdk/cmake/xsdk.cmake" \
+            -DXSDK_TOOLCHAIN="$HOME/xsdk-gcc" -DNEXUS_PLUGIN_BASE="$NEXUS_PLUGIN_BASE" \
+            -DCMAKE_BUILD_TYPE=Release
+          cmake --build "$RUNNER_TEMP/resident" --parallel 2
+      - name: Verify native image and stage build-only artifact
+        run: |
+          set -eu
+          out="$RUNNER_TEMP/resident-review"
+          mkdir -p "$out"
+          cp "$RUNNER_TEMP/resident/NexusConnect.xex" "$out/"
+          python3 scripts/verify_resident_xex.py "$out/NexusConnect.xex" --base "$NEXUS_PLUGIN_BASE" > "$out/STRUCTURE.json"
+          cp "$RUNNER_TEMP/resident/NexusConnect.elf" "$out/"
+          "$HOME/xsdk-gcc/bin/powerpc-xsdk-elf-objdump" -d "$out/NexusConnect.elf" > "$out/DISASSEMBLY.txt"
+          python3 "$HOME/xsdk/tools/check_plugin.py" < "$out/DISASSEMBLY.txt"
+          cp xbox360/xsdk-resident/README.md "$out/DO-NOT-INSTALL.md"
+          cp LICENSE "$out/Nexus360-LICENSE.txt"
+          cp "$HOME/xsdk/LICENSE" "$out/XSDK-LICENSE.txt"
+          cp "$HOME/xsdk/THIRD_PARTY_NOTICES.md" "$out/"
+          printf '%s\n' "$GITHUB_SHA" > "$out/BUILD-COMMIT.txt"
+          printf '%s\n' "$XSDK_COMMIT" > "$out/XSDK-COMMIT.txt"
+          cd "$out"
+          sha256sum NexusConnect.xex NexusConnect.elf STRUCTURE.json DISASSEMBLY.txt > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NexusConnect-SYSTEM-DLL-BUILD-ONLY-NOT-FOR-INSTALL
+          path: ${{ runner.temp }}/resident-review/
+          if-no-files-found: error
+          retention-days: 14

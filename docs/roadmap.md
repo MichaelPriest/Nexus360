@@ -109,3 +109,19 @@ residente é um build real de módulo XDK/aberto compatível, com loader,
 consentimento/TLS e validação física. Ver [plano de teste](alpha1-test-plan.md).
 
 Pacote Alpha 1 foreground: APK, EXE e XEX aprovados na mesma revisão, manifesto de origem e SHA-256; montagem local aprovada, CI de embalagem pendente. Não substitui o módulo residente.
+
+## Marco de entrega residente
+
+A versão definitiva exige evidências, não apenas a extensão XEX:
+- [x] Pacote Alpha 1 foreground integrado com diagnóstico LAN.
+- [x] Identificar XSDK aberto com helper dedicado a system DLL.
+- [ ] Cross-build do candidato residente e inspeção dos binários.
+- [ ] Revisar ownership de módulo, base, unload e loader de teste.
+- [ ] Confirmar carga e saída no Xbox físico, sem boot automático.
+- [ ] Confirmar permanência na troca de jogo/dashboard; validar rede de sistema.
+- [ ] Integrar pareamento e TLS com consentimento local.
+- [ ] Adaptar Guide e downloads durante jogos, testar concorrência e recuperação.
+- [ ] Validar apps Android/Windows e dashboards em hardware e publicar release.
+
+O novo candidato não deve ser carregado até verificação de base e lifecycle;
+a documentação completa de riscos está em [xsdk-resident](../xbox360/xsdk-resident/README.md).

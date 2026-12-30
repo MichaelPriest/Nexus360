@@ -315,3 +315,17 @@ tempos e erros em JSON local, sem IP no relatório e sem payload bruto.
 Não procura dispositivos ou autentica identidade; ausência de resposta
 não comprova parada do worker. [Procedimento e limites](docs/alpha1-test-plan.md#diagnóstico-lan-no-pc).
 Sem mudanças visuais.
+
+### NexusConnect — novo caminho de build residente
+
+O [pacote Alpha 1 com diagnóstico LAN](https://github.com/MichaelPriest/Nexus360/actions/runs/52740096013/artifacts/18234494979)
+foi aprovado e integrado à main na revisão 118fbfd. Continua foreground.
+Um novo pin do XSDK aberto dispõe de xsdk_add_plugin, diferente do pin
+dos títulos anteriores. [Candidato a DLL de sistema](xbox360/xsdk-resident/README.md)
+com heartbeat limitado, log e retorno controlado, sem rede ou hooks,
+será compilado por [workflow dedicado](.github/workflows/xsdk-resident.yml).
+A verificação estrutural exige XEX2 system DLL, PE PowerPC BE,
+base/entrada, compressão, cadeia de hashes e rejeita títulos foreground.
+Ainda não há evidência de build nativo desse alvo ou de execução física.
+Não instalar, carregar ou adicionar ao launch.ini; a auditoria do runtime
+e de colisões de endereço é obrigatória. Nenhuma alteração visual.
