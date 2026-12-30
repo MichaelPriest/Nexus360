@@ -143,3 +143,8 @@ A observação de títulos passou no cross-build 52807454115 e segue sem
 ensaio físico. Rastreabilidade do build no XEX e no log implementada,
 CI da nova revisão pendente. Registro comunitário com nove fontes e
 manifesto opt-in de descoberta de port, sem pacotes instaláveis.
+
+Loja pública Android/Windows independente do console: catálogo fixado,
+transferência HTTPS verificada e progresso implementados em fonte;
+aguardando análise, builds e capturas de CI. Exportação móvel, fila
+persistente e retomada pública a implementar. Não equivale à fila Xbox.

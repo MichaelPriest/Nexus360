@@ -84,3 +84,33 @@ Se Omni360 também listar o port, as entradas mantêm provedores distintos,
 sem deduplicação entre fontes. Não oferece arquivos e não entra na fila
 de downloads; o teste confirma que o parser de pacotes instaláveis rejeita
 este manifesto. Nenhuma mudança de interface ou instalação de terceiros.
+
+## Loja pública independente da conexão
+
+Android/Flutter e Windows/Rust podem abrir a Nexus Store sem pareamento.
+A lista pública é embutida a partir de `release/direct-store.json`,
+separada dos metadados Omni360 e da fila Xbox. O primeiro item é o
+ZIP oficial do port Dusklight 0.1.2.0, anunciado pelo autor sem os
+arquivos originais exigidos pelo jogo. Não hospedamos nem baixamos
+ISOs, ROMs ou assets e não automaticamente importamos URLs de catálogos
+externos. O usuário inicia a transferência do port na origem.
+
+- HTTPS público com validação normal de certificado, sem usar identidade
+  ou token da LAN; origem GitHub e até um redirect para
+  release-assets.githubusercontent.com, tamanho e SHA-256 fixados.
+- Limite de 32 MiB por item, uma transferência por UI, progresso,
+  cancelamento cooperativo, arquivo parcial removido em falha.
+- Android grava ZIP em uma pasta privada única por transferência
+  (até 16 entradas, inclusive parciais abandonados). Windows reutiliza
+  a publicação sem sobrescrita e cota de 512 MiB em Downloads/Nexus360, com nome pelo digest.
+- O caminho é mostrado no recibo. Exportação para armazenamento
+  compartilhado do celular, persistência de histórico público,
+  retomada e downloads com o app fechado ainda não estão implementados.
+- Não extrai, instala, executa ou envia arquivos ao console; os
+  catálogos LAN continuam sujeitos a capacidade e pareamento.
+- Testes usam bytes sintéticos e IPC simulado. Não foi feito download
+  da release de terceiros pelo agente nem testada em hardware.
+
+O manifesto é de distribuição por origem, não autorização para redistribuir
+o port, nem prova de que o ZIP é seguro. O estado de descoberta original
+continua não instalável e exige os assets próprios.

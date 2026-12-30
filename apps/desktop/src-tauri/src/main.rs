@@ -166,6 +166,27 @@ async fn download_offer(app: tauri::AppHandle, state: tauri::State<'_, SessionSt
     }).await.map_err(|_| "Falha na tarefa de download.".to_string())?
 }
 #[tauri::command]
+fn public_store_items() -> Result<Vec<nexus_core::direct_store::DirectItem>,String> {
+    nexus_core::direct_store::items()
+}
+#[tauri::command]
+async fn download_public_item(app: tauri::AppHandle, gate: tauri::State<'_, TransferGate>,
+    id:String, progress:Channel<Progress>) -> Result<Receipt,String> {
+    let folder=app.path().download_dir().map_err(|_| "Pasta Downloads indisponível.")?.join("Nexus360");
+    let cancel=Arc::new(AtomicBool::new(false));
+    {
+        let mut active=gate.0.lock().map_err(|_| "Central de transferências indisponível.")?;
+        if active.is_some() { return Err("Já existe uma transferência ativa.".into()); }
+        *active=Some(Arc::clone(&cancel));
+    }
+    let reset=TransferReset(Arc::clone(&gate.0));
+    tauri::async_runtime::spawn_blocking(move || {
+        let _reset=reset;
+        nexus_core::direct_store::download(&id,&folder,&cancel,|p|progress.send(p)
+            .map_err(|_|"Canal de progresso encerrado.".to_string()))
+    }).await.map_err(|_|"Falha na tarefa de download público.".to_string())?
+}
+#[tauri::command]
 fn cancel_transfer(gate: tauri::State<'_, TransferGate>) -> Result<(),String> {
     let active=gate.0.lock().map_err(|_| "Central de transferências indisponível.")?;
     if let Some(flag)=active.as_ref() { flag.store(true,Ordering::Release); }
@@ -177,7 +198,7 @@ fn main() {
         .manage(DiscoveryGate::default())
         .manage(SessionState::default())
         .manage(TransferGate::default())
-        .invoke_handler(tauri::generate_handler![discover_consoles, validate_endpoint, pair_console, refresh_status, disconnect_console, read_inventory, read_store_discovery, read_player, read_activity, read_companion, companion_media, companion_text, download_offer, cancel_transfer])
+        .invoke_handler(tauri::generate_handler![discover_consoles, validate_endpoint, pair_console, refresh_status, disconnect_console, read_inventory, read_store_discovery, read_player, read_activity, read_companion, companion_media, companion_text, download_offer, public_store_items, download_public_item, cancel_transfer])
         .run(tauri::generate_context!())
         .expect("Nexus360 desktop startup failed");
 }

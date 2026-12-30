@@ -6,6 +6,8 @@ mkdir -p "$(dirname "$dest")"
 if [ -e "$dest" ]; then echo "Destination must not exist" >&2; exit 1; fi
 flutter create --project-name nexus360 --org io.nexus360 --platforms=android,ios,windows,linux,macos "$dest"
 cp "$root/apps/client/pubspec.yaml" "$dest/pubspec.yaml"
+mkdir -p "$dest/assets"
+cp "$root/release/direct-store.json" "$dest/assets/direct-store.json"
 printf "analyzer:\n  errors:\n    unused_import: error\n" > "$dest/analysis_options.yaml"
 cp "$root/apps/client/lib/"*.dart "$dest/lib/"
 cp "$root/apps/client/test/"*.dart "$dest/test/"

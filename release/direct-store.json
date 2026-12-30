@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "id": "dusklight-xenon-0.1.2.0",
+      "title": "Dusklight para Xbox 360",
+      "version": "0.1.2.0",
+      "filename": "Dusklight-Xbox360-0.1.2.0.zip",
+      "size_bytes": 21477307,
+      "sha256": "ea6a237512b73bf383cc78efec4b68f4c89d5c520090af8efce87fba9fa4e35a",
+      "url": "https://github.com/xenosworks/dusklight-xenon/releases/download/xenon-0.1.2.0/Dusklight-Xbox360-0.1.2.0.zip",
+      "requires_assets": true
+    }
+  ]
+}

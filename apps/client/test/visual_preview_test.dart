@@ -143,6 +143,14 @@ void main(){
   testWidgets('appearance controls fit on mobile',(tester)=>render(tester,const Size(390,844),'phone-appearance',
     screen:MaterialApp(debugShowCheckedModeBanner:false,theme:nexusTheme(fontFamily:font),
       home:NexusProfilesPage(store:DemoProfileStore(),allowSelect:true,onAccent:(value)async{}))));
+  testWidgets('mobile public store works without pairing',(tester)=>render(tester,const Size(390,844),'phone-store-public',
+    interaction:(tester)async{
+      await tester.tap(find.text('Abrir Nexus Store sem console'));
+      await tester.pumpAndSettle();
+      expect(find.text('Downloads neste dispositivo'),findsOneWidget);
+      expect(find.text('Baixar neste dispositivo'),findsOneWidget);
+      expect(find.text('Conecte um serviço para consultar outros catálogos.'),findsOneWidget);
+    }));
   testWidgets('mobile store discovery is read-only',(tester)=>render(tester,const Size(390,844),'phone-store-discovery',
     preview:demoStore,interaction:(tester)async{
       expect(find.text('Nexus Store'),findsOneWidget);

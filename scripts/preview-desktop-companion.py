@@ -15,6 +15,7 @@ MOCK = """
     media:{state:'stopped', position_seconds:0, duration_seconds:900}};
   window.__TAURI_INTERNALS__ = {invoke: async (command, args={}) => {
     switch(command){
+      case 'public_store_items': return [{id:'fixture',title:'Port de demonstração',version:'1.0',filename:'demo.zip',size_bytes:1024,sha256:'a'.repeat(64),requires_assets:true}];
       case 'validate_endpoint': return '127.0.0.1:47360';
       case 'pair_console': return {mode:'simulator',endpoint:'127.0.0.1:47360',
         dashboard:'Simulador',title:null,cpu_c:null,gpu_c:null,storage_bytes:null,
@@ -77,6 +78,16 @@ def main():
             raise RuntimeError("Vite preview did not start")
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch()
+            page = browser.new_page(viewport={"width":1440,"height":900})
+            page.add_init_script(f"({MOCK})(false)")
+            page.goto(URL)
+            page.get_by_role("button",name="Nexus Store").click()
+            expect(page.get_by_role("heading",name="Downloads neste PC")).to_be_visible()
+            expect(page.get_by_role("button",name="Baixar neste PC")).to_be_enabled()
+            expect(page.get_by_text("Port de demonstração")).to_be_visible()
+            expect(page.get_by_text("Sem sessão",exact=True)).to_be_visible()
+            page.screenshot(path=OUTPUT/"windows-store-public.png",animations="disabled")
+            page.close()
             page = browser.new_page(viewport={"width":1440,"height":900})
             connect(page,False)
             expect(page.get_by_role("button",name="Segunda tela")).to_be_disabled()

@@ -190,3 +190,5 @@ pub mod companion;
 
 pub mod activity;
 pub mod player;
+
+pub mod direct_store;

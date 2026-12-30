@@ -93,7 +93,7 @@ class _NexusHomeState extends State<NexusHome> {
     final preview=widget.preview;
     if(preview!=null){index=preview.section;data=preview.data;capabilities=preview.capabilities;mode='preview';message='Prévia visual • dados fictícios';}
   }
-  bool canNavigate(int i)=>!busy&&!isPreview&&(connected?capabilities.contains(sectionCaps[i])&&(i<8||mode=='simulator'):i==0);
+  bool canNavigate(int i)=>!busy&&!isPreview&&(i==7|| (connected?capabilities.contains(sectionCaps[i])&&(i<8||mode=='simulator'):i==0));
   Future<void> run(Future<void> Function() action) async {
     if (busy||isPreview) return;
     setState(() {busy=true; message='Aguarde…';});
@@ -129,11 +129,11 @@ class _NexusHomeState extends State<NexusHome> {
     finally{if(mounted)setState(()=>openingProfiles=false);}
   }
   Future<void> navigate(int i) => run(() async {
-    if(client!=null && !capabilities.contains(sectionCaps[i])) {message='Recurso não disponível nesta conexão';return;}
+    if(i!=7 && client!=null && !capabilities.contains(sectionCaps[i])) {message='Recurso não disponível nesta conexão';return;}
     index=i; data=null; itemFilter=''; selectedOffers.clear();
     if(client!=null && paths[i].isNotEmpty) data=await client!.request('GET',paths[i]);
     if(i==0 && data!=null) {capabilities=capabilitiesOf(data!);mode=data!['mode']?.toString()??mode;}
-    message=client==null?'Pareie um dispositivo primeiro':'Sessão local • $mode';
+    message=client==null?(i==7?'Loja pública • sem console':'Pareie um dispositivo primeiro'):'Sessão local • $mode';
   });
   Future<void> processQueue(List<DownloadOffer> queue) => run(() async {
     final current=client;
@@ -242,6 +242,7 @@ class _NexusHomeState extends State<NexusHome> {
       const Text('Descubra dispositivos NexusConnect na rede local.',
         style:TextStyle(color:nexusMuted,fontSize:14,height:1.4)),
       const SizedBox(height:12),
+      OutlinedButton.icon(onPressed:busy||isPreview?null:()=>navigate(7),icon:const Icon(Icons.storefront_outlined),label:const Text('Abrir Nexus Store sem console')),
       OutlinedButton.icon(onPressed:busy?null:()=>run(() async{
         devices=await discover();message='${devices.length} dispositivo(s) encontrado(s)';
       }),icon:const Icon(Icons.wifi_find),label:const Text('Buscar na rede')),
@@ -415,8 +416,7 @@ class _NexusHomeState extends State<NexusHome> {
   }
   @override Widget build(BuildContext context)=>LayoutBuilder(builder:(context,c){
     final wide=c.maxWidth>=760;
-    final content=!connected?pairing():index==1?controller():index==7?
-       NexusDiscoveryView(client:client,previewData:isPreview?data:null):index==8?
+    final content=index==7?NexusDiscoveryView(client:capabilities.contains('store_discovery')?client:null,previewData:isPreview?data:null):!connected?pairing():index==1?controller():index==8?
        NexusCompanionView(client:client,previewData:isPreview?data:null):index==9?
        NexusActivityView(client:client,previewData:isPreview?data:null):index==10?
        NexusPlayerView(client:client,previewData:isPreview?data:null):details();

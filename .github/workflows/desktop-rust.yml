@@ -5,6 +5,7 @@ on:
     branches: [feat/nexus-core, main]
     paths:
       - 'apps/desktop/**'
+      - 'release/direct-store.json'
       - 'core/rust/**'
       - 'scripts/smoke-rust-client.py'
       - 'scripts/preview-desktop-companion.py'
@@ -16,6 +17,7 @@ on:
   pull_request:
     paths:
       - 'apps/desktop/**'
+      - 'release/direct-store.json'
       - 'core/rust/**'
       - 'scripts/smoke-rust-client.py'
       - 'scripts/preview-desktop-companion.py'

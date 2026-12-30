@@ -49,3 +49,18 @@ verificação de integridade. Para módulos, preservar ownership de
 referências e nunca iniciar automaticamente sem teste físico. Para
 catálogo, aceitar somente homebrew, ports autorizados e dados/arquivos
 cuja distribuição é permitida; nenhuma integração ativa nesta revisão.
+
+## Revisão complementar — 30/12/2026
+
+[Revive360 devkit](https://github.com/revive360/devkit/tree/6e2cda595a3bb465fcd4a833ce3093ed178aab68)
+é a décima fonte monitorada. O projeto declara código próprio MIT,
+template SDL/Vulkan e teste de um XEX específico em um console. Não
+publica release binária nem valida o nosso residente; avaliar ferramentas
+de desenvolvimento sem incorporar código nesta etapa.
+
+A release [Dusklight xenon-0.1.2.0](https://github.com/xenosworks/dusklight-xenon/releases/tag/xenon-0.1.2.0)
+publica o ZIP separado dos arquivos originais exigidos pelo port.
+O manifesto direto referencia exclusivamente essa distribuição do autor,
+com o tamanho e digest publicados no GitHub; o Nexus360 não hospeda
+nem incorpora o ZIP, não executa e não reivindica direitos sobre a obra.
+Metadados de release não são auditoria do conteúdo nem homologação.

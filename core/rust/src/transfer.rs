@@ -83,14 +83,28 @@ fn cancelled(flag:&AtomicBool) -> Result<(),String> {
 }
 pub(crate) fn receive(
     offer:&OfferSelection, folder:&Path, cancel:&AtomicBool,
+    read:impl FnMut(u64,u64)->Result<Vec<u8>,String>,
+    progress:impl FnMut(Progress)->Result<(),String>,
+) -> Result<Receipt,String> {
+    receive_as(offer,folder,cancel,read,progress,"bin")
+}
+pub(crate) fn receive_zip(
+    offer:&OfferSelection, folder:&Path, cancel:&AtomicBool,
+    read:impl FnMut(u64,u64)->Result<Vec<u8>,String>,
+    progress:impl FnMut(Progress)->Result<(),String>,
+) -> Result<Receipt,String> {
+    receive_as(offer,folder,cancel,read,progress,"zip")
+}
+fn receive_as(
+    offer:&OfferSelection, folder:&Path, cancel:&AtomicBool,
     mut read:impl FnMut(u64,u64)->Result<Vec<u8>,String>,
-    mut progress:impl FnMut(Progress)->Result<(),String>,
+    mut progress:impl FnMut(Progress)->Result<(),String>, extension:&str,
 ) -> Result<Receipt,String> {
     offer.validate()?;
     cancelled(cancel)?;
     ensure_folder(folder,offer.size_bytes)?;
     // The remote name never enters the destination path; only validated digest.
-    let dest=folder.join(format!("{}.bin",offer.sha256));
+    let dest=folder.join(format!("{}.{}",offer.sha256,extension));
     match fs::symlink_metadata(&dest) {
         Ok(_) => return Err("Já existe um arquivo com este identificador. Nenhum arquivo foi substituído.".into()),
         Err(e) if e.kind()==std::io::ErrorKind::NotFound => (),
@@ -163,6 +177,15 @@ mod tests {
         assert_eq!(fs::read_dir(d.path()).unwrap().count(),0);
         assert!(receive(&o,d.path(),&flag,|_,_|{flag.store(true,Ordering::Release);Ok(b"abc".to_vec())},|_|Ok(())).is_err());
         assert_eq!(fs::read_dir(d.path()).unwrap().count(),0);
+    }
+    #[test] fn zip_uses_verified_publication() {
+        let d=tempfile::tempdir().unwrap();
+        let flag=AtomicBool::new(false);
+        let o=offer(b"abc");
+        let receipt=receive_zip(&o,d.path(),&flag,|_,_|Ok(b"abc".to_vec()),|_|Ok(())).unwrap();
+        assert!(receipt.local_path.ends_with(".zip"));
+        assert_eq!(fs::read(&receipt.local_path).unwrap(),b"abc");
+        assert!(receive_zip(&o,d.path(),&flag,|_,_|panic!("must not overwrite"),|_|Ok(())).is_err());
     }
     #[test] fn remote_name_is_not_path_and_quota_applies() {
         let d=tempfile::tempdir().unwrap(); let flag=AtomicBool::new(false); let mut o=offer(b"abc");

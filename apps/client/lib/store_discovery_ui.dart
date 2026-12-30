@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'client.dart';
 import 'nexus_ui.dart';
 import 'store_discovery.dart';
+import 'direct_store_ui.dart';
 
 class NexusDiscoveryView extends StatefulWidget {
   final NexusClient? client;
@@ -52,7 +53,10 @@ class _NexusDiscoveryViewState extends State<NexusDiscoveryView> {
   @override Widget build(BuildContext context){
     final result=page;
     return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-      const NexusHeading('Nexus Store','Catálogos de descoberta • somente consulta'),
+      const NexusHeading('Nexus Store','Ports e homebrew'),
+      if(widget.previewData==null)...[const SizedBox(height:12),const NexusDirectStore()],
+      if(widget.client==null&&widget.previewData==null)const Padding(padding:EdgeInsets.only(top:12),child:Text('Conecte um serviço para consultar outros catálogos.')),
+      if(widget.client!=null||widget.previewData!=null)...[
       const SizedBox(height:12),
       const Card(child:ListTile(leading:Icon(Icons.info_outline),
         title:Text('Ports e homebrew'),
@@ -88,6 +92,7 @@ class _NexusDiscoveryViewState extends State<NexusDiscoveryView> {
           TextButton(onPressed:canLoad&&result.nextOffset!=null?()=>load(result.nextOffset!):null,
             child:const Text('Próxima')),
         ]),
+      ],
       ],
     ]);
   }

@@ -8,6 +8,7 @@ type Device = {
 };
 type Section = 'library'|'files'|'dashboards'|'plugins'|'downloads';
 type Screen = 'connection' | 'about' | 'store' | 'companion' | 'activity' | 'player' | Section;
+type DirectItem={id:string;title:string;version:string;filename:string;size_bytes:number;sha256:string;requires_assets:boolean};
 type StoreFilters = {query:string; kind:string; provider:string};
 type StoreItem = {provider_id:string;item_id:string;title:string;kind:string;state:string;installable:false};
 type StorePage = {items:StoreItem[];total:number;offset:number;next_offset:number|null};
@@ -71,6 +72,9 @@ function App() {
   const [inventoryBusy, setInventoryBusy] = useState(false);
   const [inventoryError, setInventoryError] = useState('');
   const [storePage,setStorePage]=useState<StorePage|null>(null);
+  const [publicItems,setPublicItems]=useState<DirectItem[]>([]);
+  const [publicError,setPublicError]=useState('');
+  const [publicReceipt,setPublicReceipt]=useState<Receipt|null>(null);
   const [storeFilters,setStoreFilters]=useState<StoreFilters>(emptyFilters);
   const [appliedFilters,setAppliedFilters]=useState<StoreFilters>(emptyFilters);
   const [companion,setCompanion]=useState<CompanionSnapshot|null>(null);
@@ -109,7 +113,22 @@ function App() {
     finally{setInventoryBusy(false);}
   }
   function openStore(){
-    setStoreFilters(emptyFilters);void loadStore(0,emptyFilters);
+    clearCompanion();setScreen('store');setOffer(null);setInventory(null);setInventoryError('');
+    setPublicError('');setStoreFilters(emptyFilters);setStorePage(null);
+    void invoke<DirectItem[]>('public_store_items').then(setPublicItems).catch(()=>setPublicError('Catálogo público indisponível.'));
+    if(status?.store_discovery)void loadStore(0,emptyFilters);
+  }
+  async function downloadPublic(item:DirectItem){
+    if(transfer!==null||inventoryBusy||operation)return;
+    setPublicError('');setPublicReceipt(null);setTransferError('');setCancelling(false);
+    setTransfer({received:0,total:item.size_bytes});
+    const channel=new Channel<TransferProgress>();
+    channel.onmessage=p=>setTransfer(p);
+    try{
+      const receipt=await invoke<Receipt>('download_public_item',{id:item.id,progress:channel});
+      setPublicReceipt(receipt);
+    }catch(err){setPublicError(typeof err==='string'?err:'Falha no download público.');}
+    finally{channel.onmessage=()=>{};setTransfer(null);setCancelling(false);}
   }
   const [offer, setOffer] = useState<InventoryItem|null>(null);
   const [transfer, setTransfer] = useState<TransferProgress|null>(null);
@@ -241,7 +260,7 @@ function App() {
         <nav aria-label="Menu principal">
           <button className={screen === 'connection' ? 'active' : ''} disabled={inventoryBusy||operation||transfer!==null} onClick={()=>goTo('connection')} aria-current={screen==='connection'?'page':undefined}><span aria-hidden="true">◉</span> Conexão</button>
           {sections.map(s=><button key={s.id} disabled={!status?.capabilities.includes(s.id)||operation||inventoryBusy||transfer!==null} className={screen===s.id?'active':''} onClick={()=>void openInventory(s.id)} aria-current={screen===s.id?'page':undefined}><span aria-hidden="true">{s.icon}</span> {s.label}</button>)}
-          <button className={screen==='store'?'active':''} disabled={!status?.store_discovery||operation||inventoryBusy||transfer!==null}
+          <button className={screen==='store'?'active':''} disabled={operation||inventoryBusy||transfer!==null}
             onClick={openStore} aria-current={screen==='store'?'page':undefined}><span aria-hidden="true">▧</span> Nexus Store</button>
           <button className={screen==='companion'?'active':''} disabled={!companionEnabled||operation||inventoryBusy||transfer!==null}
             onClick={()=>void runCompanion()} aria-current={screen==='companion'?'page':undefined}><span aria-hidden="true">▣</span> Segunda tela</button>
@@ -292,7 +311,23 @@ function App() {
           </section>}
           {error && <div className="error" role="alert">{error}</div>}
         </div> : screen==='store' ? <div className="content">
-          <div className="heading"><div><h1>Nexus Store</h1><p>Catálogos de descoberta do serviço local.</p></div><button disabled={inventoryBusy||!status?.store_discovery} onClick={()=>void loadStore(storePage?.offset??0,appliedFilters)}>Atualizar</button></div>
+          <div className="heading"><div><h1>Nexus Store</h1><p>Downloads locais e catálogos do console.</p></div><button disabled={inventoryBusy||!status?.store_discovery} onClick={()=>void loadStore(storePage?.offset??0,appliedFilters)}>Atualizar</button></div>
+          <section className="panel">
+            <div className="panel-head"><h2>Downloads neste PC</h2><span className="count">{publicItems.length}</span></div>
+            <p>Disponível sem parear o Xbox. Arquivos ZIP verificados em Downloads/Nexus360, sem execução ou instalação automática.</p>
+            {publicItems.map(item=><div className="inventory-row" key={item.id}>
+              <div className="device-text"><strong>{item.title}</strong><small>{item.version} · {byteLabel(item.size_bytes)} · GitHub do autor</small>
+              {item.requires_assets&&<small>Exige arquivos originais do jogo, não incluídos.</small>}</div>
+              <button className="primary" disabled={transfer!==null||operation||inventoryBusy} onClick={()=>void downloadPublic(item)}>Baixar neste PC</button>
+            </div>)}
+            {transfer&&<div role="status"><progress max={transfer.total||1} value={transfer.received}/><p>{byteLabel(transfer.received)} / {byteLabel(transfer.total)}</p>
+            <button disabled={cancelling} onClick={()=>void cancelDownload()}>Cancelar download</button></div>}
+            {publicError&&<p className="error" role="alert">{publicError}</p>}
+            {transferError&&transfer&&<p className="error" role="alert">{transferError}</p>}
+            {publicReceipt&&<div role="status"><strong>SHA-256 conferido</strong><p>Arquivo salvo:</p><code className="hash">{publicReceipt.local_path}</code></div>}
+          </section>
+          {!status?.store_discovery&&<p>Conecte um serviço para consultar catálogos adicionais.</p>}
+          {status?.store_discovery&&<>
           <div className="notice"><strong>Consulta de metadados</strong><p>Ports e homebrew de provedores externos. Os registros não são ofertas de download e sua compatibilidade não foi homologada.</p></div>
           <section className="panel">
             <form className="store-filters" onSubmit={e=>{e.preventDefault();void loadStore(0,storeFilters);}}>
@@ -324,6 +359,7 @@ function App() {
               <button disabled={inventoryBusy||storePage.next_offset===null} onClick={()=>void loadStore(storePage.next_offset!,appliedFilters)}>Próxima</button>
             </div>}
           </section>}
+          </>}
         </div> : screen==='companion' ? <div className="content">
           <div className="heading"><div><h1>Segunda tela</h1><p>Controle de mídia e teclado remoto</p></div>
             <button disabled={!companionEnabled||inventoryBusy} onClick={()=>void runCompanion()}>Atualizar</button></div>

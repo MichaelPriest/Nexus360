@@ -408,3 +408,22 @@ no CI comunitário 52807454117; o nono monitorado é Dusklight Xbox 360.
 permite consultar esse port (requires_assets, não instalável) pela loja
 existente, sem distribuir arquivos protegidos. Veja [docs](docs/store-discovery.md).
 Não houve mudanças visuais; imagens preservadas. Hardware não testado.
+
+### Nexus Store — download independente no PC e celular
+
+A revisão 511f1d1 foi integrada à main após três workflows aprovados;
+[artefato residente conferido](https://github.com/MichaelPriest/Nexus360/actions/runs/52808771561/artifacts/18263224495),
+imagem 16 KiB, SHA-256 022421019ecfb1e11566f2ff8273702887088db899d15f8480ada18cefd514f5,
+marcador de build conferido. Sem teste físico.
+
+A nova revisão permite abrir a loja sem console em Flutter e Rust/Windows.
+Um manifesto público embutido fixa origem, tamanho e SHA-256 do ZIP
+Dusklight 0.1.2.0 publicado pelo autor (requer arquivos originais separados).
+Os aplicativos baixam sob ação explícita, mostram progresso, verificam
+integridade e guardam arquivos localmente; não executam ou transferem ao
+Xbox. Catálogos externos de descoberta mantêm somente consulta.
+[Limites e segurança](docs/store-discovery.md). CI Android e Desktop
+com novas capturas `phone-store-public.png` e `windows-store-public.png`
+pendente; imagens anteriores representam a interface anterior até a
+validação das novas capturas. Exportação móvel, histórico e retomada
+de downloads públicos ainda pendentes. Nenhum download protegido incluído.
