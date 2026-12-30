@@ -14,7 +14,9 @@ if ($LASTEXITCODE -ne 0) { throw 'XDK build failed' }
 if (-not (Test-Path $Output -PathType Leaf)) { throw 'Missing native XEX at configured output path' }
 $stream = [System.IO.File]::OpenRead((Resolve-Path $Output).Path)
 try {
-    $magic = New-Object byte[] 4
-    if ($stream.Read($magic,0,4) -ne 4 -or [System.Text.Encoding]::ASCII.GetString($magic) -ne 'XEX2') { throw 'Output does not have an XEX2 header.' }
+    $magic = New-Object byte[] 8
+    if ($stream.Read($magic,0,8) -ne 8 -or [System.Text.Encoding]::ASCII.GetString($magic,0,4) -ne 'XEX2') { throw 'Output does not have an XEX2 header.' }
+    # A foreground title is not a resident module; the low bit is MODULE_TITLE.
+    if (($magic[7] -band 1) -ne 0) { throw 'Foreground title rejected; not a resident candidate.' }
 } finally { $stream.Dispose() }
-Write-Host 'XEX header verified only. Hardware compatibility and residency are not certified.'
+Write-Host 'XEX header checked and foreground title flag rejected. Module ABI, exports, hardware compatibility and residency are not certified.'

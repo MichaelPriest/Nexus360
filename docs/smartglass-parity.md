@@ -17,7 +17,7 @@ O objetivo é equivalência funcional local, sem depender de serviços legados o
 | Segunda tela contextual (mapas, estatísticas, conteúdo) | Pendente | API extensível por título; somente integrações autorizadas |
 | Perfil, conquistas, amigos, mensagens | Perfil e totais de conquistas sintéticos no Flutter (CI aprovado) e Windows (CI aprovado). Amigos e mensagens pendentes | Adaptador nativo e equivalentes locais; sem prometer Xbox Live |
 | Windows | Rust/Tauri experimental; teclado, mídia e atividades com CI aprovado | Validar CI e Windows físico |
-| Guide, loja e downloads em segundo plano | Fila e modelo de apresentação Guide C++03 testados em host; CI do painel pendente | Renderer/eventos nativos e validação física |
+| Guide, loja e downloads em segundo plano | Fila e modelo de apresentação Guide C++03 testados em host; CI do painel aprovado | Renderer/eventos nativos e validação física |
 
 SmartGlass para Xbox 360 não substituía o controle durante gameplay. Recursos do Xbox One não são requisitos automáticos da paridade Xbox 360. Nenhuma funcionalidade nativa está homologada em console físico nesta revisão.
 

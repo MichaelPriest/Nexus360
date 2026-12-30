@@ -277,6 +277,18 @@ Ponte C++03 para a futura cena Nexus360: snapshots de até oito downloads,
 revisões de frame, uma ação local pendente e revalidação pelo worker.
 Compatibilidade desabilitada por padrão até evidências de build, cena,
 lifecycle, coexistência, visibilidade do Guide e consentimento local.
-Testes C++03 de host passaram; CI pendente. Não instala hooks, não
+Testes C++03 de host e CI 52623025013 aprovados. Não instala hooks, não
 altera o Guide nativo, não gera XEX e não comprova downloads durante jogo.
 [Contrato e critérios](docs/xbox-guide-validation.md).
+
+
+### Alpha 1 — prioridade nativa
+
+O novo candidato `NexusAlphaProbe.xex` é um título foreground independente,
+com dois ciclos de worker LAN, bind em IPv4 privado, reconexão e parada/join,
+sem pareamento ou comandos remotos. O workflow [Alpha lifecycle XEX](.github/workflows/xsdk-alpha.yml)
+reaproveita o XSDK fixado e exige XEX2 com flag de título; cross-build ainda
+pendente. Não renomear ou instalar como NexusConnect.xex. A fonte residente
+XDK compartilha o modelo de worker e expõe Start/Query/Stop para loader
+controlado; ainda não compilada. [Plano de teste Alpha 1](docs/alpha1-test-plan.md).
+Nenhuma alteração visual nesta revisão.

@@ -98,4 +98,12 @@ Download unitário verificado, progressos/cancelamento e recibos em memória. 16
 Ver [arquitetura e critérios de aceite](nexus-store.md). Priorizar catálogo e simulador, interfaces mobile/desktop, serviço residente e validação de downloads durante jogos. Estado: especificação inicial; hardware e integrações externas pendentes.
 
 ### Guide: ponte de apresentação
-Modelo de painel C++03 com gate de evidências, snapshots por valor, mailbox de uma ação e validação no worker. Testes host locais aprovados; CI e integração XUI/hardware pendentes. Nenhuma extensão residente liberada.
+Modelo de painel C++03 com gate de evidências, snapshots por valor, mailbox de uma ação e validação no worker. Testes host locais e CI aprovados; integração XUI/hardware pendentes. Nenhuma extensão residente liberada.
+
+
+### Alpha 1 — gate nativo
+Modelo portátil de lifecycle LAN, reconexão e shutdown aprovado no host;
+fonte XDK candidata com Start/Query/Stop e workflow XSDK para título
+foreground NexusAlphaProbe.xex. Cross-build pendente. O bloqueador do pacote
+residente é um build real de módulo XDK/aberto compatível, com loader,
+consentimento/TLS e validação física. Ver [plano de teste](alpha1-test-plan.md).

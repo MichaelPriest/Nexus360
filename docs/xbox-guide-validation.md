@@ -129,7 +129,7 @@ aceita de um cliente remoto.
 - `test_core.cpp` usa evidências e backend fictícios: bloqueios independentes,
   cópia de snapshots, revisão obsoleta, backpressure, revogação, reabertura,
   mudança concorrente de estado e snapshots inválidos. Teste local C++03
-  aprovado. CI pendente. Nenhum novo XEX ou screenshot nativo foi gerado.
+  aprovado. CI 52623025013 aprovado. Nenhum novo XEX ou screenshot nativo foi gerado.
 
 Próximo bloqueador: adaptador de eventos e renderer XUI original, vinculado a
 uma versão de hardware/SDK validada, e medição de coexistência com outras

@@ -5,7 +5,7 @@
 - session.h: janela de pareamento local, código 128 bits, token 256 bits, 4 sessões, duração e revogação; exige Entropy criptográfica fornecida pelo platform adapter. Testes usam RNG fictício somente em test_service.cpp. Serializar acesso ao estado antes de integrar TLS.
 - service.h: roteamento exato, escopos, rejeição de comandos não suportados. Não há HTTP/TLS XDK ainda. O laboratório Linux em core/native_host usa OpenSSL e o mesmo núcleo, sem dependência da dashboard.
 - probe_socket.h: UDP de diagnóstico, porta 47361, retorna pairing=false, port=0, sem controle. O mesmo código de socket/protocolo foi testado no Linux.
-- xdk_entry.cpp: candidato a módulo XDK, Winsock/XNet e worker Start/Stop explícitos. NÃO foi compilado contra o SDK; DllMain não inicia thread nem faz rede. DashLaunch não vai chamar os exports automaticamente. Nunca carregar o diagnóstico como plugin residente. O loader de laboratório deve chamar Start e Stop serialmente e só descarregar depois de Stop retornar TRUE.
+- xdk_entry.cpp: candidato a módulo XDK, Winsock/XNet e worker Start/Query/Stop explícitos. NÃO foi compilado contra o SDK; DllMain não inicia thread nem faz rede. DashLaunch não vai chamar os exports automaticamente. Nunca carregar o diagnóstico como plugin residente. O loader de laboratório deve chamar Start e Stop serialmente e só descarregar depois de Stop retornar TRUE.
 
 ## Próxima etapa nativa
 Configurar uma estação Windows com instalação licenciada do XDK e projeto de DLL/XEX correspondente à versão do Visual Studio/XDK disponível. Incluir xdk_entry.cpp, headers e definir NEXUS_XDK. Confirmar nomes/assinaturas/imports do SDK, bibliotecas XNet/Winsock e exports. Não distribuir SDK, chaves, firmware ou bibliotecas proprietárias. Usar scripts/build-xex.ps1 somente com projeto autorizado. O script não gera um XEX falso e não habilita instalação automática.
@@ -42,3 +42,18 @@ cena, lifecycle, ausência de conflito, Guide visível e consentimento.
 Testado no host em `test_core.cpp`; não é um hook, cena XUI ou XEX executável.
 O adaptador real deverá serializar eventos sem bloquear em I/O e invalidar
 o painel em transições e unload. Veja [contrato](../../docs/xbox-guide-validation.md).
+
+
+### Alpha 1 — inicialização e diagnóstico
+
+`probe_runtime.h` concentra o estado do worker, intervalos de rebind,
+validação de IPv4 privado, perda de endereço, limpeza e estatísticas. Um
+worker único possui o socket. A fonte XDK integra o mesmo contrato e
+NexusConnectQuery retorna 0 parado, 1 iniciando, 2 aguardando LAN,
+3 escutando, 4 falha ou 5 parada ainda não confirmada. Start confirma apenas
+criação do worker; Stop confirma join antes de liberar o módulo. Nenhuma
+criação de worker em DllMain. O loader precisa serializar Start/Stop; fonte
+XDK e assinatura de APIs ainda não validadas no SDK autorizado.
+O XSDK aberto somente produz títulos neste pin; o workflow Alpha gera
+`NexusAlphaProbe.xex`, não uma DLL residente. Testes host de lifecycle
+e UDP aprovados. [Plano de teste](../../docs/alpha1-test-plan.md).
