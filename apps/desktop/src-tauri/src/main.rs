@@ -166,6 +166,10 @@ async fn download_offer(app: tauri::AppHandle, state: tauri::State<'_, SessionSt
     }).await.map_err(|_| "Falha na tarefa de download.".to_string())?
 }
 #[tauri::command]
+fn community_omni_manifest() -> String {
+    include_str!("../../../../release/omni360-discovery.json").to_owned()
+}
+#[tauri::command]
 fn public_store_items() -> Result<Vec<nexus_core::direct_store::DirectItem>,String> {
     nexus_core::direct_store::items()
 }
@@ -198,7 +202,7 @@ fn main() {
         .manage(DiscoveryGate::default())
         .manage(SessionState::default())
         .manage(TransferGate::default())
-        .invoke_handler(tauri::generate_handler![discover_consoles, validate_endpoint, pair_console, refresh_status, disconnect_console, read_inventory, read_store_discovery, read_player, read_activity, read_companion, companion_media, companion_text, download_offer, public_store_items, download_public_item, cancel_transfer])
+        .invoke_handler(tauri::generate_handler![discover_consoles, validate_endpoint, pair_console, refresh_status, disconnect_console, read_inventory, read_store_discovery, read_player, read_activity, read_companion, companion_media, companion_text, download_offer, community_omni_manifest, public_store_items, download_public_item, cancel_transfer])
         .run(tauri::generate_context!())
         .expect("Nexus360 desktop startup failed");
 }

@@ -427,3 +427,26 @@ com novas capturas `phone-store-public.png` e `windows-store-public.png`
 pendente; imagens anteriores representam a interface anterior até a
 validação das novas capturas. Exportação móvel, histórico e retomada
 de downloads públicos ainda pendentes. Nenhum download protegido incluído.
+
+### Loja independente — capturas aprovadas e novas fontes
+
+A revisão 4ed2bef foi integrada à main após Nexus CI, Rust Desktop e
+Community Watch aprovados. As capturas reais de CI abaixo são da revisão
+anterior (Flutter com catálogo público, Desktop com IPC de demonstração).
+
+<img src="docs/images/store-public/phone-store-public.png" alt="Nexus Store Android sem sessão" width="280">
+
+![Nexus Store Windows, captura do teste de interface anterior](docs/images/store-public/windows-store-public.png)
+
+A nova revisão acrescenta Omni360 (46 metadados de ports/homebrew) e
+GODSend (importação de manifesto derivado de content.db do Aurora).
+As fontes não incluem downloads de jogos comerciais nem habilitam
+instalação. O download direto autorizado permanece separado. A imagem
+abaixo é uma **prévia de layout**, não captura da nova build.
+
+![Prévia de layout da Nexus Store com Omni360 e GODSend no PC e smartphone](docs/images/store-public/store-providers-concept.png)
+
+[Testes da versão anterior: Android](https://github.com/MichaelPriest/Nexus360/actions/runs/52810725958) ·
+[Windows](https://github.com/MichaelPriest/Nexus360/actions/runs/52810725993).
+Os novos testes e capturas de interface aguardam CI. Veja
+[importação e limites](docs/store-discovery.md).

@@ -1,0 +1,282 @@
+{
+  "version": 1,
+  "provider_id": "omni360",
+  "items": [
+    {
+      "item_id": "omni-15041ffe2c62b029f3002ab7aaf629bc",
+      "title": "AnyLink 360",
+      "kind": "homebrew",
+      "state": "unverified"
+    },
+    {
+      "item_id": "omni-1c93c4ab8d9f09dc51e3081ae3f0c320",
+      "title": "Blue360",
+      "kind": "homebrew",
+      "state": "unverified"
+    },
+    {
+      "item_id": "omni-42487d4bae7164a8e042c0d33af16412",
+      "title": "Replay 360 Ultra",
+      "kind": "homebrew",
+      "state": "unverified"
+    },
+    {
+      "item_id": "omni-6f0bdc7a726bc8db327c1ca5cb8a2b1c",
+      "title": "Stremio360",
+      "kind": "homebrew",
+      "state": "unverified"
+    },
+    {
+      "item_id": "omni-807401d8a94684194c5608692e04a9c6",
+      "title": "Tube360",
+      "kind": "homebrew",
+      "state": "unverified"
+    },
+    {
+      "item_id": "omni-134bd5dfab1bdcb13892c6448f288774",
+      "title": "XenonNow",
+      "kind": "homebrew",
+      "state": "unverified"
+    },
+    {
+      "item_id": "omni-a5c5e2b19a428e40448c2bd5f96110dd",
+      "title": "360rdle",
+      "kind": "port",
+      "state": "unverified"
+    },
+    {
+      "item_id": "omni-825ed99c29ace38781c2f5e236963361",
+      "title": "360Sweeper",
+      "kind": "port",
+      "state": "unverified"
+    },
+    {
+      "item_id": "omni-8f0857c28d258c9c79682cce7f294c33",
+      "title": "Ace Driver Collection",
+      "kind": "port",
+      "state": "requires_assets"
+    },
+    {
+      "item_id": "omni-d643590d85bd4a493a52b4df7db04030",
+      "title": "Among Us",
+      "kind": "port",
+      "state": "unverified"
+    },
+    {
+      "item_id": "omni-b1e6359616e9759e31628a08e5349cca",
+      "title": "Armed Police Batrider",
+      "kind": "port",
+      "state": "requires_assets"
+    },
+    {
+      "item_id": "omni-5853634cabb606c199e529b5cb2c2ab2",
+      "title": "Crash Team Racing",
+      "kind": "port",
+      "state": "requires_assets"
+    },
+    {
+      "item_id": "omni-0d579dbbac056d30605cc2b53c8f7602",
+      "title": "Daytona USA 2: Power Edition",
+      "kind": "port",
+      "state": "requires_assets"
+    },
+    {
+      "item_id": "omni-2b0466111f4924665f501f8e8479b9db",
+      "title": "Dirt Dash",
+      "kind": "port",
+      "state": "requires_assets"
+    },
+    {
+      "item_id": "omni-e842043d29b5ca8a755f1795057adfca",
+      "title": "Driver 2",
+      "kind": "port",
+      "state": "requires_assets"
+    },
+    {
+      "item_id": "omni-03d5bf69ec3dc203dfa917aeebd1c681",
+      "title": "Flappy Bird",
+      "kind": "port",
+      "state": "unverified"
+    },
+    {
+      "item_id": "omni-865600fb00f73a85452084ec55238b0c",
+      "title": "GoldenEye 007",
+      "kind": "port",
+      "state": "requires_assets"
+    },
+    {
+      "item_id": "omni-aeffe70e763626e3bf789cc13749d811",
+      "title": "Grand Theft Auto III",
+      "kind": "port",
+      "state": "unverified"
+    },
+    {
+      "item_id": "omni-5ad7bbdb06634713e87bbb06324b6cf1",
+      "title": "Grand Theft Auto: Vice City",
+      "kind": "port",
+      "state": "unverified"
+    },
+    {
+      "item_id": "omni-aa4477c2373a976ea39a8a0f4eb46f13",
+      "title": "Grand Theft Auto: Vice City Stories",
+      "kind": "port",
+      "state": "requires_assets"
+    },
+    {
+      "item_id": "omni-07825c3c56b39f3840d47fb1dc775b97",
+      "title": "Half-Life",
+      "kind": "port",
+      "state": "unverified"
+    },
+    {
+      "item_id": "omni-5d9e1a7aacf39b0306b244d4cb8059a9",
+      "title": "Hexen II",
+      "kind": "port",
+      "state": "unverified"
+    },
+    {
+      "item_id": "omni-458e62efe85b2a743a200d334806cb95",
+      "title": "Killer Instinct",
+      "kind": "port",
+      "state": "requires_assets"
+    },
+    {
+      "item_id": "omni-aec099c179d241cb19786741e1dcf216",
+      "title": "Mombo Quest (demo)",
+      "kind": "port",
+      "state": "unverified"
+    },
+    {
+      "item_id": "omni-6805296bbb4e07eda1d016e87f4f0890",
+      "title": "OpenWheels (Happy Wheels)",
+      "kind": "port",
+      "state": "unverified"
+    },
+    {
+      "item_id": "omni-fb8a98dbb4620bcfe25be4ea86ff493a",
+      "title": "Plants vs. Zombies 2",
+      "kind": "port",
+      "state": "unverified"
+    },
+    {
+      "item_id": "omni-7661ec93893ac9c797bff8ec5c34ba2c",
+      "title": "Red Ball",
+      "kind": "port",
+      "state": "unverified"
+    },
+    {
+      "item_id": "omni-a237dc71ef9fee721ded98b40dc4ea2e",
+      "title": "Resident Evil 4",
+      "kind": "port",
+      "state": "requires_assets"
+    },
+    {
+      "item_id": "omni-50ccf3c21f5d1dc0bba52475f3c06b5f",
+      "title": "Ridge Racer Collection",
+      "kind": "port",
+      "state": "requires_assets"
+    },
+    {
+      "item_id": "omni-479eff529b83917b97323bae1f496926",
+      "title": "Scud Race",
+      "kind": "port",
+      "state": "requires_assets"
+    },
+    {
+      "item_id": "omni-4d7bdee6493b969a7d5caedd4d0c916d",
+      "title": "Sega Rally Championship",
+      "kind": "port",
+      "state": "requires_assets"
+    },
+    {
+      "item_id": "omni-3e5bac5e8968773239d23430b59319ab",
+      "title": "Sonic 3 A.I.R.",
+      "kind": "port",
+      "state": "requires_assets"
+    },
+    {
+      "item_id": "omni-e1cd3ae45024b4a668cd4fb7913e409c",
+      "title": "Sonic Robo Blast 2",
+      "kind": "port",
+      "state": "unverified"
+    },
+    {
+      "item_id": "omni-89a67a220b0331a3e6a8ddd6206b72ec",
+      "title": "Star Fox 64",
+      "kind": "port",
+      "state": "requires_assets"
+    },
+    {
+      "item_id": "omni-605f3cf5d9a8deebdaa47f782f199327",
+      "title": "Super Mario All-Stars",
+      "kind": "port",
+      "state": "requires_assets"
+    },
+    {
+      "item_id": "omni-d1e99b86b4a73e825aab15b57fe9e555",
+      "title": "Super Mario Sunshine",
+      "kind": "port",
+      "state": "requires_assets"
+    },
+    {
+      "item_id": "omni-9b3ddd785ccf5a10cd2d79c20a5a201f",
+      "title": "Super Smash Bros.",
+      "kind": "port",
+      "state": "requires_assets"
+    },
+    {
+      "item_id": "omni-39609e05562ecd184f1e49788aa7c8c1",
+      "title": "Super Smash Bros. Melee",
+      "kind": "port",
+      "state": "requires_assets"
+    },
+    {
+      "item_id": "omni-f70ddd3d1184fc158ade4d7373b640c4",
+      "title": "Tetris Attack",
+      "kind": "port",
+      "state": "requires_assets"
+    },
+    {
+      "item_id": "omni-b8ca93dcd7e2f8d31b1668dd8048c5de",
+      "title": "Tomb Raider",
+      "kind": "port",
+      "state": "unverified"
+    },
+    {
+      "item_id": "omni-56afbeacffc3bf1de7a93a6b37b00493",
+      "title": "Virtua Fighter",
+      "kind": "port",
+      "state": "requires_assets"
+    },
+    {
+      "item_id": "omni-fc4cf8a69ea9bef0a75764c257238cb6",
+      "title": "Virtua Racing",
+      "kind": "port",
+      "state": "requires_assets"
+    },
+    {
+      "item_id": "omni-cb16e7666030ea04b3af1e1532a8e3d7",
+      "title": "WiiDash 360 (Geometry Dash)",
+      "kind": "port",
+      "state": "unverified"
+    },
+    {
+      "item_id": "omni-c440bb8f6af9c8742edf08b0c72a616a",
+      "title": "Zelda: Majora's Mask",
+      "kind": "port",
+      "state": "requires_assets"
+    },
+    {
+      "item_id": "omni-f7a8428a3d3eba2e768b56f681f67007",
+      "title": "Zelda: Ocarina of Time",
+      "kind": "port",
+      "state": "requires_assets"
+    },
+    {
+      "item_id": "omni-0db073d6cedc6e8532368ccdf6e7bf34",
+      "title": "Zelda: Twilight Princess",
+      "kind": "port",
+      "state": "requires_assets"
+    }
+  ]
+}

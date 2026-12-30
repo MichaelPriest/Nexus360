@@ -151,6 +151,15 @@ void main(){
       expect(find.text('Baixar neste dispositivo'),findsOneWidget);
       expect(find.text('Conecte um serviço para consultar outros catálogos.'),findsOneWidget);
     }));
+  testWidgets('mobile community store shows Omni360 and GODSend',(tester)=>render(tester,const Size(390,844),'phone-store-community',
+    interaction:(tester)async{
+      await tester.tap(find.text('Abrir Nexus Store sem console'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Catálogos da comunidade'));
+      await tester.pumpAndSettle();
+      expect(find.text('Omni360 • 46'),findsOneWidget);
+      expect(find.text('GODSend • 0'),findsOneWidget);
+    }));
   testWidgets('mobile store discovery is read-only',(tester)=>render(tester,const Size(390,844),'phone-store-discovery',
     preview:demoStore,interaction:(tester)async{
       expect(find.text('Nexus Store'),findsOneWidget);

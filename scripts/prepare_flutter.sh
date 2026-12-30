@@ -8,6 +8,7 @@ flutter create --project-name nexus360 --org io.nexus360 --platforms=android,ios
 cp "$root/apps/client/pubspec.yaml" "$dest/pubspec.yaml"
 mkdir -p "$dest/assets"
 cp "$root/release/direct-store.json" "$dest/assets/direct-store.json"
+cp "$root/release/omni360-discovery.json" "$dest/assets/omni360-discovery.json"
 printf "analyzer:\n  errors:\n    unused_import: error\n" > "$dest/analysis_options.yaml"
 cp "$root/apps/client/lib/"*.dart "$dest/lib/"
 cp "$root/apps/client/test/"*.dart "$dest/test/"

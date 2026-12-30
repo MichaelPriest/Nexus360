@@ -21,3 +21,7 @@
 
 .player-summary{display:flex;align-items:center;gap:18px}.player-summary>div:last-child{min-width:0;overflow-wrap:anywhere}.player-score{display:block;color:var(--accent,#c0f66b);font-size:36px;line-height:1.2}.player-game{border:1px solid #29443a;border-radius:10px;padding:14px;min-width:0;overflow-wrap:anywhere}.player-game p{margin:6px 0 10px}.player-game progress{width:100%}
 aside nav{min-height:0;overflow-y:auto}
+
+.source-tabs{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 12px}.source-tabs button[aria-pressed=true]{background:#254534;border-color:#8dbb61;color:#c4f69d}.source-tabs span{margin-left:8px;font-size:12px;opacity:.8}.community-catalog label{margin:12px 0}.source-import{padding:12px;border:1px solid #365448;border-radius:9px}.source-import small{color:#9eb7a9}
+
+.inventory-row .device-text small{display:block;color:#9eb7a9;margin-top:4px;font-size:12px}

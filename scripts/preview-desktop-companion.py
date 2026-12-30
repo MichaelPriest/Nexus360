@@ -1,6 +1,7 @@
 """Exercise built React UI using a mocked Tauri bridge; no console or credentials."""
 from pathlib import Path
 import subprocess
+import json
 import time
 import urllib.request
 from playwright.sync_api import sync_playwright, expect
@@ -15,6 +16,7 @@ MOCK = """
     media:{state:'stopped', position_seconds:0, duration_seconds:900}};
   window.__TAURI_INTERNALS__ = {invoke: async (command, args={}) => {
     switch(command){
+      case 'community_omni_manifest': return OMNI_LITERAL;
       case 'public_store_items': return [{id:'fixture',title:'Port de demonstração',version:'1.0',filename:'demo.zip',size_bytes:1024,sha256:'a'.repeat(64),requires_assets:true}];
       case 'validate_endpoint': return '127.0.0.1:47360';
       case 'pair_console': return {mode:'simulator',endpoint:'127.0.0.1:47360',
@@ -49,6 +51,8 @@ MOCK = """
   }};
 }
 """
+
+MOCK = MOCK.replace("OMNI_LITERAL", json.dumps((ROOT/"release"/"omni360-discovery.json").read_text()))
 
 def connect(page, capability):
     page.add_init_script(f"({MOCK})({str(capability).lower()})")
@@ -86,7 +90,19 @@ def main():
             expect(page.get_by_role("button",name="Baixar neste PC")).to_be_enabled()
             expect(page.get_by_text("Port de demonstração")).to_be_visible()
             expect(page.get_by_text("Sem sessão",exact=True)).to_be_visible()
-            page.screenshot(path=OUTPUT/"windows-store-public.png",animations="disabled")
+            expect(page.get_by_role("heading",name="Catálogos da comunidade")).to_be_visible()
+            expect(page.get_by_role("button",name="Omni360 46")).to_be_visible()
+            page.screenshot(path=OUTPUT/"windows-store-public.png",animations="disabled",full_page=True)
+            page.get_by_role("button",name="GODSend 0").click()
+            expect(page.get_by_text("Nenhum item neste catálogo.")).to_be_visible()
+            page.locator('input[type=file]').set_input_files({
+               "name":"godsend-local.json","mimeType":"application/json",
+               "buffer":json.dumps({"version":1,"provider_id":"godsend-local","items":[
+                 {"item_id":"godsend-00000001","title":"Título de demonstração","kind":"xbox360","state":"requires_pc"}
+               ]}).encode()
+            })
+            expect(page.get_by_text("Título de demonstração",exact=True)).to_be_visible()
+            page.screenshot(path=OUTPUT/"windows-store-godsend.png",animations="disabled",full_page=True)
             page.close()
             page = browser.new_page(viewport={"width":1440,"height":900})
             connect(page,False)

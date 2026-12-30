@@ -18,3 +18,4 @@ flutter:
   uses-material-design: true
   assets:
     - assets/direct-store.json
+    - assets/omni360-discovery.json

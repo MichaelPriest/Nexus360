@@ -3,6 +3,7 @@ import 'client.dart';
 import 'nexus_ui.dart';
 import 'store_discovery.dart';
 import 'direct_store_ui.dart';
+import 'community_catalog_ui.dart';
 
 class NexusDiscoveryView extends StatefulWidget {
   final NexusClient? client;
@@ -54,7 +55,7 @@ class _NexusDiscoveryViewState extends State<NexusDiscoveryView> {
     final result=page;
     return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
       const NexusHeading('Nexus Store','Ports e homebrew'),
-      if(widget.previewData==null)...[const SizedBox(height:12),const NexusDirectStore()],
+      if(widget.previewData==null)...[const SizedBox(height:12),const NexusDirectStore(),const SizedBox(height:12),const NexusCommunityCatalog()],
       if(widget.client==null&&widget.previewData==null)const Padding(padding:EdgeInsets.only(top:12),child:Text('Conecte um serviço para consultar outros catálogos.')),
       if(widget.client!=null||widget.previewData!=null)...[
       const SizedBox(height:12),

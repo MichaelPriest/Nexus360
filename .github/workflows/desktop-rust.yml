@@ -6,6 +6,7 @@ on:
     paths:
       - 'apps/desktop/**'
       - 'release/direct-store.json'
+      - 'release/omni360-discovery.json'
       - 'core/rust/**'
       - 'scripts/smoke-rust-client.py'
       - 'scripts/preview-desktop-companion.py'
@@ -18,6 +19,7 @@ on:
     paths:
       - 'apps/desktop/**'
       - 'release/direct-store.json'
+      - 'release/omni360-discovery.json'
       - 'core/rust/**'
       - 'scripts/smoke-rust-client.py'
       - 'scripts/preview-desktop-companion.py'

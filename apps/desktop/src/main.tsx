@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { invoke, Channel } from '@tauri-apps/api/core';
 import './style.css';
+import { CommunityCatalog } from './community_catalog';
 
 type Device = {
   host: string; port: number; name: string; mode: string; pairing_available: boolean;
@@ -326,6 +327,7 @@ function App() {
             {transferError&&transfer&&<p className="error" role="alert">{transferError}</p>}
             {publicReceipt&&<div role="status"><strong>SHA-256 conferido</strong><p>Arquivo salvo:</p><code className="hash">{publicReceipt.local_path}</code></div>}
           </section>
+          <CommunityCatalog/>
           {!status?.store_discovery&&<p>Conecte um serviço para consultar catálogos adicionais.</p>}
           {status?.store_discovery&&<>
           <div className="notice"><strong>Consulta de metadados</strong><p>Ports e homebrew de provedores externos. Os registros não são ofertas de download e sua compatibilidade não foi homologada.</p></div>

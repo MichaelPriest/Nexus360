@@ -114,3 +114,34 @@ externos. O usuário inicia a transferência do port na origem.
 O manifesto é de distribuição por origem, não autorização para redistribuir
 o port, nem prova de que o ZIP é seguro. O estado de descoberta original
 continua não instalável e exige os assets próprios.
+
+## Omni360 e GODSend sem console (clientes)
+
+O snapshot embutido [omni360-discovery.json](../release/omni360-discovery.json)
+foi normalizado do featured.json público do Omni360, revisão
+602c9802da583726269abecbe3c2c6477b2df778, blob ee55512d0147df315fd42e616b4bbb99898b2aa0.
+São 46 entradas: 40 ports e 6 homebrews, 25 exigem arquivos originais e
+21 aguardam verificação. Somente título, ID estável, categoria e estado.
+Não inclui URLs, capas, binários ou arquivos do jogo. O download direto
+revisado permanece separado; a contagem pode mudar em revisão futura.
+
+O GODSend 2.14.5 oferece exportação de DBs do Aurora. O utilitário independente
+`scripts/import_godsend_library.py` lê somente uma cópia local de `content.db`
+com `ContentItems(TitleId, TitleName)`. Não precisa de FTP, servidor GODSend,
+settings.db, caminhos do console ou contas. Exemplo no PC:
+
+```powershell
+python scripts/import_godsend_library.py C:\Exports\content.db C:\Exports\godsend-local.json
+```
+
+O manifesto JSON gerado pode ser escolhido na aba GODSend em Windows e
+Flutter, sem parear o Xbox. Copie-o para o celular por um meio autorizado.
+Os títulos duplicados por TitleId são condensados; o resultado é metadata
+local (requires_pc), não oferta de jogo. Arquivos, links de arquivos
+comerciais, imagens, descrição e credenciais não são importados.
+Nenhum conteúdo é enviado ao Nexus360 ou ao GODSend. A lista fica em
+memória enquanto a tela está aberta; importação direta de SQLite no
+aplicativo, sincronização automática, downloads de pacotes do GODSend e
+envio ao console não estão implementados. Os testes usam bancos sintéticos,
+não uma biblioteca real. A navegação independente e a importação são
+verificadas em CI; compatibilidade física continua pendente.

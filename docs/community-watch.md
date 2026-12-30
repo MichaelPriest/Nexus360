@@ -64,3 +64,14 @@ O manifesto direto referencia exclusivamente essa distribuição do autor,
 com o tamanho e digest publicados no GitHub; o Nexus360 não hospeda
 nem incorpora o ZIP, não executa e não reivindica direitos sobre a obra.
 Metadados de release não são auditoria do conteúdo nem homologação.
+
+## Catálogos visíveis nos clientes
+
+Omni360 master 602c9802 e GODSend main 5390c553 não mudaram na conferência
+de 30/12/2026. O primeiro publicou 46 entradas no featured.json atual;
+aproveitamento somente de metadados factuais com atribuição.
+O [serviço de biblioteca do GODSend](https://github.com/ghostyshell/GODSend-360/blob/5390c553a98ed7d7e76be0997768a32bdc0483ec/src/electron-app/services/auroraLibraryService.ts)
+consulta TitleId e TitleName de ContentItems no content.db. A integração
+independente lê somente esses campos de uma cópia exportada, sem adotar
+o servidor, importadores de fontes comerciais ou rotinas FTP. Nenhuma
+dependência externa ou pacote fechado foi incorporado.
