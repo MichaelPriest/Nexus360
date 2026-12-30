@@ -62,3 +62,17 @@ no Flutter, a biblioteca pode fornecer a capa de um item GODSend pelo
 Title ID. Nenhuma capa oficial é embutida. O placeholder sinaliza ausência
 de imagem. Veja [XboxUnity: avaliação e contrato](xboxunity.md), que separa
 capas, consulta de Title Updates, transferência autorizada e System Link.
+
+## Barreira de manutenção (modelo host)
+
+`JobQueue.begin_maintenance()` usa a mesma transação de escrita imediata
+que a reivindicação de novo trabalho. Recusa se houver atividade
+(transferring, verifying, installing ou estado desconhecido), ou se
+uma barreira já estiver ativa. A barreira fica persistida em SQLite
+e impede `claim_next()` inclusive após reinício do processo.
+Jobs queued/paused não são descartados; edição da fila continua local.
+`end_maintenance()` libera explicitamente; não há liberação automática
+na recuperação. O componente é modelo de host, não API remota,
+e não autoriza operação de manutenção do Xbox. Um futuro coordenador
+deverá garantir ownership exclusivo e validar segurança de desligamento,
+integridade e recuperação. Sem execução, reinício ou atualização de XEX.

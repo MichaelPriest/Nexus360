@@ -22,6 +22,11 @@ class JobQueue:
             db.execute("BEGIN IMMEDIATE")
             if "priority" not in [row["name"] for row in db.execute("PRAGMA table_info(jobs)")]:
                 db.execute("ALTER TABLE jobs ADD COLUMN priority INTEGER NOT NULL DEFAULT 0")
+            db.execute("""CREATE TABLE IF NOT EXISTS queue_control (
+                singleton INTEGER PRIMARY KEY CHECK(singleton=1),
+                maintenance_hold INTEGER NOT NULL CHECK(maintenance_hold IN (0,1))
+            )""")
+            db.execute("INSERT OR IGNORE INTO queue_control(singleton,maintenance_hold) VALUES(1,0)")
             db.execute("DROP INDEX IF EXISTS active_item")
             db.execute("""CREATE UNIQUE INDEX IF NOT EXISTS active_item
                 ON jobs(provider_id,item_id) WHERE state IN ('queued','paused','transferring','verifying','installing')""")
@@ -77,6 +82,9 @@ class JobQueue:
             return None
         with closing(self.connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
+            control = db.execute("SELECT maintenance_hold FROM queue_control WHERE singleton=1").fetchone()
+            if control is None or control["maintenance_hold"] != 0:
+                return None
             if db.execute("SELECT 1 FROM jobs WHERE state IN ('transferring','verifying','installing') LIMIT 1").fetchone():
                 return None
             row = db.execute("SELECT id FROM jobs WHERE state='queued' ORDER BY priority DESC,created_at,id LIMIT 1").fetchone()
@@ -84,6 +92,31 @@ class JobQueue:
                 return None
             db.execute("UPDATE jobs SET state='transferring' WHERE id=?", (row["id"],))
             return dict(db.execute("SELECT * FROM jobs WHERE id=?", (row["id"],)).fetchone())
+
+    def begin_maintenance(self):
+        """Persist a claim barrier only when there is no active or unknown work.
+
+        No restart, shutdown, update or file action is performed. A paused or
+        queued job is preserved. The caller must separately own the operation.
+        """
+        with closing(self.connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            control = db.execute("SELECT maintenance_hold FROM queue_control WHERE singleton=1").fetchone()
+            if control is None or control["maintenance_hold"] != 0:
+                return False
+            busy = db.execute("""SELECT 1 FROM jobs WHERE state NOT IN
+                ('queued','paused','cancelled','verified','failed') LIMIT 1""").fetchone()
+            if busy:
+                return False
+            db.execute("UPDATE queue_control SET maintenance_hold=1 WHERE singleton=1")
+            return True
+
+    def end_maintenance(self):
+        """Explicitly release a previously acquired barrier; never auto on boot."""
+        with closing(self.connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            cursor = db.execute("UPDATE queue_control SET maintenance_hold=0 WHERE singleton=1 AND maintenance_hold=1")
+            return cursor.rowcount == 1
 
     def recover_interrupted(self):
         """Call only after acquiring exclusive worker ownership and before starting transfers."""
@@ -108,3 +141,4 @@ class JobQueue:
             cursor = db.execute("UPDATE jobs SET state=? WHERE id=? AND state='verifying'", ("verified" if success else "failed",ident))
             if cursor.rowcount != 1:
                 raise ValueError("invalid verification state")
+

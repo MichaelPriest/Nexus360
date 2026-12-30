@@ -100,3 +100,14 @@ Não adotar sua instalação em lote: Nexus360 precisa manter independência
 da dashboard e verificar identidade e integridade antes de qualquer
 transferência. A revisão atual limita-se a metadados offline; nenhuma
 dependência, pacote ou rotina desse repositório foi incorporada.
+
+## Revisão do CI 52829484513
+
+Onze fontes inalteradas, Omni360 avançou de 602c9802 para
+[7194186](https://github.com/JustGillin/omni360/commit/7194186ff1f37937e9acbc72a1e729a4160da58a).
+A mudança trata a atualização da dashboard quando trabalhos estão
+pausados versus em execução e ajusta traduções. Não há alteração do
+catálogo entre esses commits. Referência de comportamento revisada,
+registro atualizado; nenhuma dependência/código externo incorporado.
+A fila de laboratório do Nexus usa uma barreira transacional própria,
+persistida, que impede novas reivindicações até liberação explícita.

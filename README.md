@@ -519,3 +519,36 @@ de catálogo explícita e o indicador de carregamento público não anima
 indefinidamente. Limite de tempo no job e etapa de testes previne execução
 sem limite operacional. Novo CI pendente; nenhuma compatibilidade física
 declarada.
+
+### Central de TUs — revisão aprovada e integrada à main
+
+O commit [90bc26f](https://github.com/MichaelPriest/Nexus360/commit/90bc26f692660e52cb78f3e46e6b9ee838b1aac6)
+foi integrado à main após aprovação dos três workflows, com 53 testes
+Flutter aprovados e APK compilado. Windows Rust/Tauri também aprovado.
+As capturas abaixo são obtidas dos artefatos reais de CI e revisadas;
+dados de TU e do cenário comunitário são fictícios. Nenhum Xbox físico
+foi usado; as capas ainda dependem de importação local.
+
+<img src="docs/images/store-tu/phone-store-public.png" alt="Loja Android sem console, com catálogo público" width="280"> <img src="docs/images/store-tu/phone-title-updates.png" alt="Painel offline de revisão de TUs no celular" width="280">
+
+![Painel XboxUnity Title Updates na interface React/Tauri simulada](docs/images/store-tu/windows-title-updates.png)
+
+[Grade comunitária Flutter com fixture](docs/images/store-tu/phone-store-community.png) ·
+[APK experimental](https://github.com/MichaelPriest/Nexus360/actions/runs/52829484499/artifacts/18272948173) ·
+[EXE experimental](https://github.com/MichaelPriest/Nexus360/actions/runs/52829484496/artifacts/18273947143) ·
+[CI Android](https://github.com/MichaelPriest/Nexus360/actions/runs/52829484499) ·
+[CI Windows](https://github.com/MichaelPriest/Nexus360/actions/runs/52829484496).
+
+### Fila persistente — barreira de manutenção
+
+A fila de laboratório passa a persistir uma barreira transacional de
+manutenção. Trabalhos aguardando ou pausados permanecem no banco; a
+barreira só é obtida sem trabalhos ativos ou desconhecidos e impede
+novas reivindicações de trabalho até liberação explícita. A reabertura
+do banco não libera a barreira. Testes locais de corrida, persistência,
+estados e recuperação aprovados. Não reinicia console, não atualiza
+plugin, não modifica arquivos de jogo; controle exclusivo da operação
+e integração residente ainda pendentes. Referência comunitária:
+[Omni360 7194186](https://github.com/JustGillin/omni360/commit/7194186ff1f37937e9acbc72a1e729a4160da58a).
+Implementação independente no modelo de host, sem incorporar código
+externo. CI desta revisão pendente.

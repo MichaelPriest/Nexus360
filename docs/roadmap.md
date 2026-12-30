@@ -168,3 +168,9 @@ Painel offline XboxUnity/TUs em Flutter e React/Tauri implementado em
 fonte com paginação, relatório local e estado não verificado, sem
 downloads. Compilação e capturas de CI pendentes; nenhum avanço de
 homologação do residente.
+
+Painel offline e capturas validados no CI 52829484499 e 52829484496,
+integrados à main. Barreira persistente de manutenção da fila host
+implementada e testada localmente; nenhum update/restart real é efetuado.
+Faltam integrar ownership exclusivo e protocolo, além de prova de
+lifecycle, transferências e Guide em hardware.
