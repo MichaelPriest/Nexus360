@@ -147,3 +147,22 @@ relatada não significa base livre. O inventário não inclui reservas
 nem certifica a origem física; não pode ser convertido automaticamente
 em mapa completo e nunca autoriza carregamento. Testes locais usam
 capturas artificiais, não um Xbox.
+
+## Diagnóstico de permanência em troca de título
+
+O candidato v1 acrescenta o marcador `NexusConnect title observation v1`
+após BEGIN e uma amostra por heartbeat, com número correspondente e
+estado `baseline`, `same`, `changed` ou `unavailable`. O slot exportado
+`XexExecutableModuleHandle` é lido uma vez por heartbeat; nunca acessamos
+a estrutura do handle. Zero interrompe a continuidade e a próxima amostra
+válida vira baseline. O parser aceita logs legados sem marcador nem
+amostras; em v1 rejeita amostra duplicada, fora de ordem, estado impossível
+ou ausência antes do próximo evento. Um log truncado permanece incompleto.
+
+O relatório inclui contadores de amostras, mudanças e indisponibilidade.
+Não registra nomes, IDs nem endereços de títulos. Mesmo uma mudança
+observada não comprova a identidade do título, a duração residente ou a
+execução física. Handles podem ser reciclados ou mudar entre amostras;
+uma futura coleta deve cruzar eventos e mapas independentes. Ausência de
+mudanças não é prova de continuidade. Nenhuma autorização de carga é
+alterada por esse diagnóstico.

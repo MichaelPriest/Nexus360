@@ -18,8 +18,14 @@ módulo residente, não comprova execução, estabilidade ou duração residente
   foi recebido. Conflitos com outros plugins são possíveis. A checagem
   de kernel dentro do módulo ocorre **depois** do load e não previne
   colisões; o endereço precisa ser verificado antes de qualquer carga.
-- Apenas log do começo, 24 heartbeats separados por 5 s e solicitação de
-  retorno/descarregamento. Falha do delay retorna antecipadamente.
+- Log do começo, 24 heartbeats separados por 5 s e retorno do worker,
+  sem solicitação de descarregamento. Falha do delay retorna
+  antecipadamente. O diagnóstico v1 lê uma vez por heartbeat o slot
+  volátil de handle do título documentado em kernel.h e compara valores
+  opacos, sem acessar a estrutura apontada. Registra apenas baseline,
+  same, changed ou unavailable, nunca o valor do handle ou nome do jogo.
+  Uma ausência invalida a comparação seguinte; mesma amostra não
+  garante continuidade e mudanças entre amostras podem passar despercebidas.
   Sem sockets, TLS, hook, persistência, comandos, alteração de NAND,
   boot, Guide ou download. O path de log proposto é
   \\Device\\Harddisk0\\Partition1\\Nexus360-Test\\resident.log;
@@ -31,8 +37,8 @@ módulo residente, não comprova execução, estabilidade ou duração residente
   impede a criação repetida de worker no mesmo módulo. O loader deverá
   adquirir e liberar sua própria referência após comprovar o encerramento.
   O módulo pode continuar carregado após a janela de diagnóstico; não
-  descarregar externamente ou usar boot automático. A variante ainda
-  precisa de cross-build e validação física; nunca usar o primeiro build
+  descarregar externamente ou usar boot automático. A primeira variante corrigida passou no cross-build 52751559120;
+  a observação de título requer novo cross-build e validação física; nunca usar o primeiro build
   para carga.
 - XNet no SDK está documentado com XNCALLER_TITLE; não delegar chamadas
   de rede de título a uma thread de sistema sem comprovação de contrato e

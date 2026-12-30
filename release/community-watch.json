@@ -7,6 +7,7 @@
     {"repo": "xenosworks/mbedtls-xenon", "branch": "xenon", "reviewed": "591b04adbec4bc5582649601f4407506a610162b"},
     {"repo": "proferabg/pploader", "branch": "main", "reviewed": "3568d92d3327b397ec64997568de4cb9ae80b631"},
     {"repo": "JustGillin/omni360", "branch": "master", "reviewed": "602c9802da583726269abecbe3c2c6477b2df778"},
-    {"repo": "ghostyshell/GODSend-360", "branch": "main", "reviewed": "5390c553a98ed7d7e76be0997768a32bdc0483ec"}
+    {"repo": "ghostyshell/GODSend-360", "branch": "main", "reviewed": "5390c553a98ed7d7e76be0997768a32bdc0483ec"},
+    {"repo": "xecli/x360controller", "branch": "main", "reviewed": "1a38dd4751fda2861ccb06d4f1e1b5599af4aec0"}
   ]
 }

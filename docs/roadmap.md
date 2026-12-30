@@ -133,3 +133,8 @@ autorização de instalação.
 
 Monitoramento de projetos externos e importação offline de inventário parcial
 implementados; ver [revisão da comunidade](community-watch.md).
+
+Diagnóstico v1 de mudança de handle do título implementado em fonte, com
+teste de host e validação offline de logs. Cross-build e permanência real
+em hardware não comprovados nesta revisão de fonte. Registro comunitário
+ampliado para oito fontes, sem instalação de dependências.

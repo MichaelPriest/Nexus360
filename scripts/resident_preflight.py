@@ -143,14 +143,34 @@ def check_log(raw):
     ticks = 0
     delay_failed = False
     ended = False
-    for line in lines[1:]:
+    title_protocol = len(lines) > 1 and lines[1] == "NexusConnect title observation v1"
+    title_samples = title_changes = title_unavailable = 0
+    title_known = False
+    pending_sample = False
+    for line in lines[2 if title_protocol else 1:]:
         require(not ended, "unexpected line after END; one fresh capture required")
         match = re.fullmatch(r"NexusConnect heartbeat ([0-9]{1,2})", line)
         failure = re.fullmatch(r"NexusConnect delay failed after ([0-9]{1,2}) ticks", line)
         end = re.fullmatch(r"NexusConnect returning; ([0-9]{1,2}) ticks; unload NOT verified", line)
-        if match:
+        sample = re.fullmatch(r"NexusConnect title sample tick=([0-9]{1,2}) state=(baseline|same|changed|unavailable)", line)
+        if pending_sample:
+            require(sample is not None, "missing title sample after heartbeat")
+        if sample:
+            require(title_protocol and pending_sample and int(sample[1]) == ticks, "unexpected title sample")
+            state = sample[2]
+            if state == "unavailable":
+                title_known = False
+                title_unavailable += 1
+            else:
+                require((state == "baseline") != title_known, "invalid title sample state")
+                title_known = True
+                title_changes += int(state == "changed")
+            title_samples += 1
+            pending_sample = False
+        elif match:
             require(not delay_failed and int(match[1]) == ticks + 1 and ticks < 24, "invalid heartbeat order")
             ticks += 1
+            pending_sample = title_protocol
         elif failure:
             require(not delay_failed and ticks < 24 and int(failure[1]) == ticks, "invalid failure count")
             delay_failed = True
@@ -162,7 +182,10 @@ def check_log(raw):
     observation = "complete-return-log" if ended and not delay_failed else (
         "delay-failure" if delay_failed else "incomplete-log")
     return {"ticks": ticks, "return_logged": ended, "observation": observation,
-            "scope": "text only; timing, origin, physical execution and actual unload unverified"}
+            "title_observation_protocol": 1 if title_protocol else None,
+            "title_samples": title_samples, "title_handle_changes": title_changes,
+            "title_unavailable": title_unavailable,
+            "scope": "text only; timing, origin, title identity, residency, physical execution and actual unload unverified"}
 
 
 def main():

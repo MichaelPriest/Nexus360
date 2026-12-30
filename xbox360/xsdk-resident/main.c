@@ -1,12 +1,29 @@
 /* First system-DLL cross-build candidate. Not yet approved for console loading. */
 #include <xsdk/plugin.h>
 #include "lifecycle.h"
+#include "title_observation.h"
+
+static struct nexus_title_observer title_observer;
 
 static void emit(enum nexus_event event, unsigned index) {
     /* No user/title data; dedicated directory must already exist. */
     switch (event) {
-    case NEXUS_BEGIN: xsdk_plugin_log("NexusConnect diagnostic BEGIN"); break;
-    case NEXUS_HEARTBEAT: xsdk_plugin_log("NexusConnect heartbeat %u", index); break;
+    case NEXUS_BEGIN:
+        title_observer.previous = 0;
+        xsdk_plugin_log("NexusConnect diagnostic BEGIN");
+        xsdk_plugin_log("NexusConnect title observation v1");
+        break;
+    case NEXUS_HEARTBEAT: {
+        /* Read the SDK's imported volatile handle slot once; do not dereference
+           the handle itself or collect addresses, IDs or title names. */
+        uintptr_t current = XexExecutableModuleHandle ?
+            (uintptr_t)*XexExecutableModuleHandle : 0;
+        enum nexus_title_sample sample = nexus_observe_title(&title_observer, current);
+        xsdk_plugin_log("NexusConnect heartbeat %u", index);
+        xsdk_plugin_log("NexusConnect title sample tick=%u state=%s", index,
+                        nexus_title_sample_name(sample));
+        break;
+    }
     case NEXUS_DELAY_FAILED: xsdk_plugin_log("NexusConnect delay failed after %u ticks", index); break;
     case NEXUS_END: xsdk_plugin_log("NexusConnect returning; %u ticks; unload NOT verified", index); break;
     }

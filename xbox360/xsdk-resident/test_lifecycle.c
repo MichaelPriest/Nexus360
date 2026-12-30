@@ -1,4 +1,6 @@
 #include <assert.h>
+#include <string.h>
+#include "title_observation.h"
 #include "lifecycle.h"
 static unsigned event_count, calls, fail_at;
 static enum nexus_event events[32];
@@ -12,7 +14,22 @@ static int delay(unsigned ms) {
     assert(ms == 5000);
     return ++calls != fail_at;
 }
+static void test_title_observation(void) {
+    struct nexus_title_observer observer = {0};
+    assert(nexus_observe_title(&observer, 0) == NEXUS_TITLE_UNAVAILABLE);
+    assert(nexus_observe_title(&observer, 42) == NEXUS_TITLE_BASELINE);
+    assert(nexus_observe_title(&observer, 42) == NEXUS_TITLE_SAME);
+    assert(nexus_observe_title(&observer, 73) == NEXUS_TITLE_CHANGED);
+    assert(nexus_observe_title(&observer, 0) == NEXUS_TITLE_UNAVAILABLE);
+    assert(nexus_observe_title(&observer, 73) == NEXUS_TITLE_BASELINE);
+    assert(nexus_observe_title(&observer, 42) == NEXUS_TITLE_CHANGED);
+    assert(strcmp(nexus_title_sample_name(NEXUS_TITLE_CHANGED), "changed") == 0);
+    assert(strcmp(nexus_title_sample_name(NEXUS_TITLE_BASELINE), "baseline") == 0);
+    assert(strcmp(nexus_title_sample_name(NEXUS_TITLE_SAME), "same") == 0);
+    assert(strcmp(nexus_title_sample_name(NEXUS_TITLE_UNAVAILABLE), "unavailable") == 0);
+}
 int main(void) {
+    test_title_observation();
     assert(nexus_resident_trial(emit, delay));
     assert(event_count == NEXUS_HEARTBEATS + 2 && calls == NEXUS_HEARTBEATS);
     assert(events[0] == NEXUS_BEGIN);

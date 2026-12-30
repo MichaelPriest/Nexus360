@@ -380,3 +380,17 @@ não substitui mapa de reservas nem autoriza carga/unload.
 16 KiB, SHA-256 8972177fc1885dbaf38af9c1d6259c86beb807cb0ea1584448712b4484846146.
 Main integrada em c4ba6b0. Hardware e loader permanecem bloqueados.
 Sem mudanças visuais.
+
+### Diagnóstico de troca de título (candidato)
+
+O monitoramento comunitário integrou à main a revisão c13ebc4, após
+Nexus CI 52805955982 e Community Watch 52805956040 aprovados. Os sete
+heads anteriores não mudaram; [x360 Controller](docs/community-watch.md)
+é o oitavo projeto observado (referência, sem adoção do plugin fechado).
+O candidato residente acrescenta uma amostra de mudança do handle do
+título a cada heartbeat, sem capturar nomes, IDs ou endereços. O preflight
+valida a cadência e os estados, preservando leitura de logs legados.
+Cast de handle opaco, sem acesso à estrutura apontada. Testes locais de
+lifecycle e parser aprovados; cross-build e teste físico são independentes.
+Não instalar: base, loader e liberação continuam sem verificação física.
+Nenhuma alteração visual; imagens existentes preservadas.

@@ -70,6 +70,29 @@ class Preflight(unittest.TestCase):
             with self.subTest(data=data[:100]), self.assertRaises(ValueError):
                 pre.check_log(data)
 
+    def test_title_observation_log(self):
+        begin = b"NexusConnect diagnostic BEGIN\nNexusConnect title observation v1\n"
+        def pair(tick, state):
+            return f"NexusConnect heartbeat {tick}\nNexusConnect title sample tick={tick} state={state}\n".encode()
+        states = ["baseline", "same", "changed", "unavailable", "baseline"] + ["same"] * 19
+        complete = begin + b"".join(pair(i, state) for i, state in enumerate(states, 1))
+        complete += b"NexusConnect returning; 24 ticks; unload NOT verified\n"
+        result = pre.check_log(complete)
+        self.assertEqual(result["observation"], "complete-return-log")
+        self.assertEqual((result["title_samples"], result["title_handle_changes"],
+                          result["title_unavailable"]), (24, 1, 1))
+        self.assertEqual(pre.check_log(begin + b"NexusConnect heartbeat 1\n")["observation"], "incomplete-log")
+        for data in (begin + pair(1, "same"), begin + pair(1, "changed"),
+                     begin + pair(1, "baseline") + pair(2, "baseline"),
+                     begin + pair(1, "unavailable") + pair(2, "changed"),
+                     begin + b"NexusConnect heartbeat 1\n" + pair(2, "baseline"),
+                     begin + pair(1, "baseline") + b"NexusConnect title sample tick=1 state=same\n",
+                     begin + pair(1, "baseline").replace(b"tick=1", b"tick=2"),
+                     complete.replace(b"NexusConnect title sample tick=24 state=same\n", b""),
+                     complete.replace(b"NexusConnect title observation v1\n", b"")):
+            with self.subTest(data=data[:150]), self.assertRaises(ValueError):
+                pre.check_log(data)
+
     def test_new_policy_package(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = pathlib.Path(tmp)
