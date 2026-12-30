@@ -53,3 +53,13 @@ comprova presença do serviço durante jogos.
 
 A fase A não requer instalação de plugin e não modifica NAND, dashboard
 ou configurações de boot. A fase B continua bloqueada até evidência real.
+
+
+## Pacote unificado
+A revisão 747fa4c foi aprovada nos três workflows. Os IDs de run e artefato
+estão fixados em release/alpha1-sources.json. O workflow Alpha 1 package
+revalida conclusão, evento, commit e vínculo dos artefatos via API GitHub.
+O script confere flag XEX foreground, hash, commits XEX/Windows, formato PE32+
+x64 e estrutura/CRC do APK. Manifesto SHA-256 e proveniência são incluídos.
+Essas verificações não substituem assinatura, execução ou homologação.
+O XEX e clientes foram reunidos e verificados localmente; CI do pacote pendente.

@@ -1,0 +1,9 @@
+{
+  "source_commit": "747fa4c902754f2f00a72663fd3e4eea63cabc76",
+  "xsdk_commit": "74dfcca8d21c5fe83b59079ef0e032e62994c1a2",
+  "artifacts": {
+    "xex": {"run": 52737437457, "id": 18234683119, "name": "Nexus360-Alpha1-Foreground-Diagnostic", "workflow": "Nexus360 Alpha lifecycle XEX"},
+    "android": {"run": 52737437585, "id": 18234707930, "name": "Nexus360-preview-debug", "workflow": "Nexus CI"},
+    "windows": {"run": 52737437397, "id": 18236245326, "name": "Nexus360-Rust-Windows-x64-experimental", "workflow": "Nexus360 Rust Desktop"}
+  }
+}

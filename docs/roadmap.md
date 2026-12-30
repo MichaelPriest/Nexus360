@@ -104,6 +104,8 @@ Modelo de painel C++03 com gate de evidências, snapshots por valor, mailbox de 
 ### Alpha 1 — gate nativo
 Modelo portátil de lifecycle LAN, reconexão e shutdown aprovado no host;
 fonte XDK candidata com Start/Query/Stop e workflow XSDK para título
-foreground NexusAlphaProbe.xex. Cross-build pendente. O bloqueador do pacote
+foreground NexusAlphaProbe.xex. Cross-build aprovado (CI 52737437457). O bloqueador do pacote
 residente é um build real de módulo XDK/aberto compatível, com loader,
 consentimento/TLS e validação física. Ver [plano de teste](alpha1-test-plan.md).
+
+Pacote Alpha 1 foreground: APK, EXE e XEX aprovados na mesma revisão, manifesto de origem e SHA-256; montagem local aprovada, CI de embalagem pendente. Não substitui o módulo residente.

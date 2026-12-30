@@ -1,0 +1,47 @@
+name: Nexus360 Alpha 1 package
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/nexus-core, main]
+    paths:
+      - 'release/alpha1-sources.json'
+      - 'scripts/package_alpha.py'
+      - 'tests/test_alpha_package.py'
+      - '.github/workflows/alpha1-package.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test packaging policy
+        run: python3 -m unittest discover -s tests -p test_alpha_package.py -v
+      - name: Verify selected source runs and artifact identities
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -eu
+          for kind in xex android windows; do
+            run=$(jq -er --arg k "$kind" '.artifacts[$k].run' release/alpha1-sources.json)
+            artifact=$(jq -er --arg k "$kind" '.artifacts[$k].id' release/alpha1-sources.json)
+            gh api "repos/$REPO/actions/runs/$run" > "$RUNNER_TEMP/$kind-run.json"
+            gh api "repos/$REPO/actions/artifacts/$artifact" > "$RUNNER_TEMP/$kind-artifact.json"
+            python3 scripts/package_alpha.py --sources release/alpha1-sources.json verify-run "$kind" "$RUNNER_TEMP/$kind-run.json" "$RUNNER_TEMP/$kind-artifact.json"
+            mkdir -p "$RUNNER_TEMP/alpha-input/$kind"
+            gh api "repos/$REPO/actions/artifacts/$artifact/zip" > "$RUNNER_TEMP/$kind.zip"
+            unzip -q "$RUNNER_TEMP/$kind.zip" -d "$RUNNER_TEMP/alpha-input/$kind"
+          done
+      - name: Verify and stage foreground-only package
+        run: |
+          python3 scripts/package_alpha.py --sources release/alpha1-sources.json stage "$RUNNER_TEMP/alpha-input" "$RUNNER_TEMP/alpha-package"
+          cd "$RUNNER_TEMP/alpha-package"
+          sha256sum -c SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Nexus360-Alpha1-TESTE-FOREGROUND
+          path: ${{ runner.temp }}/alpha-package/
+          if-no-files-found: error
+          retention-days: 14

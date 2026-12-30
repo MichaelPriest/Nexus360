@@ -287,8 +287,20 @@ altera o Guide nativo, não gera XEX e não comprova downloads durante jogo.
 O novo candidato `NexusAlphaProbe.xex` é um título foreground independente,
 com dois ciclos de worker LAN, bind em IPv4 privado, reconexão e parada/join,
 sem pareamento ou comandos remotos. O workflow [Alpha lifecycle XEX](.github/workflows/xsdk-alpha.yml)
-reaproveita o XSDK fixado e exige XEX2 com flag de título; cross-build ainda
-pendente. Não renomear ou instalar como NexusConnect.xex. A fonte residente
+reaproveita o XSDK fixado e exige XEX2 com flag de título; cross-build aprovado no [CI 52737437457](https://github.com/MichaelPriest/Nexus360/actions/runs/52737437457). Não renomear ou instalar como NexusConnect.xex. A fonte residente
 XDK compartilha o modelo de worker e expõe Start/Query/Stop para loader
 controlado; ainda não compilada. [Plano de teste Alpha 1](docs/alpha1-test-plan.md).
 Nenhuma alteração visual nesta revisão.
+
+
+### Alpha 1 — pacote de testes foreground
+
+A revisão 747fa4c tem [XEX](https://github.com/MichaelPriest/Nexus360/actions/runs/52737437457/artifacts/18234683119),
+[APK debug](https://github.com/MichaelPriest/Nexus360/actions/runs/52737437585/artifacts/18234707930) e
+[EXE Windows](https://github.com/MichaelPriest/Nexus360/actions/runs/52737437397/artifacts/18236245326)
+aprovados no CI. O workflow [Alpha 1 package](.github/workflows/alpha1-package.yml)
+valida os três runs/artefatos fixados em release/alpha1-sources.json, origem,
+formatos e hashes, e empacota instruções e licenças. A montagem local dos
+artefatos reais passou; publicação do pacote unificado aguarda CI.
+Não contém módulo residente; executar o XEX manualmente como título de
+diagnóstico, nunca em launch.ini. Hardware físico ainda não homologado.
