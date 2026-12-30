@@ -62,3 +62,32 @@ metadados inválidos, rede indisponível, cache cheio, alteração de fontes,
 desconexão, cancelamento e retomada. Testar no PC e celular sem console;
 testar console real com título autorizado e registrar logs antes de
 declarar instalação de TUs, coexistência com Guide ou download durante jogo.
+
+## Revisão do contrato de TU — ferramenta offline
+
+O [TUDownloader do repositório XboxUnity/AuroraScripts](https://github.com/XboxUnity/AuroraScripts/blob/ce50c7e9eb3bc065cd94dfeaa7d07033657894c8/UtilityScripts/TUDownloader/Main.lua)
+é referência dos mantenedores para uma versão do Aurora. Consulta a lista
+por Title ID **e BaseVersion**, preserva Media ID do inventário do jogo e
+usa ID de atualização, versão e tamanho. A referência usa HTTP e MD5;
+não adotar esse transporte/verificação como garantia de segurança, nem
+copiar suas rotinas de escrita. O suporte HTTPS, autorização e contrato
+remoto ainda precisam ser confirmados.
+
+O Nexus360 implementa uma normalização independente da lista JSON local
+fornecida pelo operador, sem consultar o serviço:
+
+```sh
+python3 scripts/review_title_updates.py resposta-local.json revisao-tu.json \
+  --title-id 1234ABCD --base-version 00010002 --media-id ABCDEF12
+```
+
+Os identificadores acima são fictícios. A resposta é uma lista de
+objetos com campos `TitleUpdateID`, `version` e `filesize`. O comando
+limita tamanho, número de linhas e inteiros, rejeita IDs repetidos e
+JSON ambíguo, descarta URLs, nomes de arquivo e campos não utilizados.
+Não sobrescreve relatórios existentes. O contexto informado pelo
+operador não autentica a resposta, nem confirma o Media ID do pacote:
+todos os resultados são sempre não verificados e não instaláveis.
+Não lê ou modifica bancos do Aurora, não baixa nem processa binários.
+Próxima etapa: conferir identidade do pacote por um parser autorizado,
+integrar consulta à UI e validar o contrato oficial e TLS.

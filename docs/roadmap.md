@@ -159,3 +159,7 @@ CI e capturas atualizadas pendentes. XboxUnity/LiNK incluído na avaliação:
 capas automáticas, catálogo de TU por Title ID + Media ID, aplicação
 controlada e integração multiplayer são etapas distintas (não ativas).
 [Aceite e limitações](xboxunity.md).
+
+Revisão offline de metadata de TUs por contexto Title ID, BaseVersion,
+Media ID opcional, com validação e relatório sem permissões de instalação.
+Testes locais aprovados; ainda sem integração a APIs, UI ou hardware.

@@ -85,3 +85,10 @@ O editor trabalha com assets do Aurora, incluindo capas. Avaliar
 interoperabilidade com arquivos locais e a API oficial do XboxUnity;
 não incorporar credenciais, código, imagens ou atualizações protegidas
 sem permissões confirmadas. [Escopo e critérios](xboxunity.md).
+
+A décima segunda fonte monitorada é
+[XboxUnity/AuroraScripts](https://github.com/XboxUnity/AuroraScripts/tree/ce50c7e9eb3bc065cd94dfeaa7d07033657894c8),
+incluindo TUDownloader como referência de contrato de metadados.
+O Nexus360 não adota suas rotinas de download, MD5, HTTP ou alterações
+em bancos de dados. Implementação independente e offline, ver
+[xboxunity.md](xboxunity.md).

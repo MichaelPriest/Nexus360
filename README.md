@@ -472,3 +472,28 @@ API remota do XboxUnity, consulta e instalação de TUs ainda não integradas.
 A revisão anterior do Android falhou em um teste visual por timeout;
 a nova revisão ajusta o carregamento do catálogo no teste. A integração
 à main depende dos novos checks. Nenhuma alteração do XEX ou validação física.
+
+### Capas — capturas Windows revisadas
+
+Capturas reais do teste React em Chromium com IPC simulado, no commit
+[b8d68c6](https://github.com/MichaelPriest/Nexus360/commit/b8d68c6b86b68d71074f7ef796579c293e5d09f5)
+e [CI Desktop 52818581157 aprovado](https://github.com/MichaelPriest/Nexus360/actions/runs/52818581157).
+A imagem colorida é uma fixture abstrata importada no teste, não uma capa
+oficial; demais títulos mostram placeholder. Não são capturas do EXE em
+hardware ou de um console.
+
+![Nexus Store Windows com grade Omni360 e capa local de demonstração](docs/images/store-covers/windows-store-public.png)
+
+[Captura GODSend](docs/images/store-covers/windows-store-godsend.png) ·
+[Galeria de CI](https://github.com/MichaelPriest/Nexus360/actions/runs/52818581157/artifacts/18267474915) ·
+[EXE experimental](https://github.com/MichaelPriest/Nexus360/actions/runs/52818581157/artifacts/18269976316).
+Android ainda em validação no momento da revisão.
+
+### Title Updates — revisão offline
+
+Nova ferramenta de importação local de metadados compatível com os campos
+observados no script TUDownloader publicado por XboxUnity/AuroraScripts.
+A revisão recebe Title ID, BaseVersion e Media ID opcional, remove URLs e
+marca todos os candidatos como não verificados. Não consulta a internet,
+não baixa TUs e não instala nada no Xbox. 34 testes locais Python aprovados.
+[Uso e limites](docs/xboxunity.md). Community Watch ampliado a 12 fontes.
