@@ -241,6 +241,7 @@ def main():
     parser.add_argument("--store-manifest", action="append", default=[], help="Explicit local catalog manifest; read-only")
     parser.add_argument("--store-discovery-manifest", action="append", default=[], help="Local metadata-only discovery manifest")
     parser.add_argument("--store-omni-featured", action="append", default=[], help="Local Omni360 featured.json; metadata only")
+    parser.add_argument("--store-godsend-db", help="Owner-exported Aurora content.db copy; automatic metadata discovery")
     parser.add_argument("--store-jobs-db", help="Opt-in persistent simulated queue database")
     parser.add_argument("--companion-demo", action="store_true", help="Opt-in synthetic media and keyboard controls")
     parser.add_argument("--player-demo", action="store_true", help="Opt-in synthetic read-only player and achievements")
@@ -248,7 +249,7 @@ def main():
     if args.store_jobs_db and not args.store_manifest:
         parser.error("--store-jobs-db requires --store-manifest")
     store = ProviderRegistry(args.store_manifest) if args.store_manifest else None
-    store_discovery = DiscoveryRegistry(args.store_discovery_manifest, args.store_omni_featured) if args.store_discovery_manifest or args.store_omni_featured else None
+    store_discovery = DiscoveryRegistry(args.store_discovery_manifest, args.store_omni_featured, args.store_godsend_db) if args.store_discovery_manifest or args.store_omni_featured or args.store_godsend_db else None
     with tempfile.TemporaryDirectory() as d:
         ctx,fp=certificate(d); state=State(store, JobQueue(args.store_jobs_db) if args.store_jobs_db else None, store_discovery, args.companion_demo, args.player_demo)
         with Server((args.bind,args.port),state,ctx) as srv:

@@ -145,3 +145,32 @@ aplicativo, sincronização automática, downloads de pacotes do GODSend e
 envio ao console não estão implementados. Os testes usam bancos sintéticos,
 não uma biblioteca real. A navegação independente e a importação são
 verificadas em CI; compatibilidade física continua pendente.
+
+## Fontes automáticas no aplicativo
+
+O seletor Omni360, GODSend e GODStix consulta automaticamente o
+serviço Nexus pareado, quando este anuncia a capacidade de descoberta.
+Omni360 é embarcado e independente do console. As outras duas fontes
+usam os filtros fixos `godsend-local` e `godstix` da API LAN e nenhum
+endereço externo fornecido pelo catálogo. O usuário não precisa importar
+manifesto nos clientes. Sem uma sessão/serviço que publique uma fonte,
+essa fonte permanece indisponível; não há resultados inventados.
+
+Para o operador do serviço de laboratório, em uma cópia autorizada,
+imutável, do banco content.db exportado do Aurora:
+
+```sh
+python -m core.simulator.server --store-godsend-db /caminho/content.db
+```
+
+A biblioteca é lida ao iniciar o serviço, sem gerar arquivo JSON
+intermediário; reinício necessário para novo snapshot. Não acessa FTP
+do console automaticamente, não consulta Minerva, Internet Archive ou
+fontes de jogos comerciais. Não usa os endpoints de operação do GODSend.
+A configuração do serviço em rede continua necessária.
+
+GODStix pode ser anunciado como fonte de metadados via contrato Nexus
+existente quando houver integração autorizada. A página do projeto GODStix anuncia script e homebrew,
+mas não estabelece API pública ou direitos de distribuição de jogos.
+Não foi incorporado seu catálogo de downloads. Não há alerta de
+disponibilidade ou download fictício.

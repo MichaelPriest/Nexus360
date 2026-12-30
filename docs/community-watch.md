@@ -111,3 +111,11 @@ catálogo entre esses commits. Referência de comportamento revisada,
 registro atualizado; nenhuma dependência/código externo incorporado.
 A fila de laboratório do Nexus usa uma barreira transacional própria,
 persistida, que impede novas reivindicações até liberação explícita.
+
+Pesquisa de fontes adicionais: GODStix anuncia versão de script e XEX,
+catálogo, biblioteca de favoritos e funcionalidades de controle.
+Não foi localizada API pública documentada nem confirmada autorização
+de distribuição de conteúdo comercial; manter somente como candidato
+de interoperabilidade de metadados. GODSend possui documentação de
+API no repositório do autor, mas o Nexus360 usa somente a cópia local
+autorizada do inventário Aurora e não ativa os endpoints de download.

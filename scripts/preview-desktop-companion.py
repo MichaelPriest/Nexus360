@@ -13,7 +13,7 @@ APP = ROOT / "apps" / "desktop"
 OUTPUT = ROOT / "build" / "desktop-previews"
 URL = "http://127.0.0.1:1421/"
 MOCK = """
-(capability) => {
+(capability, store=false) => {
   const state = {mode:'simulator', keyboard_open:true,
     media:{state:'stopped', position_seconds:0, duration_seconds:900}};
   window.__TAURI_INTERNALS__ = {invoke: async (command, args={}) => {
@@ -23,7 +23,13 @@ MOCK = """
       case 'validate_endpoint': return '127.0.0.1:47360';
       case 'pair_console': return {mode:'simulator',endpoint:'127.0.0.1:47360',
         dashboard:'Simulador',title:null,cpu_c:null,gpu_c:null,storage_bytes:null,
-        capabilities:[],store_discovery:false,companion_controls_simulated:capability,activity_simulated:capability,player_simulated:capability};
+        capabilities:[],store_discovery:store,companion_controls_simulated:capability,activity_simulated:capability,player_simulated:capability};
+      case 'read_store_discovery': {
+        if(!store)throw Error('unannounced');
+        const provider=args.query.provider;
+        const rows=['godsend-local','godstix'].map(p=>({provider_id:p,item_id:p+'-demo',title:p==='godstix'?'GODStix metadado de teste':'GODSend metadado de teste',kind:'homebrew',state:'unverified',installable:false})).filter(row=>!provider||row.provider_id===provider);
+        return {items:rows,total:rows.length,offset:0,next_offset:null};
+      }
       case 'read_player':
         if(!capability)throw Error('unannounced');
         return {mode:'simulator',player:{name:'Jogador de laboratório',gamerscore:150},recent_games:[
@@ -64,8 +70,8 @@ def sample_cover():
         return struct.pack(">I",len(data))+kind+data+struct.pack(">I",zlib.crc32(kind+data))
     return b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">IIBBBBB",width,height,8,2,0,0,0))+chunk(b"IDAT",zlib.compress(pixels))+chunk(b"IEND",b"")
 
-def connect(page, capability):
-    page.add_init_script(f"({MOCK})({str(capability).lower()})")
+def connect(page, capability, store=False):
+    page.add_init_script(f"({MOCK})({str(capability).lower()},{str(store).lower()})")
     page.goto(URL)
     page.get_by_label("IP do dispositivo").fill("127.0.0.1")
     page.get_by_role("button", name="Validar endereço").click()
@@ -111,8 +117,10 @@ def main():
             page.get_by_role("button",name="Nexus Store").click()
             expect(page.get_by_role("img",name="Capa de Port de demonstração")).to_be_visible()
             page.screenshot(path=OUTPUT/"windows-store-public.png",animations="disabled",full_page=True)
-            page.get_by_role("button",name="GODSend 0").click()
+            page.get_by_role("button",name="GODSend —").click()
             expect(page.get_by_text("Nenhum item neste catálogo.")).to_be_visible()
+            expect(page.get_by_role("button",name="GODStix —")).to_be_visible()
+            page.get_by_role("button",name="Opções locais").click()
             page.locator('.community-catalog .source-import input[type=file]').set_input_files({
                "name":"godsend-local.json","mimeType":"application/json",
                "buffer":json.dumps({"version":1,"provider_id":"godsend-local","items":[
@@ -139,6 +147,16 @@ def main():
             tu_panel.get_by_role("button",name="Limpar relatório").click()
             expect(tu_panel.get_by_text("TU • versão 3")).to_have_count(0)
 
+            page.close()
+            page = browser.new_page(viewport={"width":1440,"height":900})
+            connect(page,False,True)
+            page.get_by_role("button",name="Nexus Store").click()
+            community=page.locator(".community-catalog")
+            expect(community.get_by_role("button",name="GODSend 1")).to_be_visible()
+            expect(community.get_by_role("button",name="GODStix 1")).to_be_visible()
+            community.get_by_role("button",name="GODStix 1").click()
+            expect(community.get_by_text("GODStix metadado de teste")).to_be_visible()
+            community.screenshot(path=OUTPUT/"windows-store-sources.png",animations="disabled")
             page.close()
             page = browser.new_page(viewport={"width":1440,"height":900})
             connect(page,False)

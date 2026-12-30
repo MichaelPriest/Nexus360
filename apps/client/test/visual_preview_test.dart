@@ -161,7 +161,8 @@ void main(){
         '{"version":1,"provider_id":"omni360","items":[{"item_id":"demo-1","title":"Port de demonstração","kind":"port","state":"requires_assets"},{"item_id":"demo-2","title":"Homebrew de demonstração","kind":"homebrew","state":"unverified"}]}','omni360'))))),
     interaction:(tester)async{
       expect(find.text('Omni360 • 2'),findsOneWidget);
-      expect(find.text('GODSend • 0'),findsOneWidget);
+      expect(find.text('GODSend • —'),findsOneWidget);
+      expect(find.text('GODStix • —'),findsOneWidget);
       expect(find.text('Sem capa'),findsWidgets);
     }));
   testWidgets('mobile TU review is offline and read only',(tester)=>render(tester,const Size(390,844),'phone-title-updates',

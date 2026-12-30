@@ -51,3 +51,20 @@ class GodsendLibrary(unittest.TestCase):
         self.assertTrue(all(set(r)=={"item_id","title","kind","state"} for r in json.loads(raw)["items"]))
         with self.assertRaises(ValueError):
             load_catalog(raw)
+
+
+    def test_auto_publish_godsend_snapshot_without_manifest(self):
+        from core.store.discovery_registry import DiscoveryRegistry
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "content.db"
+            with sqlite3.connect(path) as con:
+                con.execute("CREATE TABLE ContentItems(TitleId INTEGER, TitleName TEXT)")
+                con.execute("INSERT INTO ContentItems VALUES(1,'Local title')")
+            before = path.read_bytes()
+            registry = DiscoveryRegistry(godsend_database=path)
+            result = registry.page(provider="godsend-local")
+            self.assertEqual(result["total"], 1)
+            self.assertEqual(result["items"][0]["title"], "Local title")
+            self.assertFalse(result["items"][0]["installable"])
+            self.assertEqual(registry.page(provider="godstix")["total"], 0)
+            self.assertEqual(path.read_bytes(), before)

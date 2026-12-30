@@ -1,5 +1,7 @@
 """Local immutable discovery snapshots, separate from the queueable catalog."""
 from pathlib import Path
+import json
+from scripts.import_godsend_library import convert as convert_godsend
 
 from .catalog import ID, KINDS
 from .discovery import load_discovery
@@ -12,7 +14,7 @@ def _read(path):
 
 
 class DiscoveryRegistry:
-    def __init__(self, manifests=(), omni_featured=()):
+    def __init__(self, manifests=(), omni_featured=(), godsend_database=None):
         self._items = []
         seen = set()
         count = 0
@@ -31,6 +33,15 @@ class DiscoveryRegistry:
                 if len(self._items) + len(entries) > MAX_ITEMS:
                     raise ValueError("discovery limit exceeded")
                 self._items.extend(entries)
+        if godsend_database is not None:
+            if count >= 16:
+                raise ValueError("too many discovery sources")
+            entries = load_discovery(json.dumps(convert_godsend(godsend_database)).encode("utf-8"))
+            if "godsend-local" in seen:
+                raise ValueError("duplicate discovery provider")
+            if len(self._items) + len(entries) > MAX_ITEMS:
+                raise ValueError("discovery limit exceeded")
+            self._items.extend(entries)
         self._items.sort(key=lambda x: (x["provider_id"], x["title"].casefold(), x["item_id"]))
 
     def page(self, offset=0, limit=50, provider=None, kind=None, query=None):

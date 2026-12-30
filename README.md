@@ -552,3 +552,25 @@ e integração residente ainda pendentes. Referência comunitária:
 [Omni360 7194186](https://github.com/JustGillin/omni360/commit/7194186ff1f37937e9acbc72a1e729a4160da58a).
 Implementação independente no modelo de host, sem incorporar código
 externo. CI desta revisão pendente.
+
+### Nexus Store — fontes automáticas
+
+Omni360 continua embarcado, disponível sem console. GODSend e GODStix
+foram incorporados ao seletor de fontes: ao abrir a loja com uma sessão
+Nexus autenticada que anuncie `store_discovery`, os clientes consultam
+automaticamente os provedores `godsend-local` e `godstix`, sem importação
+manual na interface. O estado "—" indica ausência de resposta/integração;
+zero indica que o serviço não anunciou registros. São metadados de
+descoberta, nunca ofertas instaláveis.
+
+No serviço Python, `--store-godsend-db` lê uma cópia local autorizada do
+content.db do Aurora diretamente e publica sua biblioteca, sem gerar
+manifesto intermediário. A opção de importação manual existe apenas
+como fallback avançado. GODStix ainda não tem uma API direta verificada;
+não se inclui catálogo de downloads comerciais ou credenciais.
+[Documentação](docs/store-discovery.md).
+
+CI da nova interface pendente; captura Windows prevista
+`windows-store-sources.png` com metadados de teste. Capturas anteriores
+permanecem identificadas pelo commit de origem. As capas e as TUs
+automáticas de serviços externos ainda dependem de contratos autorizados.

@@ -330,7 +330,7 @@ function App() {
             {transferError&&transfer&&<p className="error" role="alert">{transferError}</p>}
             {publicReceipt&&<div role="status"><strong>SHA-256 conferido</strong><p>Arquivo salvo:</p><code className="hash">{publicReceipt.local_path}</code></div>}
           </section>
-          <CommunityCatalog/>
+          <CommunityCatalog key={status?.endpoint??"offline"} sessionKey={status?.store_discovery?status.endpoint:undefined}/>
           <TitleUpdateReview/>
           {!status?.store_discovery&&<p>Conecte um serviço para consultar catálogos adicionais.</p>}
           {status?.store_discovery&&<>

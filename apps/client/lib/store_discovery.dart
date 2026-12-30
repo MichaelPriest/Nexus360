@@ -65,9 +65,9 @@ class StoreDiscoveryPage {
 }
 
 Future<StoreDiscoveryPage> fetchStoreDiscovery(NexusClient client,
-    {int offset=0,String query='',String? kind}) async {
+    {int offset=0,String query='',String? kind,String? provider}) async {
   if(offset<0||offset>4096||query.runes.length>200||
-     _control.hasMatch(query)||(kind!=null&&!discoveryKinds.contains(kind))){
+     _control.hasMatch(query)||(kind!=null&&!discoveryKinds.contains(kind))||(provider!=null&&!_id.hasMatch(provider))){
     throw const FormatException('Filtro inválido');
   }
   final status=await client.request('GET','/v1/status');
@@ -76,7 +76,9 @@ Future<StoreDiscoveryPage> fetchStoreDiscovery(NexusClient client,
   }
   final result=await client.requestQuery('/v1/store/discovery',{
     'offset':offset.toString(),'limit':discoveryPageSize.toString(),
-    if(query.trim().isNotEmpty)'q':query.trim(),if(kind!=null)'kind':kind,
+    if(query.trim().isNotEmpty)'q':query.trim(),if(kind!=null)'kind':kind,if(provider!=null)'provider':provider,
   });
-  return StoreDiscoveryPage.fromMap(result,offset:offset);
+  final page=StoreDiscoveryPage.fromMap(result,offset:offset);
+  if(provider!=null&&page.items.any((row)=>row.provider!=provider))throw const FormatException('Fonte divergente');
+  return page;
 }
