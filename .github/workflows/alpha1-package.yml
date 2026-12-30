@@ -7,6 +7,9 @@ on:
       - 'release/alpha1-sources.json'
       - 'scripts/package_alpha.py'
       - 'tests/test_alpha_package.py'
+      - 'scripts/alpha_lan_check.py'
+      - 'tests/test_alpha_lan_check.py'
+      - 'docs/alpha1-test-plan.md'
       - '.github/workflows/alpha1-package.yml'
 permissions:
   contents: read
@@ -17,7 +20,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Test packaging policy
-        run: python3 -m unittest discover -s tests -p test_alpha_package.py -v
+        run: python3 -m unittest discover -s tests -p 'test_alpha*.py' -v
       - name: Verify selected source runs and artifact identities
         env:
           GH_TOKEN: ${{ github.token }}

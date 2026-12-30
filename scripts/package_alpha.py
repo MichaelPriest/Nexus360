@@ -99,6 +99,9 @@ def stage(sources, inputs, output):
         files["Xbox360-FOREGROUND-ONLY/" + name] = regular(xex_dir, name)
     for name in ("LICENSE", "core-Cargo.lock", "desktop-Cargo.lock"):
         files["Windows/" + name] = regular(exe_dir, name)
+    repo = pathlib.Path(__file__).resolve().parents[1]
+    files["Windows/alpha_lan_check.py"] = regular(repo / "scripts", "alpha_lan_check.py")
+    files["PLANO-DE-TESTE.md"] = regular(repo / "docs", "alpha1-test-plan.md")
     output.mkdir(parents=True)
     for name, source in files.items():
         dest = output / name
@@ -107,8 +110,9 @@ def stage(sources, inputs, output):
     (output / "LEIA-PRIMEIRO.txt").write_text(
         "Nexus360 Alpha 1 — diagnóstico foreground\n"
         "NexusAlphaProbe.xex NÃO é um plugin residente. Nunca incluir no launch.ini.\n"
-        "Execute manualmente em console modificado isolado e siga alpha1-test-plan.md.\n"
+        "Execute manualmente em console modificado isolado e siga PLANO-DE-TESTE.md.\n"
         "APK debug e EXE experimental; o primeiro XEX apenas responde UDP, sem pareamento.\n"
+        "Diagnóstico opcional via Python 3 no PC: Windows/alpha_lan_check.py.\n"
         "Nenhum destes binários foi homologado em hardware físico.\n"
         "Não há NexusConnect.xex, instalador, controle remoto real ou Guide personalizado.\n",
         encoding="utf-8",

@@ -62,4 +62,38 @@ revalida conclusão, evento, commit e vínculo dos artefatos via API GitHub.
 O script confere flag XEX foreground, hash, commits XEX/Windows, formato PE32+
 x64 e estrutura/CRC do APK. Manifesto SHA-256 e proveniência são incluídos.
 Essas verificações não substituem assinatura, execução ou homologação.
-O XEX e clientes foram reunidos e verificados localmente; CI do pacote pendente.
+O XEX e clientes foram reunidos e verificados localmente. [CI do pacote aprovado e artefato publicado](https://github.com/MichaelPriest/Nexus360/actions/runs/52739330255/artifacts/18236850390).
+
+ 
+## Diagnóstico LAN no PC
+
+Python 3.9+ (sem dependências). Use o script scripts/alpha_lan_check.py do
+repositório ou Windows/alpha_lan_check.py dos novos pacotes. No terminal
+Windows, execute com o IP mostrado na dashboard (substitua 192.168.1.50):
+
+```powershell
+python alpha_lan_check.py 192.168.1.50 --phase baseline --seconds 10 --output baseline.json
+python alpha_lan_check.py 192.168.1.50 --phase cycles --seconds 75 --output cycles.json
+python alpha_lan_check.py 192.168.1.50 --phase after-exit --seconds 10 --output after-exit.json
+```
+
+Antes da primeira execução, faça a observação baseline com o título
+fechado. Inicie a segunda observação e imediatamente abra o XEX no Xbox.
+A terceira observação deve ser feita após retorno à dashboard. Para
+reconexão, repita a segunda com phase reconnect, desconecte a rede e
+reconecte durante a janela. Se o IP mudar, execute nova observação com o
+novo IP confirmado no console. Não utilize rede pública ou encaminhamento
+de porta. Use somente o IP unicast atribuído ao seu console; o utilitário
+não usa broadcast ou varredura.
+
+O JSON guarda horário UTC, amostras, latência e contagens; não guarda IP,
+credenciais ou payload bruto. O console deve mostrar bind, stop e join em
+ambos os ciclos nos logs. Não infira transições internas pelo UDP: a pausa
+entre ciclos é menor que o intervalo de observação. O exit code 0 indica
+somente que houve (cycles/reconnect) ou não houve (baseline/after-exit)
+resposta válida, 1 indica resultado diferente, 2 resposta inválida ou
+erro de socket. Não equivale a aprovação do hardware. A descoberta não
+possui nonce nem autenticação; outra aplicação pode responder. Ausência
+de resposta pode resultar de firewall, perda de rede ou IP incorreto.
+Combine os relatórios com modelo/kernel, hash do XEX, logs do console e
+observação manual; não declare teste físico somente pelos relatórios.

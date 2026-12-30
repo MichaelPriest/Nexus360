@@ -301,6 +301,17 @@ A revisão 747fa4c tem [XEX](https://github.com/MichaelPriest/Nexus360/actions/r
 aprovados no CI. O workflow [Alpha 1 package](.github/workflows/alpha1-package.yml)
 valida os três runs/artefatos fixados em release/alpha1-sources.json, origem,
 formatos e hashes, e empacota instruções e licenças. A montagem local dos
-artefatos reais passou; publicação do pacote unificado aguarda CI.
+artefatos reais passou; [pacote unificado aprovado e publicado](https://github.com/MichaelPriest/Nexus360/actions/runs/52739330255/artifacts/18236850390) (artefato temporário do Actions).
 Não contém módulo residente; executar o XEX manualmente como título de
 diagnóstico, nunca em launch.ini. Hardware físico ainda não homologado.
+
+
+### Alpha 1 — observação LAN no PC
+
+O utilitário [alpha_lan_check.py](scripts/alpha_lan_check.py) usa somente
+Python 3 e envia uma consulta UDP por segundo ao IPv4 privado informado
+pelo operador. Valida o contrato exato native-probe, registra contagem,
+tempos e erros em JSON local, sem IP no relatório e sem payload bruto.
+Não procura dispositivos ou autentica identidade; ausência de resposta
+não comprova parada do worker. [Procedimento e limites](docs/alpha1-test-plan.md#diagnóstico-lan-no-pc).
+Sem mudanças visuais.
