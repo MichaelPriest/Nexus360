@@ -394,3 +394,17 @@ Cast de handle opaco, sem acesso à estrutura apontada. Testes locais de
 lifecycle e parser aprovados; cross-build e teste físico são independentes.
 Não instalar: base, loader e liberação continuam sem verificação física.
 Nenhuma alteração visual; imagens existentes preservadas.
+
+### Candidato residente — rastreabilidade e ports
+
+A variante de observação de títulos foi integrada à main em 8ad1e51
+após aprovação dos três workflows. [Artefato real verificado](https://github.com/MichaelPriest/Nexus360/actions/runs/52807454115/artifacts/18264645969):
+imagem de 16 KiB, SHA-256 21cb2a60e823c30eab8fe8e89450e73fec624e5c41c503ab5359704be27cca37.
+A nova revisão incorpora o SHA completo de build na imagem e no log;
+CI e preflight vinculam essas declarações, sem autenticar a execução.
+Cross-build da nova revisão pendente. Oito fontes permaneceram inalteradas
+no CI comunitário 52807454117; o nono monitorado é Dusklight Xbox 360.
+[Manifesto de descoberta opt-in](release/community-ports-discovery.json)
+permite consultar esse port (requires_assets, não instalável) pela loja
+existente, sem distribuir arquivos protegidos. Veja [docs](docs/store-discovery.md).
+Não houve mudanças visuais; imagens preservadas. Hardware não testado.

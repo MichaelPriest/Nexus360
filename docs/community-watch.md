@@ -26,10 +26,20 @@ fora desta lista. Sem agendamento independente ou serviços pagos.
 | [GODSend-360](https://github.com/ghostyshell/GODSend-360/tree/5390c553a98ed7d7e76be0997768a32bdc0483ec) | 5390c553, referência 2.14.5 | Avaliar interop com biblioteca local e conversão de arquivos autorizados; não integrar fontes de downloads não autorizados. |
 
 | [x360 Controller](https://github.com/xecli/x360controller/tree/1a38dd4751fda2861ccb06d4f1e1b5599af4aec0) | 1a38dd47, novo na lista | Referência de controle remoto via WebSocket LAN. O [protocolo](https://github.com/xecli/x360controller/blob/1a38dd4751fda2861ccb06d4f1e1b5599af4aec0/docs/protocol.md) não documenta autenticação; a [release](https://github.com/xecli/x360controller/blob/1a38dd4751fda2861ccb06d4f1e1b5599af4aec0/docs/RELEASE.md) informa que o plugin Xbox não tem fonte disponível. Não incorporar binário, protocolo sem autenticação ou código sem revisão. |
+| [Dusklight Xbox 360](https://github.com/xenosworks/dusklight-xenon/tree/5c3953c97a1dcb73f552e689b2f3e84d2b5ffac3) | 5c3953c9, branch xenon | Port beta baseado em Aurora/vulkan4xenon. Projeto exige cópia original do usuário, relata limites de desempenho e congelamento com desbloqueio de FPS. Incluído como metadado requires_assets, sem pacote ou instalação. |
 
 Os sete repositórios anteriores mantiveram os heads registrados; o CI
 52805956040 concluiu com sucesso. O novo oitavo projeto foi encontrado
 por pesquisa externa, não por mudança de head de um projeto já monitorado.
+
+
+O CI 52807454117 observou os oito heads anteriores inalterados. A pesquisa
+adicionou Dusklight à lista e também localizou
+[X360PluginManager](https://github.com/ClementDreptin/X360PluginManager/tree/61922952f5c5c5692710d309fb44a9f80c5d9c12),
+arquivado pelo proprietário em setembro de 2026. Não adotar como loader:
+não há evidência de contrato de referência compatível com o nosso runtime;
+o projeto original recomenda outras ferramentas. Nenhum binário ou código
+externo foi incorporado.
 
 ## Regra de adoção
 

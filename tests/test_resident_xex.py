@@ -8,7 +8,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
 from verify_resident_xex import BASE, inspect
 
 
-def fixture():
+def fixture(marker=b""):
     # Synthetic structural unit-test fixture; never shipped as an XEX.
     data = bytearray(4096 + 4096)
     security, payload, fmt, imports = 56, 4096, 496, 4084
@@ -28,6 +28,7 @@ def fixture():
     struct.pack_into("<H", data, payload+88, 0x10B)
     struct.pack_into("<I", data, payload+104, 4096)
     struct.pack_into("<I", data, payload+116, BASE)
+    data[payload+512:payload+512+len(marker)] = marker
     # The zero-filled second page is only a synthetic test input.
     next_digest = bytes(20)
     for page, page_type in ((1, 0x11), (0, 0x13)):
@@ -48,6 +49,19 @@ def refresh(data):
 class ResidentXex(unittest.TestCase):
     def test_system_dll(self):
         self.assertEqual(inspect(fixture())["module_flags"], "0xa")
+
+    def test_diagnostic_build_stamp(self):
+        prefix = b"NexusConnect build "
+        sha = "a" * 40
+        marker = prefix + sha.encode() + b"\0"
+        self.assertEqual(inspect(fixture(marker), expected_build=sha)["diagnostic_build"], sha)
+        self.assertNotIn("diagnostic_build", inspect(fixture()))
+        for data, expected in ((fixture(), sha), (fixture(marker), "b"*40),
+                               (fixture(marker), "a"*39),
+                               (fixture(prefix + b"a"*41 + b"\0"), None),
+                               (fixture(marker + marker), None)):
+            with self.subTest(expected=expected), self.assertRaises(ValueError):
+                inspect(data, expected_build=expected)
 
     def test_reject_invalid(self):
         for offset, value in ((4, 1), (4, 8), (8, 1), (20, 500),

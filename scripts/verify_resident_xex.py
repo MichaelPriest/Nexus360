@@ -3,10 +3,12 @@ import argparse
 import hashlib
 import json
 import pathlib
+import re
 import struct
 
 BASE = 0x91440000
 MAX_IMAGE = 0x20000
+BUILD_PREFIX = b"NexusConnect build "
 
 
 def require(ok, message):
@@ -18,7 +20,7 @@ def u32(data, offset):
     return struct.unpack_from(">I", data, offset)[0]
 
 
-def inspect(data, base=BASE):
+def inspect(data, base=BASE, expected_build=None):
     require(len(data) <= 2 * MAX_IMAGE and len(data) >= 0x1000, "unexpected file size")
     magic, flags, payload, reserved, security, count = struct.unpack_from(">4s5I", data)
     require(magic == b"XEX2" and flags == 0xA and reserved == 0, "not XSDK system DLL")
@@ -84,15 +86,30 @@ def inspect(data, base=BASE):
     require(struct.unpack_from("<I", expanded, pe+24+16)[0] == table[0x10100]-base
             and struct.unpack_from("<I", expanded, pe+24+28)[0] == base,
             "PE and XEX entry/base disagree")
-    return {"module_flags": hex(flags), "base": hex(base), "entry": hex(table[0x10100]),
+    report = {"module_flags": hex(flags), "base": hex(base), "entry": hex(table[0x10100]),
             "image_bytes": image, "image_end_exclusive": hex(base+image),
             "sha256": hashlib.sha256(data).hexdigest(),
             "scope": "structural checks only; fixed address availability and runtime unverified"}
+    # Optional on legacy binaries. New builds require exactly one NUL-terminated
+    # marker in the hash-verified expanded image; this is not a signature.
+    count = expanded.count(BUILD_PREFIX)
+    if count:
+        require(count == 1, "duplicate diagnostic build marker")
+        tail = expanded[expanded.index(BUILD_PREFIX) + len(BUILD_PREFIX):]
+        match = re.match(rb"([0-9a-f]{40})\x00", tail)
+        require(match is not None, "malformed diagnostic build marker")
+        report["diagnostic_build"] = match[1].decode("ascii")
+    if expected_build is not None:
+        require(isinstance(expected_build, str) and re.fullmatch(r"[0-9a-f]{40}", expected_build),
+                "invalid expected build")
+        require(report.get("diagnostic_build") == expected_build, "diagnostic build mismatch or missing marker")
+    return report
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("xex", type=pathlib.Path)
     parser.add_argument("--base", type=lambda s: int(s, 0), default=BASE)
+    parser.add_argument("--build", help="require a matching embedded build commit")
     args = parser.parse_args()
-    print(json.dumps(inspect(args.xex.read_bytes(), args.base), indent=2))
+    print(json.dumps(inspect(args.xex.read_bytes(), args.base, args.build), indent=2))

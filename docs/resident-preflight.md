@@ -166,3 +166,19 @@ execução física. Handles podem ser reciclados ou mudar entre amostras;
 uma futura coleta deve cruzar eventos e mapas independentes. Ausência de
 mudanças não é prova de continuidade. Nenhuma autorização de carga é
 alterada por esse diagnóstico.
+
+## Identidade declarada do build no binário e no log
+
+A compilação CI passa o SHA completo de Git para o CMake. O candidato imprime
+`NexusConnect build SHA` após BEGIN, antes do marcador de observação v1.
+O inspetor exige marcador único terminado em NUL no conteúdo expandido,
+já conferido pelos hashes das páginas; o CI exige igualdade com GITHUB_SHA.
+O pacote compara o marcador com BUILD-COMMIT.txt e a revisão solicitada.
+Se o artefato contém marcador, o preflight recusa log de outro SHA, ausente,
+duplicado ou malformado. Artefatos legados sem marcador ainda são analisados
+com seu relatório original, sem aceitar logs marcados de outros builds.
+
+O vínculo é somente uma declaração de versão, não uma assinatura,
+atestação de origem, identificador exclusivo de uma execução ou prova de
+coleta física. A identidade do run de CI e a origem do log continuam
+precisando de confirmação independente. A regra de instalação não muda.

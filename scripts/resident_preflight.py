@@ -62,6 +62,7 @@ def verify_package(folder, expected_build):
         require(hashlib.sha256(data).hexdigest() == checksum, f"checksum mismatch: {name}")
         contents[name] = data
     structure = inspect(contents["NexusConnect.xex"], BASE)
+    require(structure.get("diagnostic_build", build) == build, "embedded build differs from package")
     require(json.loads(contents["STRUCTURE.json"], object_pairs_hook=unique_object) == structure,
             "structure report does not match XEX")
     policy = "legacy-upstream-forced-refcount; do not install"
@@ -136,18 +137,27 @@ def compare_observations(before, during, after):
             "scope": "declared timestamps and map rows only; module identity, ownership and actual unload unverified"}
 
 
-def check_log(raw):
+def check_log(raw, expected_build=None):
     require(isinstance(raw, bytes) and len(raw) <= 65536, "oversized log")
     lines = raw.decode("ascii").splitlines()
     require(lines and lines[0] == "NexusConnect diagnostic BEGIN", "missing fresh BEGIN")
     ticks = 0
     delay_failed = False
     ended = False
-    title_protocol = len(lines) > 1 and lines[1] == "NexusConnect title observation v1"
+    start = 1
+    observed_build = None
+    if len(lines) > start and lines[start].startswith("NexusConnect build "):
+        match = re.fullmatch(r"NexusConnect build ([0-9a-f]{40})", lines[start])
+        require(match is not None, "invalid log build marker")
+        observed_build = match[1]
+        start += 1
+    require(observed_build == expected_build, "log build mismatch or missing marker")
+    title_protocol = len(lines) > start and lines[start] == "NexusConnect title observation v1"
+    require(not observed_build or title_protocol, "stamped log missing title protocol")
     title_samples = title_changes = title_unavailable = 0
     title_known = False
     pending_sample = False
-    for line in lines[2 if title_protocol else 1:]:
+    for line in lines[start + int(title_protocol):]:
         require(not ended, "unexpected line after END; one fresh capture required")
         match = re.fullmatch(r"NexusConnect heartbeat ([0-9]{1,2})", line)
         failure = re.fullmatch(r"NexusConnect delay failed after ([0-9]{1,2}) ticks", line)
@@ -182,6 +192,7 @@ def check_log(raw):
     observation = "complete-return-log" if ended and not delay_failed else (
         "delay-failure" if delay_failed else "incomplete-log")
     return {"ticks": ticks, "return_logged": ended, "observation": observation,
+            "diagnostic_build": observed_build,
             "title_observation_protocol": 1 if title_protocol else None,
             "title_samples": title_samples, "title_handle_changes": title_changes,
             "title_unavailable": title_unavailable,
@@ -207,7 +218,7 @@ def main():
             during = check_map(read_json(args.during), image)
             after = check_map(read_json(args.after), image)
             sequence = compare_observations(mapped, during, after)
-        logs = check_log(read(args.log, 65536)) if args.log else None
+        logs = check_log(read(args.log, 65536), image.get("diagnostic_build")) if args.log else None
         report = {"image": image, "map": mapped, "sequence": sequence, "log": logs, "installation_authorized": False,
                   "status": "review-only; do not load on console"}
         with args.output.open("x", encoding="utf-8") as stream:

@@ -11,6 +11,7 @@ static void emit(enum nexus_event event, unsigned index) {
     case NEXUS_BEGIN:
         title_observer.previous = 0;
         xsdk_plugin_log("NexusConnect diagnostic BEGIN");
+        xsdk_plugin_log("NexusConnect build " NEXUS_BUILD_COMMIT);
         xsdk_plugin_log("NexusConnect title observation v1");
         break;
     case NEXUS_HEARTBEAT: {

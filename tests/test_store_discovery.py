@@ -1,5 +1,7 @@
 import json
 import unittest
+from pathlib import Path
+from core.store.catalog import load_catalog
 from core.store.discovery import load_discovery
 
 class DiscoveryTests(unittest.TestCase):
@@ -21,3 +23,13 @@ class DiscoveryTests(unittest.TestCase):
         self.item["state"] = "available"
         with self.assertRaises(ValueError):
             self.load([self.item])
+
+    def test_reviewed_community_ports_are_discovery_only(self):
+        raw = (Path(__file__).resolve().parents[1] / "release" / "community-ports-discovery.json").read_bytes()
+        items = load_discovery(raw)
+        self.assertEqual(len(items), 1)
+        self.assertEqual(items[0]["item_id"], "dusklight-xenon")
+        self.assertEqual(items[0]["state"], "requires_assets")
+        self.assertFalse(items[0]["installable"])
+        with self.assertRaises(ValueError):
+            load_catalog(raw)

@@ -63,3 +63,24 @@ duplicidades, filtros incorretos e paginação inconsistente; não retorna URLs
 ou caminhos externos. Os testes Rust e o build Windows dependem do CI.
 Execução no Xbox, Guide e transferências residentes dependem de validação
 em hardware.
+
+## Ports comunitários revisados
+
+O manifesto opt-in [community-ports-discovery.json](../release/community-ports-discovery.json)
+inclui o metadado Dusklight, port de Twilight Princess para Xbox 360,
+a partir da [branch xenon](https://github.com/xenosworks/dusklight-xenon/tree/5c3953c97a1dcb73f552e689b2f3e84d2b5ffac3).
+O projeto informa que exige cópia original do jogo e que a versão Xbox 360
+é beta; não há verificação física pelo Nexus360. A entrada não carrega
+código, imagens, áudio, jogo, binários, URL de download nem assets.
+
+```sh
+python -m core.simulator.server --store-discovery-manifest release/community-ports-discovery.json
+```
+
+O manifesto usa o mesmo adaptador de descoberta do aplicativo, com
+`state=requires_assets`, sempre `installable=false`. Pode ser consultado
+isoladamente ou junto de outras fontes conforme os parâmetros existentes.
+Se Omni360 também listar o port, as entradas mantêm provedores distintos,
+sem deduplicação entre fontes. Não oferece arquivos e não entra na fila
+de downloads; o teste confirma que o parser de pacotes instaláveis rejeita
+este manifesto. Nenhuma mudança de interface ou instalação de terceiros.

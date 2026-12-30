@@ -69,3 +69,12 @@ Não houve teste físico. O XDK autorizado continua sendo alternativa.
 - https://github.com/xenosworks/xsdk/blob/6fc921789543ca47eb869419dfef9fac35912999/tools/elf2xex.py
 - https://github.com/xenosworks/xsdk/blob/6fc921789543ca47eb869419dfef9fac35912999/docs/GUIDE.md
 - https://github.com/xenosworks/xsdk/blob/6fc921789543ca47eb869419dfef9fac35912999/docs/scope/69-usb-ethernet.md
+
+## Identificação de build
+
+O CMake exige `NEXUS_BUILD_COMMIT` de 40 dígitos hexadecimais minúsculos.
+O CI usa GITHUB_SHA e valida o marcador na imagem expandida antes de
+publicar o artefato. O diagnóstico registra esse SHA depois de BEGIN;
+o preflight compara com o pacote, evitando misturas entre revisões.
+Não é autenticação do log, nem prova de execução física. O build
+continua experimental e NÃO DEVE SER INSTALADO.

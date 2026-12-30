@@ -93,6 +93,22 @@ class Preflight(unittest.TestCase):
             with self.subTest(data=data[:150]), self.assertRaises(ValueError):
                 pre.check_log(data)
 
+    def test_stamped_log(self):
+        sha = "a"*40
+        begin = b"NexusConnect diagnostic BEGIN\n"
+        stamp = b"NexusConnect build " + sha.encode() + b"\n"
+        title = b"NexusConnect title observation v1\n"
+        failed = b"NexusConnect delay failed after 0 ticks\nNexusConnect returning; 0 ticks; unload NOT verified\n"
+        self.assertEqual(pre.check_log(begin + stamp + title + failed, sha)["diagnostic_build"], sha)
+        for data, expected in ((begin + title + failed, sha),
+                               (begin + stamp + title + failed, "b"*40),
+                               (begin + stamp + title + failed, None),
+                               (begin + stamp + failed, sha),
+                               (begin + stamp + stamp + title + failed, sha),
+                               (begin + stamp.replace(b"a"*40, b"a"*39) + title + failed, sha)):
+            with self.subTest(expected=expected), self.assertRaises(ValueError):
+                pre.check_log(data, expected)
+
     def test_new_policy_package(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = pathlib.Path(tmp)
@@ -118,6 +134,27 @@ class Preflight(unittest.TestCase):
             self.assertEqual(pre.verify_package(root, build)["runtime_policy"], pre.POLICY)
             files["DISASSEMBLY.txt"] = assembly.replace(b"ExTerminateThread", b"XexUnloadImageAndExitThread")
             stage()
+            with self.assertRaises(ValueError):
+                pre.verify_package(root, build)
+
+    def test_embedded_build_against_manifest(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            build = "a"*40
+            (root/"BUILD-COMMIT.txt").write_text(build)
+            (root/"XSDK-COMMIT.txt").write_text(pre.SDK_COMMIT)
+            def package(stamped):
+                xex = bytes(fixture(b"NexusConnect build " + stamped.encode() + b"\0"))
+                files = {"NexusConnect.xex": xex, "NexusConnect.elf": b"synthetic",
+                         "STRUCTURE.json": json.dumps(pre.inspect(xex)).encode(),
+                         "DISASSEMBLY.txt": b"synthetic"}
+                for name, data in files.items():
+                    (root/name).write_bytes(data)
+                (root/"SHA256SUMS.txt").write_text("".join(
+                    f"{hashlib.sha256(data).hexdigest()}  {name}\n" for name, data in files.items()))
+            package(build)
+            self.assertEqual(pre.verify_package(root, build)["diagnostic_build"], build)
+            package("b"*40)
             with self.assertRaises(ValueError):
                 pre.verify_package(root, build)
 

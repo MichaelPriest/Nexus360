@@ -138,3 +138,8 @@ Diagnóstico v1 de mudança de handle do título implementado em fonte, com
 teste de host e validação offline de logs. Cross-build e permanência real
 em hardware não comprovados nesta revisão de fonte. Registro comunitário
 ampliado para oito fontes, sem instalação de dependências.
+
+A observação de títulos passou no cross-build 52807454115 e segue sem
+ensaio físico. Rastreabilidade do build no XEX e no log implementada,
+CI da nova revisão pendente. Registro comunitário com nove fontes e
+manifesto opt-in de descoberta de port, sem pacotes instaláveis.
