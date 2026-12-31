@@ -614,4 +614,8 @@ e registra páginas físicas totais e páginas disponíveis de sistema e título
 com estados provisórios `low`, `watch`, `observed` ou `unavailable`.
 O preflight valida ordem, limites e consistência das amostras. A coleta
 não inicia transferências, não altera prioridades e não autoriza cargas.
-Testes locais aprovados; compilação cruzada e execução física pendentes.
+Testes locais e [compilação cruzada XEX](https://github.com/MichaelPriest/Nexus360/actions/runs/52885828916)
+aprovados para a revisão 89f8aa6. O XEX real de 16 KiB e o manifesto
+foram conferidos por SHA-256; o disassembly contém a chamada para
+`MmQueryStatistics`. O artefato é **BUILD-ONLY: não instalar**.
+Execução física e disponibilidade do endereço de carga não verificadas.

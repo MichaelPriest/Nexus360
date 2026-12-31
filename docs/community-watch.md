@@ -132,3 +132,12 @@ Omni360 permanece em c79406e4cd2969eaf277e76d3cfb01caadccca9d, ainda
 aguardando revisão completa. Nenhuma atualização automática de dependências.
 Para diagnóstico residente, revisada a declaração de `MmQueryStatistics`
 no mesmo pin XSDK 6fc92178; uso experimental sem validação física.
+
+CI [52885828911](https://github.com/MichaelPriest/Nexus360/actions/runs/52885828911):
+artefato validado por SHA-256. Onze fontes continuam inalteradas.
+Omni360 avançou mais cinco commits de c79406e4 para
+[4177f23](https://github.com/JustGillin/omni360/commit/4177f23ac67b2f0a2a6c23e3ad8068b304ea3535).
+A comparação de arquivos aponta mudanças em catálogo, descompactação,
+instalação, traduções e documentação. Somente revisão de escopo;
+nenhum código, catálogo novo ou dependência foi incorporado. Revisão
+de autorização, segurança e compatibilidade permanece pendente.
