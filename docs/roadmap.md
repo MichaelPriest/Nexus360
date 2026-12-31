@@ -179,3 +179,9 @@ Integração automática das três fontes: CI Android e teste visual Windows
 aprovados na revisão 1fcf6c4. Capas por sessão autenticada no modelo host
 implementadas em fonte, com validação e testes locais; APIs remotas
 XboxUnity/GODStix e homologação física seguem pendentes.
+
+CI 52836845223 e 52836845313 aprovados: capas LAN do host e captura
+Windows com fixture. Próximo estágio residente: consulta experimental de
+memória a cada heartbeat com parser de evidência e testes locais.
+Build XEX desta mudança, testes físicos e aprovação de carga pendentes;
+a fila em jogo permanece desabilitada.

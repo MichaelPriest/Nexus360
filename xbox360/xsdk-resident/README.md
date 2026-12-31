@@ -78,3 +78,12 @@ publicar o artefato. O diagnóstico registra esse SHA depois de BEGIN;
 o preflight compara com o pacote, evitando misturas entre revisões.
 Não é autenticação do log, nem prova de execução física. O build
 continua experimental e NÃO DEVE SER INSTALADO.
+
+## Observação de memória (v1)
+
+Usa `MmQueryStatistics` conforme [kernel.h do SDK fixado](https://github.com/xenosworks/xsdk/blob/6fc921789543ca47eb869419dfef9fac35912999/include/xsdk/kernel.h).
+O buffer é inicializado e o tamanho informado antes da chamada; erro de
+retorno, tamanho inesperado ou valores incoerentes geram `unavailable`.
+Não aloca memória física, nem inicia rede ou transferências; a classificação
+é observacional. Testes C de limites e parser no host; cross-build pendente.
+Consulte [preflight](../../docs/resident-preflight.md). NÃO INSTALAR.

@@ -125,3 +125,10 @@ para c79406e4cd2969eaf277e76d3cfb01caadccca9d (quatro commits).
 A comparação indica alterações em interface de biblioteca, marcações,
 cache e documentação; revisão técnica completa permanece pendente,
 sem adoção de código ou mudança automática do catálogo.
+
+CI [52836845355](https://github.com/MichaelPriest/Nexus360/actions/runs/52836845355):
+artefato conferido por SHA-256. Onze das doze fontes continuam inalteradas;
+Omni360 permanece em c79406e4cd2969eaf277e76d3cfb01caadccca9d, ainda
+aguardando revisão completa. Nenhuma atualização automática de dependências.
+Para diagnóstico residente, revisada a declaração de `MmQueryStatistics`
+no mesmo pin XSDK 6fc92178; uso experimental sem validação física.

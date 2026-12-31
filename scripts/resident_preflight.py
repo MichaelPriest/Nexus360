@@ -157,12 +157,20 @@ def check_log(raw, expected_build=None):
     title_samples = title_changes = title_unavailable = 0
     title_known = False
     pending_sample = False
-    for line in lines[start + int(title_protocol):]:
+    start += int(title_protocol)
+    memory_protocol = title_protocol and len(lines) > start and lines[start] == "NexusConnect memory observation v1"
+    pending_memory = False
+    memory_samples = memory_unavailable = memory_low = memory_watch = 0
+    minimum_system = None
+    for line in lines[start + int(memory_protocol):]:
         require(not ended, "unexpected line after END; one fresh capture required")
         match = re.fullmatch(r"NexusConnect heartbeat ([0-9]{1,2})", line)
         failure = re.fullmatch(r"NexusConnect delay failed after ([0-9]{1,2}) ticks", line)
         end = re.fullmatch(r"NexusConnect returning; ([0-9]{1,2}) ticks; unload NOT verified", line)
         sample = re.fullmatch(r"NexusConnect title sample tick=([0-9]{1,2}) state=(baseline|same|changed|unavailable)", line)
+        memory = re.fullmatch(r"NexusConnect memory sample tick=([0-9]{1,2}) state=(unavailable|low|watch|observed)(?: total=([0-9]{1,7}) system=([0-9]{1,7}) title=([0-9]{1,7}))?", line)
+        if pending_memory:
+            require(memory is not None, "missing memory sample after title")
         if pending_sample:
             require(sample is not None, "missing title sample after heartbeat")
         if sample:
@@ -177,6 +185,24 @@ def check_log(raw, expected_build=None):
                 title_changes += int(state == "changed")
             title_samples += 1
             pending_sample = False
+            pending_memory = memory_protocol
+        elif memory:
+            require(memory_protocol and pending_memory and int(memory[1]) == ticks, "unexpected memory sample")
+            state = memory[2]
+            if state == "unavailable":
+                require(memory[3] is None, "unavailable memory must omit counts")
+                memory_unavailable += 1
+            else:
+                require(memory[3] is not None, "missing memory counts")
+                total, system, title = map(int, memory.groups()[2:])
+                require(0 < total <= 1048576 and system <= total and title <= total, "invalid memory counts")
+                expected = "low" if system < 2048 else "watch" if system < 4096 else "observed"
+                require(state == expected, "invalid memory state")
+                memory_low += int(state == "low")
+                memory_watch += int(state == "watch")
+                minimum_system = system if minimum_system is None else min(system, minimum_system)
+            memory_samples += 1
+            pending_memory = False
         elif match:
             require(not delay_failed and int(match[1]) == ticks + 1 and ticks < 24, "invalid heartbeat order")
             ticks += 1
@@ -196,6 +222,10 @@ def check_log(raw, expected_build=None):
             "title_observation_protocol": 1 if title_protocol else None,
             "title_samples": title_samples, "title_handle_changes": title_changes,
             "title_unavailable": title_unavailable,
+            "memory_observation_protocol": 1 if memory_protocol else None,
+            "memory_samples": memory_samples, "memory_unavailable": memory_unavailable,
+            "memory_low": memory_low, "memory_watch": memory_watch,
+            "minimum_system_available_pages": minimum_system,
             "scope": "text only; timing, origin, title identity, residency, physical execution and actual unload unverified"}
 
 

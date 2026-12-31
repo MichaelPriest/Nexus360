@@ -182,3 +182,26 @@ O vínculo é somente uma declaração de versão, não uma assinatura,
 atestação de origem, identificador exclusivo de uma execução ou prova de
 coleta física. A identidade do run de CI e a origem do log continuam
 precisando de confirmação independente. A regra de instalação não muda.
+
+## Observação de memória v1 (experimental)
+
+Após o marcador de título, o candidato emite `NexusConnect memory observation v1`.
+Cada heartbeat, após a amostra de título, deve conter exatamente uma amostra
+de memória com o mesmo tick:
+
+- `NexusConnect memory sample tick=1 state=unavailable` se a consulta falhar ou os dados forem inválidos.
+- `NexusConnect memory sample tick=1 state=watch total=131072 system=2048 title=100` (exemplo sintético).
+
+As unidades são páginas de 4096 bytes conforme o SDK fixado, não bytes.
+O sistema classifica menos de 2048 páginas disponíveis como low, de 2048
+a 4095 como watch, e a partir de 4096 como observed. Esses cortes experimentais
+são apenas indicadores, nunca autorização de operação. O total precisa ser
+positivo e não superior a 1048576, e os valores disponíveis não podem
+ultrapassar o total. A semântica das seções precisa ser validada no hardware.
+
+O parser verifica cadência e consistência, contabiliza amostras indisponíveis,
+low/watch e menor valor disponível do sistema. Logs antigos sem o marcador
+continuam aceitos como observação legada, sem evidência de memória. Logs
+truncados não contam como completos. Nenhum dado de memória de jogos,
+endereços ou IDs é coletado. Não há prova de segurança para downloads em
+segundo plano, nem aprovação de carga física.

@@ -598,5 +598,20 @@ dos cards comunitários visíveis no Flutter e React/Tauri quando a sessão
 anuncia `store_artwork`. São validadas identidade, tamanho, dimensões e
 SHA-256; capas escolhidas localmente continuam prioritárias, e as remotas
 não persistem entre sessões. O serviço não busca imagens na internet.
-[Configuração e limites](docs/store-discovery.md). Testes host locais
-aprovados; CI Rust/Flutter da nova revisão e teste físico pendentes.
+[Configuração e limites](docs/store-discovery.md). Testes host locais e CI Rust/Flutter aprovados no commit 8e1d713;
+teste físico pendente.
+
+![Captura real do teste visual Windows com capa automática de sessão](docs/images/store-sources/windows-store-artwork.png)
+
+Captura do [CI Windows 52836845223](https://github.com/MichaelPriest/Nexus360/actions/runs/52836845223);
+a capa abstrata e o item GODStix são fixtures de teste, não conteúdo real.
+[CI Android/host](https://github.com/MichaelPriest/Nexus360/actions/runs/52836845313).
+
+### Diagnóstico residente de pressão de memória
+
+O candidato XSDK consulta estatísticas do kernel a cada heartbeat (5 s)
+e registra páginas físicas totais e páginas disponíveis de sistema e título,
+com estados provisórios `low`, `watch`, `observed` ou `unavailable`.
+O preflight valida ordem, limites e consistência das amostras. A coleta
+não inicia transferências, não altera prioridades e não autoriza cargas.
+Testes locais aprovados; compilação cruzada e execução física pendentes.

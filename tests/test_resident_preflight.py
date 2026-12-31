@@ -93,6 +93,35 @@ class Preflight(unittest.TestCase):
             with self.subTest(data=data[:150]), self.assertRaises(ValueError):
                 pre.check_log(data)
 
+    def test_memory_observation_log(self):
+        begin = b"NexusConnect diagnostic BEGIN\nNexusConnect title observation v1\nNexusConnect memory observation v1\n"
+        def pair(tick, memory):
+            title = "baseline" if tick == 1 else "same"
+            return (f"NexusConnect heartbeat {tick}\nNexusConnect title sample tick={tick} state={title}\n"
+                    f"NexusConnect memory sample tick={tick} state={memory}\n").encode()
+        first = pair(1, "low total=131072 system=2047 title=100")
+        second = pair(2, "watch total=131072 system=2048 title=100")
+        third = pair(3, "unavailable")
+        end = b"NexusConnect returning; 24 ticks; unload NOT verified\n"
+        complete = begin + first + second + third + b"".join(
+            pair(i, "observed total=131072 system=4096 title=100") for i in range(4, 25)) + end
+        result = pre.check_log(complete)
+        self.assertEqual((result["memory_samples"], result["memory_low"], result["memory_watch"],
+                          result["memory_unavailable"], result["minimum_system_available_pages"]),
+                         (24, 1, 1, 1, 2047))
+        self.assertEqual(result["observation"], "complete-return-log")
+        self.assertEqual(pre.check_log(begin + first.rsplit(b"\n", 2)[0] + b"\n")["observation"], "incomplete-log")
+        for invalid in ("low total=131072 system=2048 title=100", "watch", "unavailable total=1 system=0 title=0",
+                        "observed total=131072 system=131073 title=0",
+                        "low total=0 system=0 title=0", "low total=131072 system=0 title=131073"):
+            with self.assertRaises(ValueError):
+                pre.check_log(begin + pair(1, invalid))
+        for invalid in (complete.replace(first, first.rsplit(b"\n", 2)[0] + b"\n"),
+                        complete.replace(b"memory sample tick=2", b"memory sample tick=1"),
+                        complete.replace(b"NexusConnect memory observation v1\n", b"")):
+            with self.assertRaises(ValueError):
+                pre.check_log(invalid)
+
     def test_stamped_log(self):
         sha = "a"*40
         begin = b"NexusConnect diagnostic BEGIN\n"

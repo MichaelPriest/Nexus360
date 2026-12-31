@@ -2,8 +2,30 @@
 #include <xsdk/plugin.h>
 #include "lifecycle.h"
 #include "title_observation.h"
+#include "memory_observation.h"
 
 static struct nexus_title_observer title_observer;
+
+static void emit_memory(unsigned index) {
+    MM_QUERY_STATISTICS_RESULT stats;
+    volatile unsigned char *bytes = (volatile unsigned char *)&stats;
+    for (unsigned i = 0; i < sizeof(stats); ++i) bytes[i] = 0;
+    stats.size = sizeof(stats);
+    if (MmQueryStatistics(&stats) != 0 || stats.size != sizeof(stats)) {
+        xsdk_plugin_log("NexusConnect memory sample tick=%u state=unavailable", index);
+        return;
+    }
+    const uint32_t total = stats.total_physical_pages;
+    const uint32_t system = stats.system.available_pages;
+    const uint32_t title = stats.title.available_pages;
+    const char *state = nexus_memory_state(total, system, title);
+    if (state[0] == 'u') {
+        xsdk_plugin_log("NexusConnect memory sample tick=%u state=unavailable", index);
+    } else {
+        xsdk_plugin_log("NexusConnect memory sample tick=%u state=%s total=%u system=%u title=%u",
+                        index, state, (unsigned)total, (unsigned)system, (unsigned)title);
+    }
+}
 
 static void emit(enum nexus_event event, unsigned index) {
     /* No user/title data; dedicated directory must already exist. */
@@ -13,6 +35,7 @@ static void emit(enum nexus_event event, unsigned index) {
         xsdk_plugin_log("NexusConnect diagnostic BEGIN");
         xsdk_plugin_log("NexusConnect build " NEXUS_BUILD_COMMIT);
         xsdk_plugin_log("NexusConnect title observation v1");
+        xsdk_plugin_log("NexusConnect memory observation v1");
         break;
     case NEXUS_HEARTBEAT: {
         /* Read the SDK's imported volatile handle slot once; do not dereference
@@ -23,6 +46,7 @@ static void emit(enum nexus_event event, unsigned index) {
         xsdk_plugin_log("NexusConnect heartbeat %u", index);
         xsdk_plugin_log("NexusConnect title sample tick=%u state=%s", index,
                         nexus_title_sample_name(sample));
+        emit_memory(index);
         break;
     }
     case NEXUS_DELAY_FAILED: xsdk_plugin_log("NexusConnect delay failed after %u ticks", index); break;

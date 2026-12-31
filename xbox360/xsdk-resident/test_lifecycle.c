@@ -2,6 +2,7 @@
 #include <string.h>
 #include "title_observation.h"
 #include "lifecycle.h"
+#include "memory_observation.h"
 static unsigned event_count, calls, fail_at;
 static enum nexus_event events[32];
 static unsigned indexes[32];
@@ -30,6 +31,15 @@ static void test_title_observation(void) {
 }
 int main(void) {
     test_title_observation();
+    assert(strcmp(nexus_memory_state(131072, 0, 0), "low") == 0);
+    assert(strcmp(nexus_memory_state(131072, 2047, 1), "low") == 0);
+    assert(strcmp(nexus_memory_state(131072, 2048, 1), "watch") == 0);
+    assert(strcmp(nexus_memory_state(131072, 4095, 1), "watch") == 0);
+    assert(strcmp(nexus_memory_state(131072, 4096, 1), "observed") == 0);
+    assert(strcmp(nexus_memory_state(0, 0, 0), "unavailable") == 0);
+    assert(strcmp(nexus_memory_state(131072, 131073, 1), "unavailable") == 0);
+    assert(strcmp(nexus_memory_state(131072, 1, 131073), "unavailable") == 0);
+    assert(strcmp(nexus_memory_state(1048577, 1, 1), "unavailable") == 0);
     assert(nexus_resident_trial(emit, delay));
     assert(event_count == NEXUS_HEARTBEATS + 2 && calls == NEXUS_HEARTBEATS);
     assert(events[0] == NEXUS_BEGIN);
