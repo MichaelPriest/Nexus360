@@ -141,3 +141,10 @@ A comparação de arquivos aponta mudanças em catálogo, descompactação,
 instalação, traduções e documentação. Somente revisão de escopo;
 nenhum código, catálogo novo ou dependência foi incorporado. Revisão
 de autorização, segurança e compatibilidade permanece pendente.
+
+CI [52886059154](https://github.com/MichaelPriest/Nexus360/actions/runs/52886059154):
+relatório conferido por SHA-256; mesmas 11 fontes inalteradas e Omni360
+em 4177f23; não há adoção automática. Revisados também `src/socket.c`,
+`include/xsdk/kernel.h` e `imports/imports.txt` do XSDK 6fc92178:
+o transporte disponibilizado utiliza XNCALLER_TITLE. A sondagem de
+rede do Nexus360 é código independente, apenas resolução via loader.

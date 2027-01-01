@@ -9,6 +9,7 @@ import struct
 BASE = 0x91440000
 MAX_IMAGE = 0x20000
 BUILD_PREFIX = b"NexusConnect build "
+NETWORK_MARKER = b"NexusConnect network observation v1\0"
 
 
 def require(ok, message):
@@ -103,6 +104,10 @@ def inspect(data, base=BASE, expected_build=None):
         require(isinstance(expected_build, str) and re.fullmatch(r"[0-9a-f]{40}", expected_build),
                 "invalid expected build")
         require(report.get("diagnostic_build") == expected_build, "diagnostic build mismatch or missing marker")
+    network_count = expanded.count(NETWORK_MARKER)
+    if network_count:
+        require(network_count == 1 and "diagnostic_build" in report, "invalid network diagnostic marker")
+        report["network_observation_protocol"] = 1
     return report
 
 
@@ -111,5 +116,9 @@ if __name__ == "__main__":
     parser.add_argument("xex", type=pathlib.Path)
     parser.add_argument("--base", type=lambda s: int(s, 0), default=BASE)
     parser.add_argument("--build", help="require a matching embedded build commit")
+    parser.add_argument("--require-network-probe", action="store_true")
     args = parser.parse_args()
-    print(json.dumps(inspect(args.xex.read_bytes(), args.base, args.build), indent=2))
+    result = inspect(args.xex.read_bytes(), args.base, args.build)
+    require(not args.require_network_probe or result.get("network_observation_protocol") == 1,
+            "missing network diagnostic protocol")
+    print(json.dumps(result, indent=2))

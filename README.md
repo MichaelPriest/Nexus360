@@ -619,3 +619,15 @@ aprovados para a revisão 89f8aa6. O XEX real de 16 KiB e o manifesto
 foram conferidos por SHA-256; o disassembly contém a chamada para
 `MmQueryStatistics`. O artefato é **BUILD-ONLY: não instalar**.
 Execução física e disponibilidade do endereço de carga não verificadas.
+
+### Sondagem LAN do residente (somente diagnóstico)
+
+O candidato seguinte consulta a presença do módulo XAM e de 12 exportações
+necessárias para um futuro transporte UDP não bloqueante, sem invocar essas
+funções. Registra somente estado e contagem, não endereços. O preflight
+exige o protocolo de log anunciado no XEX; CI verifica a presença das
+consultas ao loader e ausência de imports NetDll no assembly.
+O XSDK atual documenta sockets no contexto de título, não estabelece o
+contrato de rede de uma thread de sistema. Não há descoberta, pareamento,
+TLS ou download residente ativo. Testes locais aprovados; cross-build
+desta revisão e validação física pendentes. [Detalhes](docs/resident-preflight.md).

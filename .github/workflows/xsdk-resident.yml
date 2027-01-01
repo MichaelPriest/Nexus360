@@ -76,10 +76,16 @@ jobs:
           out="$RUNNER_TEMP/resident-review"
           mkdir -p "$out"
           cp "$RUNNER_TEMP/resident/NexusConnect.xex" "$out/"
-          python3 scripts/verify_resident_xex.py "$out/NexusConnect.xex" --base "$NEXUS_PLUGIN_BASE" --build "$GITHUB_SHA" > "$out/STRUCTURE.json"
+          python3 scripts/verify_resident_xex.py "$out/NexusConnect.xex" --base "$NEXUS_PLUGIN_BASE" --build "$GITHUB_SHA" --require-network-probe > "$out/STRUCTURE.json"
           cp "$RUNNER_TEMP/resident/NexusConnect.elf" "$out/"
           "$HOME/xsdk-gcc/bin/powerpc-xsdk-elf-objdump" -d "$out/NexusConnect.elf" > "$out/DISASSEMBLY.txt"
           python3 "$HOME/xsdk/tools/check_plugin.py" < "$out/DISASSEMBLY.txt"
+          grep -q '<XexGetModuleHandle>' "$out/DISASSEMBLY.txt"
+          grep -q '<XexGetProcedureAddress>' "$out/DISASSEMBLY.txt"
+          if grep -Eq '<NetDll_[[:alnum:]_]+>' "$out/DISASSEMBLY.txt"; then
+            echo "Unexpected static network import in observation-only candidate" >&2
+            exit 1
+          fi
           python3 scripts/patch_resident_runtime.py verify-assembly "$out/DISASSEMBLY.txt"
           cp "$RUNNER_TEMP/SDK-RUNTIME-POLICY.json" "$RUNNER_TEMP/SDK-RUNTIME-PATCH.diff" "$out/"
           cp xbox360/xsdk-resident/README.md "$out/DO-NOT-INSTALL.md"

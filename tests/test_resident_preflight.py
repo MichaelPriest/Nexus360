@@ -122,6 +122,40 @@ class Preflight(unittest.TestCase):
             with self.assertRaises(ValueError):
                 pre.check_log(invalid)
 
+    def test_network_observation_log(self):
+        begin = (b"NexusConnect diagnostic BEGIN\nNexusConnect title observation v1\n"
+                 b"NexusConnect memory observation v1\nNexusConnect network observation v1\n")
+        def pair(tick, state, count):
+            title = "baseline" if tick == 1 else "same"
+            return (f"NexusConnect heartbeat {tick}\nNexusConnect title sample tick={tick} state={title}\n"
+                    f"NexusConnect memory sample tick={tick} state=unavailable\n"
+                    f"NexusConnect network sample tick={tick} state={state} exports={count}\n").encode()
+        first = pair(1, "module-unavailable", 0)
+        second = pair(2, "exports-incomplete", 11)
+        complete = begin + first + second + b"".join(
+            pair(i, "exports-observed", 12) for i in range(3, 25))
+        complete += b"NexusConnect returning; 24 ticks; unload NOT verified\n"
+        report = pre.check_log(complete, expected_network=True)
+        self.assertEqual(report["observation"], "complete-return-log")
+        self.assertEqual((report["network_samples"], report["network_module_unavailable"],
+                          report["network_exports_incomplete"], report["network_exports_observed"]),
+                         (24, 1, 1, 22))
+        self.assertEqual(pre.check_log(begin + first.rsplit(b"\n", 2)[0] + b"\n")["observation"],
+                         "incomplete-log")
+        for state, count in (("module-unavailable", 1), ("exports-incomplete", 12),
+                             ("exports-observed", 11), ("exports-observed", 13)):
+            with self.assertRaises(ValueError):
+                pre.check_log(begin + pair(1, state, count))
+        for invalid in (complete.replace(second, second.rsplit(b"\n", 2)[0] + b"\n"),
+                        complete.replace(b"network sample tick=2", b"network sample tick=1"),
+                        complete.replace(b"NexusConnect network observation v1\n", b"")):
+            with self.assertRaises(ValueError):
+                pre.check_log(invalid)
+        with self.assertRaises(ValueError):
+            pre.check_log(complete, expected_network=False)
+        with self.assertRaises(ValueError):
+            pre.check_log(b"NexusConnect diagnostic BEGIN\n", expected_network=True)
+
     def test_stamped_log(self):
         sha = "a"*40
         begin = b"NexusConnect diagnostic BEGIN\n"

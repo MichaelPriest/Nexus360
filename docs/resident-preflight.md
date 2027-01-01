@@ -205,3 +205,30 @@ continuam aceitos como observação legada, sem evidência de memória. Logs
 truncados não contam como completos. Nenhum dado de memória de jogos,
 endereços ou IDs é coletado. Não há prova de segurança para downloads em
 segundo plano, nem aprovação de carga física.
+
+## Observação de rede v1 (experimental)
+
+O marcador `NexusConnect network observation v1` segue o de memória.
+Cada heartbeat inclui uma amostra imediatamente após a de memória. Exemplo
+sintético: `NexusConnect network sample tick=1 state=exports-observed exports=12`.
+
+| Estado | Contagem |
+|---|---|
+| module-unavailable | 0 |
+| exports-incomplete | 0–11 |
+| exports-observed | 12 |
+
+O código consulta XAM pelo loader e tenta resolver 12 ordinais do inventário
+do XSDK fixado. Não chama exportações, não retém ou imprime seus endereços,
+não inicializa a rede, não abre sockets e não manipula o contexto do título.
+Não prova que o XAM permaneça carregado entre consultas, que o ABI seja
+válido, que a rede esteja disponível, ou que o uso por uma thread de
+sistema seja suportado. A validade do handle e o comportamento do loader
+continuam dependendo de revisão e ensaio físico.
+
+O inspetor detecta o marcador na imagem expandida e protegida pela cadeia
+de hashes; o CLI de preflight exige correspondência exata entre presença
+no binário e no log. Logs antigos de binários sem o marcador continuam
+aceitos, sem evidência de rede. O CI exige o marcador e recusa símbolos
+NetDll no disassembly deste candidato. Esses controles não aprovam carga,
+não autenticam o log e não habilitam transferências.

@@ -87,3 +87,16 @@ retorno, tamanho inesperado ou valores incoerentes geram `unavailable`.
 Não aloca memória física, nem inicia rede ou transferências; a classificação
 é observacional. Testes C de limites e parser no host; cross-build pendente.
 Consulte [preflight](../../docs/resident-preflight.md). NÃO INSTALAR.
+
+## Sondagem LAN v1
+
+Usa apenas `XexGetModuleHandle` e `XexGetProcedureAddress`.
+Os 12 ordinais de UDP e lifecycle vêm de
+[imports/imports.txt do pin XSDK](https://github.com/xenosworks/xsdk/blob/6fc921789543ca47eb869419dfef9fac35912999/imports/imports.txt).
+Os sockets de [src/socket.c](https://github.com/xenosworks/xsdk/blob/6fc921789543ca47eb869419dfef9fac35912999/src/socket.c)
+são de contexto de título e não foram incorporados. Cada amostra registra
+apenas disponibilidade do módulo e número de exportações resolvidas.
+Não presume que o handle seja válido além da consulta, nem utiliza
+os endereços obtidos. A compatibilidade do loader durante transições
+continua não validada. Sem chamadas NetDll, rede ou comandos ativos.
+NÃO INSTALAR. Ver [preflight](../../docs/resident-preflight.md).

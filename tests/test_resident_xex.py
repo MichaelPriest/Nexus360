@@ -63,6 +63,15 @@ class ResidentXex(unittest.TestCase):
             with self.subTest(expected=expected), self.assertRaises(ValueError):
                 inspect(data, expected_build=expected)
 
+    def test_network_protocol_marker(self):
+        marker = b"NexusConnect network observation v1\0"
+        build = b"NexusConnect build " + b"a" * 40 + b"\0"
+        self.assertEqual(inspect(fixture(build + marker))["network_observation_protocol"], 1)
+        self.assertNotIn("network_observation_protocol", inspect(fixture(build)))
+        for value in (marker, build + marker + marker):
+            with self.assertRaises(ValueError):
+                inspect(fixture(value))
+
     def test_reject_invalid(self):
         for offset, value in ((4, 1), (4, 8), (8, 1), (20, 500),
                               (28, BASE), (36, BASE+4096), (56+0x10C, 0),

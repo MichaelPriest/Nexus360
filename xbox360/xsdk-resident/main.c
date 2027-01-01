@@ -3,6 +3,7 @@
 #include "lifecycle.h"
 #include "title_observation.h"
 #include "memory_observation.h"
+#include "network_observation.h"
 
 static struct nexus_title_observer title_observer;
 
@@ -27,6 +28,21 @@ static void emit_memory(unsigned index) {
     }
 }
 
+static uintptr_t lookup_xam(void) {
+    HANDLE module = 0;
+    return XexGetModuleHandle("xam.xex", &module) == 0 ? (uintptr_t)module : 0;
+}
+static int lookup_network_export(uintptr_t module, uint32_t ordinal) {
+    void *address = 0;
+    return XexGetProcedureAddress((HANDLE)module, ordinal, &address) == 0 && address != 0;
+}
+static void emit_network(unsigned index) {
+    /* Loader lookups only: no socket calls, no address logging or retention. */
+    const struct nexus_network_sample sample = nexus_observe_network(lookup_xam, lookup_network_export);
+    xsdk_plugin_log("NexusConnect network sample tick=%u state=%s exports=%u",
+                    index, nexus_network_state(sample), sample.exports_observed);
+}
+
 static void emit(enum nexus_event event, unsigned index) {
     /* No user/title data; dedicated directory must already exist. */
     switch (event) {
@@ -36,6 +52,7 @@ static void emit(enum nexus_event event, unsigned index) {
         xsdk_plugin_log("NexusConnect build " NEXUS_BUILD_COMMIT);
         xsdk_plugin_log("NexusConnect title observation v1");
         xsdk_plugin_log("NexusConnect memory observation v1");
+        xsdk_plugin_log("NexusConnect network observation v1");
         break;
     case NEXUS_HEARTBEAT: {
         /* Read the SDK's imported volatile handle slot once; do not dereference
@@ -47,6 +64,7 @@ static void emit(enum nexus_event event, unsigned index) {
         xsdk_plugin_log("NexusConnect title sample tick=%u state=%s", index,
                         nexus_title_sample_name(sample));
         emit_memory(index);
+        emit_network(index);
         break;
     }
     case NEXUS_DELAY_FAILED: xsdk_plugin_log("NexusConnect delay failed after %u ticks", index); break;

@@ -137,7 +137,7 @@ def compare_observations(before, during, after):
             "scope": "declared timestamps and map rows only; module identity, ownership and actual unload unverified"}
 
 
-def check_log(raw, expected_build=None):
+def check_log(raw, expected_build=None, expected_network=None):
     require(isinstance(raw, bytes) and len(raw) <= 65536, "oversized log")
     lines = raw.decode("ascii").splitlines()
     require(lines and lines[0] == "NexusConnect diagnostic BEGIN", "missing fresh BEGIN")
@@ -162,13 +162,21 @@ def check_log(raw, expected_build=None):
     pending_memory = False
     memory_samples = memory_unavailable = memory_low = memory_watch = 0
     minimum_system = None
-    for line in lines[start + int(memory_protocol):]:
+    start += int(memory_protocol)
+    network_protocol = memory_protocol and len(lines) > start and lines[start] == "NexusConnect network observation v1"
+    require(expected_network is None or network_protocol == expected_network, "network protocol differs from binary")
+    pending_network = False
+    network_samples = network_unavailable = network_incomplete = network_observed = 0
+    for line in lines[start + int(network_protocol):]:
         require(not ended, "unexpected line after END; one fresh capture required")
         match = re.fullmatch(r"NexusConnect heartbeat ([0-9]{1,2})", line)
         failure = re.fullmatch(r"NexusConnect delay failed after ([0-9]{1,2}) ticks", line)
         end = re.fullmatch(r"NexusConnect returning; ([0-9]{1,2}) ticks; unload NOT verified", line)
         sample = re.fullmatch(r"NexusConnect title sample tick=([0-9]{1,2}) state=(baseline|same|changed|unavailable)", line)
         memory = re.fullmatch(r"NexusConnect memory sample tick=([0-9]{1,2}) state=(unavailable|low|watch|observed)(?: total=([0-9]{1,7}) system=([0-9]{1,7}) title=([0-9]{1,7}))?", line)
+        network = re.fullmatch(r"NexusConnect network sample tick=([0-9]{1,2}) state=(module-unavailable|exports-incomplete|exports-observed) exports=([0-9]{1,2})", line)
+        if pending_network:
+            require(network is not None, "missing network sample after memory")
         if pending_memory:
             require(memory is not None, "missing memory sample after title")
         if pending_sample:
@@ -203,6 +211,18 @@ def check_log(raw, expected_build=None):
                 minimum_system = system if minimum_system is None else min(system, minimum_system)
             memory_samples += 1
             pending_memory = False
+            pending_network = network_protocol
+        elif network:
+            require(network_protocol and pending_network and int(network[1]) == ticks, "unexpected network sample")
+            state, count = network[2], int(network[3])
+            require((state == "module-unavailable" and count == 0) or
+                    (state == "exports-incomplete" and 0 <= count < 12) or
+                    (state == "exports-observed" and count == 12), "invalid network state or count")
+            network_samples += 1
+            network_unavailable += int(state == "module-unavailable")
+            network_incomplete += int(state == "exports-incomplete")
+            network_observed += int(state == "exports-observed")
+            pending_network = False
         elif match:
             require(not delay_failed and int(match[1]) == ticks + 1 and ticks < 24, "invalid heartbeat order")
             ticks += 1
@@ -226,6 +246,9 @@ def check_log(raw, expected_build=None):
             "memory_samples": memory_samples, "memory_unavailable": memory_unavailable,
             "memory_low": memory_low, "memory_watch": memory_watch,
             "minimum_system_available_pages": minimum_system,
+            "network_observation_protocol": 1 if network_protocol else None,
+            "network_samples": network_samples, "network_module_unavailable": network_unavailable,
+            "network_exports_incomplete": network_incomplete, "network_exports_observed": network_observed,
             "scope": "text only; timing, origin, title identity, residency, physical execution and actual unload unverified"}
 
 
@@ -248,7 +271,7 @@ def main():
             during = check_map(read_json(args.during), image)
             after = check_map(read_json(args.after), image)
             sequence = compare_observations(mapped, during, after)
-        logs = check_log(read(args.log, 65536), image.get("diagnostic_build")) if args.log else None
+        logs = check_log(read(args.log, 65536), image.get("diagnostic_build"), bool(image.get("network_observation_protocol"))) if args.log else None
         report = {"image": image, "map": mapped, "sequence": sequence, "log": logs, "installation_authorized": False,
                   "status": "review-only; do not load on console"}
         with args.output.open("x", encoding="utf-8") as stream:

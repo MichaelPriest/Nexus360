@@ -186,3 +186,8 @@ memória a cada heartbeat com parser de evidência e testes locais.
 Build XEX da revisão 89f8aa6 aprovado no CI 52885828916, artefato
 18296667608 conferido por SHA-256. Testes físicos e aprovação de carga
 pendentes; a fila em jogo permanece desabilitada.
+
+Próxima etapa LAN residente: sondagem observacional XAM/12 exportações UDP,
+com teste host, marcador verificado no XEX e parser de cadência. Não
+transporta dados: contrato de contexto e ownership da rede de sistema
+ainda é um bloqueio antes de descoberta, TLS e transferências.
