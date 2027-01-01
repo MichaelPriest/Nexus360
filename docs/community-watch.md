@@ -148,3 +148,22 @@ em 4177f23; não há adoção automática. Revisados também `src/socket.c`,
 `include/xsdk/kernel.h` e `imports/imports.txt` do XSDK 6fc92178:
 o transporte disponibilizado utiliza XNCALLER_TITLE. A sondagem de
 rede do Nexus360 é código independente, apenas resolução via loader.
+
+CI [53176504009](https://github.com/MichaelPriest/Nexus360/actions/runs/53176504009)
+(01/01/2027): artefato conferido por SHA-256. Dez fontes sem alteração.
+Omni360 avançou 34 commits desde 4177f23 para
+[9f7204d](https://github.com/JustGillin/omni360/commit/9f7204dbbf9c68383fcfa164283b4219a4d35f60):
+GuidePlugin, capas, fila, FTP, instalação e outras alterações. O README
+descreve recursos do Guide com DashLaunch e assistência de PC; não são
+evidência de compatibilidade do Nexus360. O GuidePlugin usa XDK/xkelib,
+portanto não é substituto direto para o runtime XSDK. Avaliar isolamento
+de contexto e compatibilidade antes de qualquer adoção, sem importar hooks,
+recursos proprietários, música ou conteúdo de jogos.
+
+XboxUnity/AuroraScripts avançou 15 commits para
+[97409da](https://github.com/XboxUnity/AuroraScripts/commit/97409da8f6991b1c9fd69452c102529890ec0a59):
+publicador de repositório, HomebrewStore, LanguagePackDownloader e
+SkinDownloader. O README indica geração automática de metadados em site
+público. Candidato prioritário para catálogo autorizado de homebrews;
+avaliar contrato, licenças, integridade e origem dos pacotes antes de
+integrar. Nenhum catálogo novo ou download foi habilitado nesta revisão.

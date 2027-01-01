@@ -629,5 +629,8 @@ exige o protocolo de log anunciado no XEX; CI verifica a presença das
 consultas ao loader e ausência de imports NetDll no assembly.
 O XSDK atual documenta sockets no contexto de título, não estabelece o
 contrato de rede de uma thread de sistema. Não há descoberta, pareamento,
-TLS ou download residente ativo. Testes locais aprovados; cross-build
-desta revisão e validação física pendentes. [Detalhes](docs/resident-preflight.md).
+TLS ou download residente ativo. Testes locais e [cross-build XEX](https://github.com/MichaelPriest/Nexus360/actions/runs/53176504105)
+aprovados na revisão 0458241. Artefato de 16 KiB conferido por SHA-256:
+o assembly contém consultas ao loader, sem símbolos NetDll; manifesto e
+marcador de rede conferidos. **BUILD-ONLY: não instalar.** Validação física
+pendente. [Detalhes](docs/resident-preflight.md).

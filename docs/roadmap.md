@@ -191,3 +191,9 @@ Próxima etapa LAN residente: sondagem observacional XAM/12 exportações UDP,
 com teste host, marcador verificado no XEX e parser de cadência. Não
 transporta dados: contrato de contexto e ownership da rede de sistema
 ainda é um bloqueio antes de descoberta, TLS e transferências.
+
+Sondagem LAN aprovada no CI 53176504105 (revisão 0458241); artefato
+18415733849 verificado por SHA-256, estrutura e disassembly. Sem NetDll
+estático. Não há aprovação física. Avaliar novo publicador de catálogo
+homebrew XboxUnity e arquitetura do GuidePlugin Omni360, sem dependência
+automática nem alteração de dashboard.
